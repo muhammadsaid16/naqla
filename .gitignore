@@ -9,3 +9,15 @@ artifacts/
 public/engine/*.js
 public/engine/*.wasm
 public/engine/COPYING.txt
+android/.gradle/
+android/.idea/
+android/local.properties
+android/**/build/
+android/app/src/main/assets/
+*.jks
+*.keystore
+public/downloads/*.apk
+public/downloads/*.zip
+public/downloads/release.json
+
+test-results-offline/

@@ -1,3 +1,4 @@
+import { saveText } from '../lib/platform';
 import { useEffect, useRef, useState } from 'react';
 import { Chess, type Color } from 'chess.js';
 import { ArrowCounterClockwise, ArrowLineDown, CaretDown, Flag, Lightbulb, Plus, Robot, User, X } from '@phosphor-icons/react';
@@ -112,8 +113,7 @@ export function Play({ ready, onReview, onTrain, notify, onOpening, onLesson, on
     notify('رجعنا للموقف السابق. سجل التدريب السابق محفوظ.');
   }
   function exportPgn() {
-    const blob = new Blob([game.current.pgn()], { type: 'application/x-chess-pgn' });
-    const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'naqlah-game.pgn'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    saveText(game.current.pgn(), 'naqlah-game.pgn', 'application/x-chess-pgn');
   }
   function showPly(ply: number) { setExplored(null); setViewPly(ply === history.length ? null : ply); setHint(undefined); }
   const shownFen = explored ?? (viewPly !== null ? viewPly === 0 ? history[0]?.before ?? fen : history[viewPly - 1]?.after ?? fen : fen);

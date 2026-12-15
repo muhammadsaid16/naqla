@@ -1,3 +1,4 @@
+import { saveText } from './platform';
 import { freshProgress, STORAGE_KEY } from './progress';
 import { readBackup } from './backup';
 import type { Progress } from './types';
@@ -25,7 +26,5 @@ export function downloadJson(value: unknown, filename: string) {
   downloadText(JSON.stringify(value, null, 2), filename);
 }
 export function downloadText(raw: string, filename: string) {
-  const url = URL.createObjectURL(new Blob([raw], { type: 'application/json' }));
-  const link = document.createElement('a'); link.href = url; link.download = filename; link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  saveText(raw, filename);
 }

@@ -1,3 +1,4 @@
+import { saveText } from '../lib/platform';
 import { useEffect, useRef, useState } from 'react';
 import { Chess, type Color } from 'chess.js';
 import { ArrowClockwise, BookOpen, CheckCircle, DownloadSimple, FlagCheckered, Lightbulb, MagnifyingGlass, Play, Target, X } from '@phosphor-icons/react';
@@ -122,8 +123,7 @@ function OpeningLesson({ lesson, initialMode, progress, onBack, onComplete, read
     game.setHeader('White', 'Opening lesson');
     game.setHeader('Black', 'Naqlah');
     for (const s of lesson.steps) { game.move(s.san); game.setComment(s.note); }
-    const url = URL.createObjectURL(new Blob([game.pgn()], { type: 'application/x-chess-pgn' }));
-    const a = document.createElement('a'); a.href = url; a.download = `naqlah-${lesson.id}.pgn`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    saveText(game.pgn(), `naqlah-${lesson.id}.pgn`, 'application/x-chess-pgn');
   }
 
   return <div className="opening-lesson">
