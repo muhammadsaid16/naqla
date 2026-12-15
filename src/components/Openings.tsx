@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Chess, type Color } from 'chess.js';
 import { ArrowClockwise, BookOpen, CheckCircle, DownloadSimple, FlagCheckered, Lightbulb, MagnifyingGlass, Play, Target, X } from '@phosphor-icons/react';
 import { Board } from './Board';
-import { checkOpeningMove, openingFen, openings, OPENINGS_SOURCE, type Opening } from '../lib/openings';
+import { checkOpeningMove, openingFen, openings, openingFamily, OPENINGS_SOURCE, type Opening } from '../lib/openings';
 import { engine } from '../lib/engine';
 import { displayScore, scoreValue } from '../lib/analysis';
 import type { Progress } from '../lib/types';
 
 type Mode = 'learn' | 'train';
-type Props = { progress: Progress; onComplete: (id: string, mode: Mode, assisted: boolean) => void; ready: boolean };
+type Props = { progress: Progress; onComplete: (id: string, mode: Mode, assisted: boolean) => void; ready: boolean; initialId?: string; initialTraining?: boolean };
 
 function MiniBoard({ lesson }: { lesson: Opening }) {
   const game = new Chess(openingFen(lesson, Math.min(8, lesson.steps.length)));
@@ -21,15 +21,15 @@ function MiniBoard({ lesson }: { lesson: Opening }) {
   }))}</div>;
 }
 
-export function Openings({ progress, onComplete, ready }: Props) {
-  const [selected, setSelected] = useState<Opening | null>(null);
+export function Openings({ progress, onComplete, ready, initialId, initialTraining }: Props) {
+  const [selected, setSelected] = useState<Opening | null>(() => openings.find(o => o.id === initialId) ?? null);
   const [filter, setFilter] = useState<'all' | Color>('all');
   const [query, setQuery] = useState('');
-  const [initialMode, setInitialMode] = useState<Mode>('learn');
+  const [initialMode, setInitialMode] = useState<Mode>(initialTraining ? 'train' : 'learn');
   const studied = openings.filter(o => progress.openings[o.id]?.studied).length;
   const tested = openings.filter(o => progress.openings[o.id]?.cleanRuns > 0).length;
   const needle = query.trim().toLocaleLowerCase().replace(/[أإآ]/g, 'ا');
-  const matches = openings.filter(o => (filter === 'all' || o.color === filter) && `${o.name} ${o.english} ${o.eco}`.toLocaleLowerCase().replace(/[أإآ]/g, 'ا').includes(needle));
+  const matches = openings.filter(o => (!o.parent || !!needle) && (filter === 'all' || o.color === filter) && `${o.name} ${o.english} ${o.eco}`.toLocaleLowerCase().replace(/[أإآ]/g, 'ا').includes(needle));
   function open(lesson: Opening, mode: Mode) { setInitialMode(mode); setSelected(lesson); }
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [selected?.id]);
 
@@ -44,7 +44,7 @@ export function Openings({ progress, onComplete, ready }: Props) {
         <div className="opening-card-top"><span className="opening-color"><img src={`/pieces/${lesson.color}K.svg`} alt="" />{lesson.color === 'w' ? 'بالأبيض' : 'بالأسود'}</span><span className="caption-2 muted">{lesson.eco} · {lesson.level}</span></div>
         <div className="opening-card-body"><div><h3 className="heading-5">{lesson.name}</h3><span className="opening-english" lang="en" dir="ltr">{lesson.english}</span></div><MiniBoard lesson={lesson} /></div>
         <p className="body-6 muted">{lesson.summary}</p>
-        <div className="opening-card-meta"><span className="caption-2 muted">{lesson.steps.filter(s => s.color === lesson.color).length} نقلات تتدرّب عليها</span>{record?.cleanRuns ? <span className="opening-completed"><CheckCircle size={16} />اتدرّبت عليه</span> : record?.studied ? <span className="opening-completed"><CheckCircle size={16} />راجعت الدرس</span> : <span className="caption-2 muted">لسه جديد</span>}</div>
+        <div className="opening-card-meta"><span className="caption-2 muted">{lesson.steps.filter(s => s.color === lesson.color).length} نقلات · {openingFamily(lesson).length} خطوط متاحة</span>{record?.cleanRuns ? <span className="opening-completed"><CheckCircle size={16} />اتدرّبت عليه</span> : record?.studied ? <span className="opening-completed"><CheckCircle size={16} />راجعت الدرس</span> : <span className="caption-2 muted">لسه جديد</span>}</div>
         <div className="opening-card-actions"><button type="button" className="button secondary" onClick={() => open(lesson, 'learn')}><BookOpen size={18} />افهم الافتتاح</button><button type="button" className="text-button" onClick={() => open(lesson, 'train')}><Target size={18} />اختبر نفسك</button></div>
       </article>;
     })}</section>
@@ -129,6 +129,7 @@ function OpeningLesson({ lesson, initialMode, progress, onBack, onComplete, read
   return <div className="opening-lesson">
     <div className="opening-lesson-top"><button type="button" className="text-button" onClick={onBack}><X size={18} />مكتبة الافتتاحيات</button><button type="button" className="text-button" onClick={exportLine}><DownloadSimple size={18} />نزّل الخط PGN</button></div>
     <div className="opening-lesson-heading"><div><span className="eyebrow">{lesson.eco} · {lesson.color === 'w' ? 'هتلعب بالأبيض' : 'هتلعب بالأسود'}</span><h2 className="heading-4">{lesson.name}</h2><p className="body-6 muted">{lesson.summary}</p></div><div className="opening-mode" role="group" aria-label="طريقة التعلّم"><button type="button" className={mode === 'learn' ? 'active' : ''} aria-pressed={mode === 'learn'} onClick={() => restart('learn')}><BookOpen size={18} />افهم الخط</button><button type="button" className={mode === 'train' ? 'active' : ''} aria-pressed={mode === 'train'} onClick={() => restart('train')}><Target size={18} />اختبر نفسك</button></div></div>
+    {openingFamily(lesson).length > 1 && <div className="opening-branches" role="group" aria-label="فروع الافتتاح">{openingFamily(lesson).map(b => <button type="button" key={b.id} aria-pressed={b.id === lesson.id} className={b.id === lesson.id ? 'active' : ''} onClick={() => onNext(b)}>{b.branchLabel ?? 'الخط الأساسي'}</button>)}</div>}
     <div className="opening-lesson-grid">
       <section className="opening-board-column" aria-label="رقعة درس الافتتاح">
         <div className="opening-board-status"><span className="title-4">{done ? 'وصلت لنهاية الخط' : mode === 'learn' ? 'الشرح خطوة بخطوة' : opponentTurn ? 'رد الخصم في الخط…' : 'دورك. افتكر الفكرة.'}</span><span className="caption-2 muted"><bdi dir="ltr">{ply} / {lesson.steps.length}</bdi> نصف نقلة</span></div>

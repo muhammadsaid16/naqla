@@ -11,16 +11,16 @@ const italian = ['e2e4', 'g1f3', 'f1c4', 'd2d3', 'c2c3', 'e1g1'];
 async function playItalian(page: Page) { for (const [i, uci] of italian.entries()) { await move(page, uci); await ply(page, (i + 1) * 2); } }
 
 test('opening library has searchable white and black courses and empty-state recovery', async ({ page }) => {
-  await library(page); await expect(page.locator('.opening-card')).toHaveCount(6);
+  await library(page); await expect(page.locator('.opening-card')).toHaveCount(7);
   await page.getByRole('button', { name: 'بالأسود', exact: true }).click();
-  await expect(page.locator('.opening-card')).toHaveCount(2);
+  await expect(page.locator('.opening-card')).toHaveCount(3);
   await page.getByRole('searchbox', { name: 'ابحث عن افتتاح' }).fill('Najdorf');
   await expect(page.locator('.opening-card')).toHaveCount(1);
   await expect(page.getByRole('heading', { name: 'الدفاع الصقلي', exact: true })).toBeVisible();
   await page.getByRole('searchbox', { name: 'ابحث عن افتتاح' }).fill('غير موجود');
   await expect(page.getByText('مفيش افتتاح بالبحث ده.')).toBeVisible();
   await page.getByRole('button', { name: 'اعرض كل الافتتاحيات' }).click();
-  await expect(page.locator('.opening-card')).toHaveCount(6);
+  await expect(page.locator('.opening-card')).toHaveCount(7);
 });
 
 test('guided learning explains moves, supports review, exports PGN, and persists completion', async ({ page }) => {

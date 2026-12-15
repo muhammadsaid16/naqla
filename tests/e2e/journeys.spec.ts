@@ -53,7 +53,15 @@ test('a verified game mistake becomes a playable personal exercise', async ({ pa
   await page.getByRole('navigation', { name: 'التنقل الرئيسي' }).getByRole('button', { name: /تمارينك/ }).click();
   await expect(page.getByText('من نقلاتك أنت', { exact: true })).toBeVisible();
   await move(page, 'e2', 'e4');
-  await expect(page.getByText('نقلة قوية. المراجعة الجاية اتحددت حسب سجلّك في التمرين.', { exact: true })).toBeVisible();
+  const success = page.getByText('نقلة قوية. المراجعة الجاية اتحددت حسب سجلّك في التمرين.', { exact: true });
+  for(let step=1;step<3;step++) {
+    if(await success.isVisible()) break;
+    await expect(page.getByText(new RegExp('^كمّل الحساب\\. خلصت '+step+' من'))).toBeVisible();
+    const fen=await page.locator('.board').getAttribute('data-fen');
+    const uci=await page.evaluate(async fen=>{const path='/src/lib/';const {engine}=await import(path+'engine.ts');return(await engine.search(fen,{nodes:160000})).move;},fen);
+    await move(page,uci.slice(0,2),uci.slice(2,4));
+  }
+  await expect(success).toBeVisible();
 });
 
 test('an independent puzzle solution raises mastery and survives reload', async ({ page }) => {

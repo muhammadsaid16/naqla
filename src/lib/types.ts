@@ -6,6 +6,7 @@ export type EngineLine = { move: string; pv: string[]; score: EngineScore; depth
 export type Grade = 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder';
 export type Motif = { kind: 'mate' | 'fork' | 'hanging' | 'capture' | 'promotion' | 'calculation'; skill: Skill; title: string; explanation: string; squares: string[] };
 export type Review = {
+  source?: 'import';
   id: string;
   fen: string;
   played: string;
@@ -30,6 +31,7 @@ export type Puzzle = {
   skill: Skill;
   source: 'starter' | 'game';
   createdAt: number;
+  decisions?: number;
 };
 export type Schedule = { due: number; interval: number; ease: number; repetitions: number; attempts: number; successes: number };
 export type SkillRecord = { successes: number; failures: number };
@@ -39,6 +41,10 @@ export type OpeningRecord = {
   cleanRuns: number;
   lastCompletedAt: number;
 };
+export type Assessment = { at: number; answers: { id: string; skill: Skill; correct: boolean }[] };
+export type LessonRecord = { readAt: number; passedAt: number };
+export type PlanItem = { id: string; kind: 'puzzle' | 'lesson' | 'opening' | 'game'; target: string; label: string };
+export type DailyPlan = { items: PlanItem[]; done: string[] };
 export type Progress = {
   version: 1;
   puzzles: Puzzle[];
@@ -47,6 +53,9 @@ export type Progress = {
   reviews: Review[];
   sessions: string[];
   openings: Record<string, OpeningRecord>;
+  assessment: Assessment | null;
+  lessons: Record<string, LessonRecord>;
+  plans: Record<string, DailyPlan>;
 };
 
 export const skillNames: Record<Skill, string> = {

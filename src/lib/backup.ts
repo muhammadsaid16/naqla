@@ -1,0 +1,57 @@
+import { Chess } from 'chess.js';
+import { playUci } from './analysis';
+import { freshProgress } from './progress';
+import { validateAssessment } from './learning';
+import type { Progress, Puzzle, Review } from './types';
+
+const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const nonnegative = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+const move = (v: unknown): v is string => typeof v === 'string' && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(v);
+const text = (v: unknown): v is string => typeof v === 'string' && v.length <= 5000;
+const validFen = (fen: unknown) => { try { return typeof fen === 'string' && !!new Chess(fen); } catch { return false; } };
+export function validPuzzle(v: Puzzle): boolean {
+  if (!v || !text(v.id) || !validFen(v.fen) || !text(v.title) || !text(v.description) || !['tactics','safety','calculation','endgame'].includes(v.skill) || !['starter','game'].includes(v.source) || !nonnegative(v.createdAt) || !move(v.solution) || !Array.isArray(v.line) || v.line.length > 256 || !v.line.every(move) || (v.decisions !== undefined && (!Number.isInteger(v.decisions) || v.decisions < 1 || v.decisions > 3))) return false;
+  try { playUci(new Chess(v.fen), v.solution); const game = new Chess(v.fen); v.line.forEach(m => playUci(game, m)); return true; } catch { return false; }
+}
+const validLine = (v: Review['best']) => !!v && move(v.move) && Array.isArray(v.pv) && v.pv.length <= 256 && v.pv.every(move) && v.score && ['cp','mate'].includes(v.score.kind) && Number.isFinite(v.score.value) && nonnegative(v.depth) && nonnegative(v.nodes);
+export function validReview(v: Review): boolean {
+  return !!v && text(v.id) && validFen(v.fen) && move(v.played) && text(v.san) && ['w','b'].includes(v.color) && nonnegative(v.ply) && validLine(v.best) && validLine(v.actual) && nonnegative(v.loss) && ['best','good','inaccuracy','mistake','blunder'].includes(v.grade) && typeof v.stable === 'boolean' && nonnegative(v.createdAt) && !!v.motif && ['mate','fork','hanging','capture','promotion','calculation'].includes(v.motif.kind) && ['tactics','safety','calculation','endgame'].includes(v.motif.skill) && text(v.motif.title) && text(v.motif.explanation) && Array.isArray(v.motif.squares) && v.motif.squares.every(s => typeof s === 'string' && /^[a-h][1-8]$/.test(s));
+}
+export function parseProgress(value: unknown): Progress {
+  if (!record(value) || value.version !== 1 || !Array.isArray(value.puzzles) || value.puzzles.length > 150 || !Array.isArray(value.reviews) || value.reviews.length > 500 || !Array.isArray(value.sessions) || value.sessions.length > 366 || !record(value.skills) || !record(value.schedules)) throw new Error('الملف مش نسخة تقدم صالحة من نقلة.');
+  const base = freshProgress();
+  const data = value as unknown as Progress;
+  if (!data.puzzles.every(validPuzzle) || !data.reviews.every(validReview) || !data.sessions.every(d => /^\d{4}-\d{2}-\d{2}$/.test(d))) throw new Error('فيه مواقف أو سجل غير صالح في الملف.');
+  for (const s of ['tactics','safety','calculation','endgame'] as const) {
+    const v = data.skills[s];
+    if (!v || !nonnegative(v.successes) || !nonnegative(v.failures)) throw new Error('سجل المهارات غير صالح.');
+    base.skills[s] = { successes: v.successes, failures: v.failures };
+  }
+  if (Object.keys(data.schedules).length > 2000) throw new Error('ملف المراجعات أكبر من الحد المسموح.');
+  for (const [id, s] of Object.entries(data.schedules)) {
+    if (!s || ![s.due,s.interval,s.ease,s.repetitions,s.attempts,s.successes].every(nonnegative) || s.successes > s.attempts) throw new Error('مواعيد المراجعة غير صالحة.');
+    Object.defineProperty(base.schedules, id, { value: { ...s }, enumerable: true, writable: true });
+  }
+  if (record(data.openings)) for (const [id, r] of Object.entries(data.openings)) {
+    if (r && typeof r.studied === 'boolean' && [r.attempts,r.cleanRuns,r.lastCompletedAt].every(nonnegative) && r.cleanRuns <= r.attempts) Object.defineProperty(base.openings, id, { value: { ...r }, enumerable: true, writable: true });
+  }
+  if (data.assessment != null) {
+    if (!record(data.assessment) || !Array.isArray(data.assessment.answers) || !validateAssessment(data.assessment)) throw new Error('نتيجة الاختبار غير صالحة.');
+    base.assessment = data.assessment;
+  }
+  if (data.lessons !== undefined && !record(data.lessons)) throw new Error('سجل الدروس غير صالح.');
+  for (const [id, l] of Object.entries(data.lessons ?? {})) {
+    if (!l || !nonnegative(l.readAt) || !nonnegative(l.passedAt)) throw new Error('سجل الدروس غير صالح.');
+    Object.defineProperty(base.lessons, id, { value: { readAt: l.readAt, passedAt: l.passedAt }, enumerable: true, writable: true });
+  }
+  if (data.plans !== undefined && !record(data.plans)) throw new Error('الخطط اليومية غير صالحة.');
+  for (const [date, plan] of Object.entries(data.plans ?? {})) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !plan || !Array.isArray(plan.items) || plan.items.length > 10 || !Array.isArray(plan.done) || !plan.items.every(i => i && text(i.id) && text(i.label) && text(i.target) && ['puzzle','lesson','opening','game'].includes(i.kind)) || !plan.done.every(d => plan.items.some(i => i.id === d))) throw new Error('مهمة يومية غير صالحة.');
+    base.plans[date] = plan;
+  }
+  return { ...base, puzzles: data.puzzles, reviews: data.reviews, sessions: data.sessions };
+}
+export function readBackup(raw: string): Progress {
+  if (raw.length > 5 * 1024 * 1024) throw new Error('اختار ملف تقدم أصغر من ٥ ميجابايت.');
+  try { return parseProgress(JSON.parse(raw)); } catch (e) { if (e instanceof SyntaxError) throw new Error('ملف JSON غير قابل للقراءة.'); throw e; }
+}

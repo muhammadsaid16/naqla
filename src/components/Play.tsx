@@ -3,6 +3,9 @@ import { Chess, type Color } from 'chess.js';
 import { ArrowCounterClockwise, ArrowLineDown, CaretDown, Flag, Lightbulb, Plus, Robot, User, X } from '@phosphor-icons/react';
 import { Board } from './Board';
 import { Coach } from './Coach';
+import { GameReport, PgnReview } from './GameReport';
+import { recognizeOpening } from '../lib/openings';
+import { validReview } from '../lib/backup';
 import { Modal } from './Modal';
 import { engine } from '../lib/engine';
 import { displayScore, playUci, reviewMove, uci } from '../lib/analysis';
@@ -13,11 +16,13 @@ type SavedGame = { pgn: string; color: Color; level: number; reviews: Review[]; 
 function loadGame(): SavedGame {
   try {
     const saved = JSON.parse(localStorage.getItem(GAME_KEY) ?? 'null');
-    if (saved && ['w', 'b'].includes(saved.color) && [0, 6, 14].includes(saved.level) && typeof saved.pgn === 'string' && Array.isArray(saved.reviews)) { const test = new Chess(); test.loadPgn(saved.pgn); return saved; }
+    if (saved && ['w', 'b'].includes(saved.color) && [0, 6, 14].includes(saved.level) && typeof saved.pgn === 'string' && Array.isArray(saved.reviews) && saved.reviews.every(validReview)) { const test = new Chess(); test.loadPgn(saved.pgn); return saved; }
   } catch { /* A broken saved game must not break the app. */ }
   return { pgn: '', color: 'w', level: 6, reviews: [] };
 }
-export function Play({ ready, onReview, onTrain, notify }: { ready: boolean; onReview: (review: Review) => void; onTrain: () => void; notify: (text: string) => void }) {
+export function Play({ ready, onReview, onTrain, notify, onOpening, onLesson, onImported }: { onOpening: (id: string) => void; onLesson: (id: string) => void; onImported: (reviews: Review[]) => void; ready: boolean; onReview: (review: Review) => void; onTrain: (id?: string) => void; notify: (text: string) => void }) {
+  const [analysisMode, setAnalysisMode] = useState(false);
+  const [showReport, setShowReport] = useState(false);
   const [saved] = useState(loadGame);
   const game = useRef<Chess>((() => { const chess = new Chess(); if (saved.pgn) chess.loadPgn(saved.pgn); return chess; })());
   const [fen, setFen] = useState(game.current.fen());
@@ -51,7 +56,7 @@ export function Play({ ready, onReview, onTrain, notify }: { ready: boolean; onR
     catch { if (!storageWarning.current) { notify('تعذّر حفظ المباراة في المتصفح. تقدر تكمل اللعب، لكن الحفظ مش متاح.'); storageWarning.current = true; } }
   }, [fen, color, level, reviews, resigned]);
   useEffect(() => { const list = historyEnd.current?.parentElement; if (list) list.scrollTop = list.scrollHeight; }, [history.length]);
-  useEffect(() => { if (ready && game.current.turn() !== color && !isEnded && !busyRef.current) void botMove(); }, [ready, color, fen, isEnded, gameVersion]);
+  useEffect(() => { if (!analysisMode && ready && game.current.turn() !== color && !isEnded && !busyRef.current) void botMove(); }, [ready, color, fen, isEnded, gameVersion, analysisMode]);
 
   async function botMove(existingSignal?: AbortSignal) {
     const own = !existingSignal;
@@ -115,7 +120,10 @@ export function Play({ ready, onReview, onTrain, notify }: { ready: boolean; onR
   const lastMove = viewPly !== null ? viewPly > 0 ? uci(history[viewPly - 1]) : undefined : history.length ? uci(history.at(-1)!) : undefined;
   let status = resigned ? 'أنهيت المباراة. تقدر تراجع نقلاتك أو تبدأ مباراة جديدة.' : game.current.isCheckmate() ? (game.current.turn() === color ? 'كش مات. راجع المواقف واتعلّم منها.' : 'كش مات. أحسنت اللعب.') : game.current.isStalemate() ? 'تعادل بالخنق. مفيش نقلة قانونية.' : game.current.isThreefoldRepetition() ? 'تعادل بتكرار الموقف ثلاث مرات.' : game.current.isDraw() ? 'انتهت المباراة بالتعادل.' : game.current.isCheck() ? 'كش. احمِ الملك أولًا.' : game.current.turn() === color ? 'دورك. فكّر قبل ما تحرّك.' : 'دور Stockfish.';
 
+  const opening = recognizeOpening(history.map(m => m.san),color);
+  if (analysisMode) return <PgnReview ready={ready} onBack={() => setAnalysisMode(false)} onSave={onImported} onPractice={id => onTrain(id)} onOpening={onOpening} onLesson={onLesson} />;
   return <>
+    <div className="play-tools"><button type="button" className="button secondary" disabled={!!busy} onClick={() => setAnalysisMode(true)}>حلّل مباراة PGN</button><button type="button" className="text-button" disabled={!!busy || !reviews.length} onClick={() => setShowReport(value => !value)}>{showReport ? 'أخفي التقرير' : 'تقرير المباراة'}</button>{opening && <button type="button" className="text-button accent-text" onClick={() => onOpening(opening.id)}>خط قريب: {opening.name}</button>}</div>
     <div className="workspace-grid">
       <section className="game-column" aria-label="اللعب والتدريب">
         <div className="game-topline"><div className="section-label"><span className="live-dot" /><span className="title-4">مباراة تدريبية</span><span className="caption-2 muted">بدون ساعة</span></div><button type="button" className="text-button" onClick={() => { setNewColor(color); setNewLevel(level); setNewGame(true); }}><Plus size={18} />مباراة جديدة</button></div>
@@ -130,8 +138,9 @@ export function Play({ ready, onReview, onTrain, notify }: { ready: boolean; onR
         <div className="game-actions"><button type="button" className="button secondary" disabled={!!busy || !ready || isEnded || game.current.turn() !== color || explored !== null || viewPly !== null} onClick={() => void getHint()}><Lightbulb size={18} />تلميح صغير</button><button type="button" className="icon-button" aria-label="تراجع عن آخر دور" title="تراجع عن آخر دور" onClick={undoTurn} disabled={!!busy || !history.length}><ArrowCounterClockwise size={20} /></button><button type="button" className="icon-button" aria-label="نزّل المباراة PGN" title="نزّل المباراة PGN" onClick={exportPgn} disabled={!history.length}><ArrowLineDown size={20} /></button><button type="button" className="icon-button" aria-label="إنهاء المباراة" title="إنهاء المباراة" onClick={() => setResign(true)} disabled={!!busy || isEnded || !history.length}><Flag size={20} /></button></div>
         <section className="move-history"><header><h2 className="title-4">سجل النقلات</h2><span className="caption-2 muted">{history.length} نصف نقلة</span></header><div className="history-list" dir="ltr">{history.length === 0 ? <p className="empty-history body-6" dir="rtl">لسه أول الطريق. نقلتك الأولى هتظهر هنا.</p> : Array.from({ length: Math.ceil(history.length / 2) }, (_, i) => <div className="history-row" key={i}><span className="caption-2 muted">{i + 1}.</span>{history.slice(i * 2, i * 2 + 2).map((m, j) => { const ply = i * 2 + j + 1; const review = reviews.find(r => r.ply === ply); return <button type="button" key={ply} className={`history-move ${viewPly === ply ? 'active' : ''}`} onClick={() => showPly(ply)} disabled={!!busy}><span>{m.san}</span>{review && <span className={`move-mark ${review.grade}`} aria-label={review.grade}>{review.grade === 'best' ? '✓' : review.loss >= 130 ? '?' : review.loss >= 60 ? '?!' : '·'}</span>}</button>; })}</div>)}<div ref={historyEnd} /></div></section>
       </section>
-      <Coach review={currentReview} busy={busy.startsWith('بنحلّل') ? busy : ''} onExplore={value => { if (!busy) setExplored(value); }} onTrain={onTrain} />
+      <Coach review={currentReview} busy={busy.startsWith('بنحلّل') ? busy : ''} onExplore={value => { if (!busy) setExplored(value); }} onTrain={() => onTrain(currentReview?.stable && currentReview.loss >= 60 ? `game-${currentReview.id}` : undefined)} />
     </div>
+    {(isEnded || showReport) && <GameReport reviews={reviews} sans={history.map(m => m.san)} onPosition={r => { setExplored(r.fen); setViewPly(r.ply); window.scrollTo({top:0,behavior:'smooth'}); }} onPractice={id => onTrain(id)} onOpening={onOpening} onLesson={onLesson} />}
     {newGame && <Modal title="مباراة جديدة، فرصة جديدة" onClose={() => setNewGame(false)}><p className="body-3 muted">اختار لونك ومستوى الخصم. هنراجع كل نقلة بتلعبها. بدء مباراة جديدة يستبدل المباراة الحالية.</p><fieldset className="choice-field"><legend className="title-3">هتلعب بأنهي لون؟</legend><div className="choice-row">{(['w', 'b'] as Color[]).map(c => <button key={c} type="button" className={`choice ${newColor === c ? 'selected' : ''}`} onClick={() => setNewColor(c)} aria-pressed={newColor === c}><img src={`/pieces/${c}K.svg`} alt="" />{c === 'w' ? 'الأبيض' : 'الأسود'}</button>)}</div></fieldset><label className="form-label title-3" htmlFor="level">مستوى الخصم</label><select id="level" value={newLevel} onChange={e => setNewLevel(Number(e.target.value))}><option value={0}>مبتدئ · مساحة أكبر للتجربة</option><option value={6}>متوازن · تحدّي مناسب للتعلّم</option><option value={14}>تحدّي · خصم أصعب</option></select><p className="caption-2 muted">دي مستويات المحرك، مش تصنيف Elo معتمد.</p><button type="button" className="button primary full" onClick={startGame}>ابدأ المباراة</button></Modal>}
     {resign && <Modal title="تنهي المباراة هنا؟" onClose={() => setResign(false)}><p className="body-3 muted">تقدر تراجع أخطاءك في التمارين. المباراة هتفضل في الرقعة لحد ما تبدأ واحدة جديدة.</p><div className="modal-actions"><button type="button" className="button primary" onClick={() => { setResigned(true); game.current.setHeader('Result', color === 'w' ? '0-1' : '1-0'); setResign(false); }}>أنهي المباراة</button><button type="button" className="button secondary" onClick={() => setResign(false)}>كمّل اللعب</button></div></Modal>}
   </>;

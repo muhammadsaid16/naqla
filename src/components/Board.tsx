@@ -54,7 +54,7 @@ export function Board({ fen, disabled, orientation, onMove, lastMove, hint, onFl
   }
 
   return <div className="board-shell">
-    <div className="board" dir="ltr" role="group" aria-label="رقعة الشطرنج. استخدم الأسهم للتنقل واضغط مسافة أو إدخال لاختيار القطعة والمربع.">
+    <div className="board" data-fen={fen} dir="ltr" role="group" aria-label="رقعة الشطرنج. استخدم الأسهم للتنقل واضغط مسافة أو إدخال لاختيار القطعة والمربع.">
       {squares.map((square, index) => {
         const piece = game.get(square);
         const isDark = ((square.charCodeAt(0) - 97) + Number(square[1])) % 2 === 1;

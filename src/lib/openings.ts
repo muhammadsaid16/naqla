@@ -4,6 +4,8 @@ import { playUci, uci } from './analysis';
 export type OpeningStep = { san: string; uci: string; color: Color; before: string; after: string; note: string };
 export type Opening = {
   id: string;
+  parent?: string;
+  branchLabel?: string;
   name: string;
   english: string;
   eco: string;
@@ -163,6 +165,62 @@ export const openings: Opening[] = [
     ],
   }),
 ];
+
+// Branches retain independent practice records; old lesson ids remain stable.
+function branch(parentId: string, id: string, name: string, eco: string, sourcePgn: string, sans: string[], notes: Record<number, string>, summary: string): Opening {
+  const parent = openings.find(o => o.id === parentId)!;
+  const branchDetails: Record<string, { english: string; plans: string[] }> = {
+    'italian-two-knights': { english: 'Italian Game · Two Knights Defense', plans: ['راقب ضغط حصان f6 على بيدق e4 وادعمه بـ d3 في الخط الهادئ.', 'طوّر باقي قطعك وأمّن الملك بدل هجوم مبكر من غير حساب.', 'بعد التطوير جهّز توسع الوسط حسب رد الأسود.'] },
+    'ruy-berlin': { english: 'Ruy Lopez · Berlin Defense', plans: ['رد على ضغط e4 بدعم d3 في الخط ده.', 'حافظ على نشاط الفيل وطوّر حصان b1 وفيل c1.', 'جهّز التبييت ودفع d4 لاحقًا بعد حساب التبادلات.'] },
+    'queens-accepted': { english: 'Queen’s Gambit Accepted', plans: ['طوّر Nf3 وافتح الفيل بـ e3 بدل مطاردة بيدق c4 بالوزير.', 'استرجع c4 بالفيل لما يبقى المسار متاحًا.', 'راقب ضغط c5 على d4 وجهّز التبييت.'] },
+    'london-quiet': { english: 'London System · Quiet e6', plans: ['خرج فيل c1 قبل ما e3 تقفل سلسلة البيادق.', 'لما الأسود يلعب Bd6، احسب التبديل أو حافظ على الفيل بـ Bg3.', 'استكمل تطوير حصان b1 وفيل f1 وأمّن الملك.'] },
+    'sicilian-alapin': { english: 'Sicilian Defense · Alapin Variation', plans: ['نافس تجهيز d4 بدفع d5 المباشر.', 'بعد Qxd5 طوّر قطعك وراقب أي هجوم على الوزير يكسب زمنًا.', 'نافس بيدق d4 وطوّر الفيل قبل التبييت.'] },
+    'caro-exchange': { english: 'Caro-Kann · Exchange Variation', plans: ['استرجع بيدق d5 ببيدق c6؛ عمود c اتفتح من ناحية الأسود.', 'طوّر الحصانين إلى c6 وf6 مع متابعة الضغط على d4.', 'جهّز خروج فيل c8 قبل إغلاق قطره، وبعدها أمّن ملكك.'] },
+  };
+  return opening({ ...parent, ...branchDetails[id], id, parent: parentId, branchLabel: name, name: `${parent.name} · ${name}`, eco, sourcePgn, summary,
+    watch: 'الفرع ده له ترتيب وخطة مختلفة عن الخط الأساسي. اتبع رد الخصم واحسب أي تهديد جديد، ومتكمّلش الخط القديم آليًا.',
+    takeaway: summary,
+    moves: sans.map((san, i) => [san, notes[i] ?? parent.steps[i]?.note ?? 'استكمل تطوير قطعك مع متابعة تهديد الخصم.']) });
+}
+openings.push(opening({
+  id: 'qgd-black', name: 'دفاع ضد d4: جامبيت الوزير المرفوض', english: "Queen’s Gambit Declined · Black", eco: 'D53', color: 'b', level: 'بداية سهلة', sourceFile: 'd',
+  sourcePgn: '1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7',
+  summary: 'رد عملي بالأسود على d4 وc4: دعم الوسط، تطوير، وتبييت.',
+  plans: ['ثبت d5 بدعم e6، وطوّر الحصان إلى f6.', 'خفف تثبيت الحصان بتطوير الفيل إلى e7 ثم أمّن ملكك.', 'بعد التطوير جهّز كسر الوسط بـ c5؛ راقب فيل c8 المحصور خلف e6.'],
+  watch: 'الخط هنا ضد جامبيت الوزير تحديدًا. لو الأبيض اختار لندن أو ترتيبًا مختلفًا، راجع الموقف بدل تكرار النقلات.',
+  takeaway: 'رد d4 يبدأ بمنافسة الوسط، وبعدها تطوير القطع وتجهيز كسر البيادق.',
+  moves: [['d4','الأبيض بياخد مساحة في الوسط.'],['d5','نافس الوسط مباشرة وسيطر على e4.'],['c4','الأبيض بيضغط على بيدق d5.'],['e6','ادعم d5 وافتح طريق فيل f8.'],['Nc3','الأبيض بيطوّر الحصان وبيزيد ضغطه على بيدق d5.'],['Nf6','طوّر الحصان وزوّد دعم الوسط.'],['Bg5','الفيل بيضغط على الحصان أمام الوزير.'],['Be7','طوّر الفيل وخفف أثر التثبيت.'],['e3','الأبيض بيدعم d4 وبيجهز تطوير الفيل.'],['O-O','أمّن الملك وقرّب الرخ من الوسط.'],['Nf3','الأبيض بيكمل تطوير الحصان وبيجهّز التبييت.'],['Nbd7','طوّر حصان b8، وبعدها فكّر في c5 حسب رد الأبيض.']],
+}));
+openings.push(
+  branch('italian','italian-two-knights','دفاع الحصانين','C55','1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6',
+    ['e4','e5','Nf3','Nc6','Bc4','Nf6','d3','Bc5','O-O','d6'],
+    {5:'الأسود اختار تطوير الحصان والضغط على e4 بدل Bc5 المباشرة.',6:'ادعم e4 وافتح فيل c1 بدل تجاهل ضغط الحصان.',7:'الأسود بيخرج الفيل بعد الحصان.',8:'أمّن الملك قبل التوسع.',9:'الأسود بيدعم e5 ويكمل البناء.'}, 'لو الأسود لعب Nf6، احمِ وسطك وكمل التطوير بدل هجوم محفوظ على f7.'),
+  branch('ruy-lopez','ruy-berlin','دفاع برلين','C65','1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6',
+    ['e4','e5','Nf3','Nc6','Bb5','Nf6','d3','Bc5','c3','O-O'],
+    {5:'الأسود بيهاجم e4 مباشرة من غير a6. ده دفاع برلين.',6:'الخط الهادئ هنا يدعم e4 ببيدق d3.',7:'الفيل الأسود بيخرج لقطر نشيط.',8:'جهّز d4 لاحقًا بدعم c3، مع متابعة الوسط.',9:'الأسود بيأمّن الملك؛ جهّز استكمال تطويرك وتبييتك.'}, 'برلين بيضغط على e4 بدري؛ الخط الهادئ d3 يحافظ على الوسط قبل توسيعه.'),
+  branch('queens-gambit','queens-accepted','قبول الجامبيت','D20','1. d4 d5 2. c4 dxc4',
+    ['d4','d5','c4','dxc4','Nf3','Nf6','e3','e6','Bxc4','c5'],
+    {3:'الأسود قبل الجامبيت وأخذ بيدق c4؛ شكل الوسط اتغير.',4:'طوّر الحصان بدل مطاردة البيدق بالوزير.',5:'الأسود بيطوّر الحصان ويسيطر على e4.',6:'افتح فيل f1 عشان تقدر تسترجع c4.',7:'الأسود بيفتح فيله ويدعم الوسط.',8:'الفيل يسترجع البيدق مع تطوير قطعة.',9:'الأسود بينافس d4 بدفع c5؛ راجع الضغط على الوسط.'}, 'بعد قبول الجامبيت، التطوير يجهز استرجاع البيدق بالفيل من غير تعطيل قطعك.'),
+  branch('london','london-quiet','بناء هادئ بـ e6','D02','1. d4 d5 2. Nf3 Nf6 3. Bf4',
+    ['d4','d5','Nf3','Nf6','Bf4','e6','e3','Bd6','Bg3','O-O'],
+    {5:'الأسود اختار e6 بدل الضغط الفوري بـ c5.',6:'ادعم الوسط وافتح طريق فيل f1.',7:'الأسود بيعرض تبديل الفيل النشيط على f4.',8:'الفيل بيرجع g3 للحفاظ عليه في الخط ده؛ التبديل بديل ممكن يحتاج خطة أخرى.',9:'الأسود بيبيّت؛ استكمل تطوير قطعك وأمّن ملكك.'}, 'لو الأسود عرض تبديل فيل لندن بـ Bd6، قرر تحافظ على الفيل أو تبدّله حسب الخطة.'),
+  branch('sicilian','sicilian-alapin','رد على ألابين','B22','1. e4 c5 2. c3',
+    ['e4','c5','c3','d5','exd5','Qxd5','d4','Nf6','Nf3','e6'],
+    {2:'الأبيض اختار c3 لتجهيز d4؛ مش الصقلي المفتوح اللي فيه Nf3 وd4 مباشرة.',3:'نافس الوسط فورًا بدفع d5.',4:'الأبيض بيبدل بيدق الوسط.',5:'الوزير يسترجع البيدق؛ راقب أي كسب زمن عليه.',6:'الأبيض بيبني وسطه بدعم c3.',7:'طوّر الحصان واضغط على e4 وd5.',8:'الأبيض بيطور حصانه ويدعم d4.',9:'افتح طريق الفيل وادعم الوسط؛ جهّز التبييت.'}, 'ضد c3، كسر الوسط بـ d5 يغيّر الخطة؛ متكررش نقلات نايدورف آليًا.'),
+  branch('caro-kann','caro-exchange','فرع التبادل','B13','1. e4 c6 2. d4 d5 3. exd5 cxd5 4. Nf3 Nc6',
+    ['e4','c6','d4','d5','exd5','cxd5','Nf3','Nc6','Bd3','Nf6'],
+    {4:'الأبيض بدل على d5 بدل قفل الوسط بـ e5.',5:'استرجع ببيدق c6؛ اتغيّر هيكل البيادق واتفتح عمود c.',6:'الأبيض بيطور الحصان ناحية الوسط.',7:'طوّر الحصان إلى c6 واضغط على d4.',8:'الفيل الأبيض بيطلع لقطر نشيط ناحية h7.',9:'حصان g8 يقدر يطلع f6؛ مفيش بيدق أبيض على e5 يطرده زي فرع التقدم.'}, 'في فرع التبادل الوسط مفتوح أكتر، وNf6 متاحة من غير بيدق e5 الأبيض.'),
+);
+
+export function openingFamily(lesson: Opening): Opening[] {
+  const root = lesson.parent ?? lesson.id;
+  return openings.filter(o => o.id === root || o.parent === root);
+}
+export function recognizeOpening(sans: string[], side?: Color): Opening | null {
+  const candidates = openings.map(o => { let matched = 0; while (matched < sans.length && matched < o.steps.length && sans[matched] === o.steps[matched].san) matched++; return {o,matched}; }).filter(x => x.matched >= 5);
+  candidates.sort((a,b) => b.matched - a.matched || Number(b.o.color === side) - Number(a.o.color === side));
+  return candidates[0]?.o ?? null;
+}
 
 export function openingFen(lesson: Opening, ply: number): string {
   return ply <= 0 ? new Chess().fen() : lesson.steps[Math.min(ply, lesson.steps.length) - 1].after;
