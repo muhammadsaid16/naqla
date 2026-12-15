@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js';
 import { playUci } from './analysis';
-import { practicalTasks } from './transfer';
+import { practicalForms } from './transfer';
 import { diagnostic, lessons } from './curriculum';
 import { openings } from './openings';
 import { localDate, mastery, orderedPuzzles } from './progress';
@@ -28,11 +28,15 @@ export function practicalScore(assessment: PracticalAssessment | null, skill?: S
 }
 function legalAnswer(fen:string,move:string):boolean{try{playUci(new Chess(fen),move);return true;}catch{return false;}}
 export function validatePractical(value: PracticalAssessment): boolean {
-  return Number.isFinite(value.at) && value.at>0 && Array.isArray(value.answers) && value.answers.length===practicalTasks.length && practicalTasks.every(p=>value.answers.filter(a=>a && a.taskId===p.id && a.skill===p.skill && typeof a.correct==='boolean' && (a.played===null ? !a.correct && a.loss===null : typeof a.played==='string' && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(a.played) && typeof a.loss==='number' && Number.isFinite(a.loss) && a.loss>=0 && a.correct===(a.loss<=30) && legalAnswer(p.fen,a.played))).length===1);
+  const form=value.form??'A';
+  const tasks=Object.hasOwn(practicalForms,form)?practicalForms[form]:undefined;
+  return !!tasks && Number.isFinite(value.at) && value.at>0 && Array.isArray(value.answers) && value.answers.length===tasks.length && tasks.every(p=>value.answers.filter(a=>a && a.taskId===p.id && a.skill===p.skill && typeof a.correct==='boolean' && (a.played===null ? !a.correct && a.loss===null : typeof a.played==='string' && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(a.played) && typeof a.loss==='number' && Number.isFinite(a.loss) && a.loss>=0 && a.correct===(a.loss<=30) && legalAnswer(p.fen,a.played))).length===1);
 }
 export function recordPractical(progress: Progress, value: PracticalAssessment): Progress {
   if(!validatePractical(value))return progress;
-  const next={...progress,practical:value,plans:{...progress.plans},sessions:[...new Set([...progress.sessions,localDate(value.at)])].slice(-366)};
+  const normalized={...value,form:value.form??'A'};
+  const history=[...progress.practicalHistory.filter(r=>r.at!==value.at),normalized].slice(-12);
+  const next={...progress,practical:normalized,practicalHistory:history,plans:{...progress.plans},sessions:[...new Set([...progress.sessions,localDate(value.at)])].slice(-366)};
   const today=localDate(value.at);
   if(!next.plans[today]?.done.length)delete next.plans[today];
   return ensureDailyPlan(next,value.at);

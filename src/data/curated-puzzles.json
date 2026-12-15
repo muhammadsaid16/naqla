@@ -1,0 +1,1064 @@
+{
+  "source": "https://database.lichess.org/",
+  "license": "CC0-1.0",
+  "retrieved": "2026-12-15",
+  "engine": "Stockfish 19 lite single, 160000 nodes, loss <= 30 cp",
+  "positions": [
+    {
+      "id": "001wr",
+      "theme": "fork",
+      "fen": "r4rk1/p3ppbp/Pp1q1np1/3PpbB1/2B5/2N5/1PPQ1PPP/3RR1K1 w - - 4 18",
+      "moves": [
+        "f2f3",
+        "d6c5",
+        "g1h1",
+        "c5c4"
+      ],
+      "rating": 1033,
+      "url": "https://lichess.org/training/001wr",
+      "game": "https://lichess.org/game/KnJ2mojX#35",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "003Jb",
+      "theme": "fork",
+      "fen": "6k1/3bqr1p/2rpp1pR/p7/Pp1QP3/1B3P2/1PP3P1/2KR4 w - - 6 22",
+      "moves": [
+        "d4a7",
+        "e7g5",
+        "c1b1",
+        "g5h6"
+      ],
+      "rating": 1025,
+      "url": "https://lichess.org/training/003Jb",
+      "game": "https://lichess.org/game/8RvK0idj#43",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "003jH",
+      "theme": "fork",
+      "fen": "rn3rk1/p5pp/3N4/4np1q/5Q2/1P3K2/PB1P2P1/2R4R w - - 0 25",
+      "moves": [
+        "f3f2",
+        "e5d3",
+        "f2e3",
+        "d3f4",
+        "h1h5",
+        "f4h5"
+      ],
+      "rating": 1144,
+      "url": "https://lichess.org/training/003jH",
+      "game": "https://lichess.org/game/3CQGofXT#49",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "003jb",
+      "theme": "fork",
+      "fen": "r3kb1r/p4ppp/b1p1p3/3q4/3Q4/4BN2/PPP2PPP/R3K2R b KQkq - 0 11",
+      "moves": [
+        "c6c5",
+        "d4a4",
+        "a6b5",
+        "a4b5"
+      ],
+      "rating": 1067,
+      "url": "https://lichess.org/training/003jb",
+      "game": "https://lichess.org/game/960EzUS0/black#22",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "003jv",
+      "theme": "fork",
+      "fen": "1R6/1p2k2p/p2n2p1/4K3/8/6P1/P6P/8 w - - 10 37",
+      "moves": [
+        "b8h8",
+        "d6f7",
+        "e5e4",
+        "f7h8"
+      ],
+      "rating": 1018,
+      "url": "https://lichess.org/training/003jv",
+      "game": "https://lichess.org/game/n0UvwK36#73",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "003mh",
+      "theme": "fork",
+      "fen": "r4k1r/1pp2p2/p2p3p/3N4/3P2q1/8/PPP5/1K2Q1NR b - - 1 23",
+      "moves": [
+        "a8e8",
+        "e1e8",
+        "f8e8",
+        "d5f6",
+        "e8e7",
+        "f6g4"
+      ],
+      "rating": 1250,
+      "url": "https://lichess.org/training/003mh",
+      "game": "https://lichess.org/game/HSa4keKZ/black#46",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "003o0",
+      "theme": "fork",
+      "fen": "r1bqk2r/pp1nbppp/3p4/1B1p4/3P1B2/8/PPP2PPP/R2QK1NR w KQkq - 2 9",
+      "moves": [
+        "g1f3",
+        "d8a5",
+        "d1d2",
+        "a5b5"
+      ],
+      "rating": 1026,
+      "url": "https://lichess.org/training/003o0",
+      "game": "https://lichess.org/game/Ae0t9V1Z#17",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "003r5",
+      "theme": "fork",
+      "fen": "r2qr1k1/ppp2ppp/4b3/3P4/1nP2Q2/2N2N1P/PP3KP1/R4R2 w - - 1 15",
+      "moves": [
+        "d5e6",
+        "b4d3",
+        "f2g1",
+        "d3f4"
+      ],
+      "rating": 1068,
+      "url": "https://lichess.org/training/003r5",
+      "game": "https://lichess.org/game/JPN97v7j#29",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "0050w",
+      "theme": "fork",
+      "fen": "5rk1/1p2p1rp/p2p4/2pPb2R/2P1P3/1P1BKP1R/8/8 b - - 4 30",
+      "moves": [
+        "g7g3",
+        "h3g3",
+        "e5g3",
+        "h5g5",
+        "g8f7",
+        "g5g3"
+      ],
+      "rating": 1104,
+      "url": "https://lichess.org/training/0050w",
+      "game": "https://lichess.org/game/QD8pUcTR/black#60",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "00761",
+      "theme": "fork",
+      "fen": "3r2k1/1b3pbR/p2P2P1/3p2N1/2p5/2P2N2/PP6/2K5 b - - 0 28",
+      "moves": [
+        "f7g6",
+        "h7g7",
+        "g8g7",
+        "g5e6",
+        "g7g8",
+        "e6d8"
+      ],
+      "rating": 1343,
+      "url": "https://lichess.org/training/00761",
+      "game": "https://lichess.org/game/vu70Maig/black#56",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "008D5",
+      "theme": "fork",
+      "fen": "r1bqk2r/pp3ppp/4p2n/3pP3/1b1P1P2/2N5/PP4PP/R1BQKB1R b KQkq - 2 9",
+      "moves": [
+        "h6f5",
+        "d1a4",
+        "c8d7",
+        "a4b4"
+      ],
+      "rating": 1446,
+      "url": "https://lichess.org/training/008D5",
+      "game": "https://lichess.org/game/jIGC2FuP/black#18",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "00Aas",
+      "theme": "fork",
+      "fen": "3r1rk1/1p2q1pp/5p2/8/1P1n4/6Q1/PPbB1PPP/R2B1RK1 w - - 9 20",
+      "moves": [
+        "d1c2",
+        "d4e2",
+        "g1h1",
+        "e2g3",
+        "f2g3",
+        "d8d2"
+      ],
+      "rating": 1128,
+      "url": "https://lichess.org/training/00Aas",
+      "game": "https://lichess.org/game/wYjuq3zz#39",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "00BJm",
+      "theme": "fork",
+      "fen": "r2q1rk1/1Q2bppp/p1N1p3/1p6/2pP1n2/2P5/PP3PPP/R4RK1 b - - 1 18",
+      "moves": [
+        "d8d5",
+        "c6e7",
+        "g8h8",
+        "e7d5"
+      ],
+      "rating": 1142,
+      "url": "https://lichess.org/training/00BJm",
+      "game": "https://lichess.org/game/Umzi5RNZ/black#36",
+      "verifiedLoss": 0,
+      "use": "assessment"
+    },
+    {
+      "id": "00BNd",
+      "theme": "fork",
+      "fen": "1rr3k1/3bppbp/3p1np1/1B1N4/P2BP3/5P2/P2R2PP/R5K1 b - - 0 21",
+      "moves": [
+        "d7b5",
+        "d5e7",
+        "g8f8",
+        "e7c8"
+      ],
+      "rating": 906,
+      "url": "https://lichess.org/training/00BNd",
+      "game": "https://lichess.org/game/52dQ8pN2/black#42",
+      "verifiedLoss": 0,
+      "use": "assessment"
+    },
+    {
+      "id": "00DPI",
+      "theme": "fork",
+      "fen": "3r2k1/1B3p1p/6p1/3N4/3p2P1/6r1/5KP1/3R4 b - - 5 35",
+      "moves": [
+        "g3g4",
+        "d5f6",
+        "g8g7",
+        "f6g4"
+      ],
+      "rating": 1015,
+      "url": "https://lichess.org/training/00DPI",
+      "game": "https://lichess.org/game/Wjj7mxD9/black#70",
+      "verifiedLoss": 0,
+      "use": "assessment"
+    },
+    {
+      "id": "00Ea3",
+      "theme": "fork",
+      "fen": "3r4/p5k1/1p1qprnp/1Q1pN1p1/3P1pP1/1PP5/P5PP/4RRK1 b - - 3 29",
+      "moves": [
+        "g6e5",
+        "d4e5",
+        "d6c5",
+        "b5c5",
+        "b6c5",
+        "e5f6"
+      ],
+      "rating": 1331,
+      "url": "https://lichess.org/training/00Ea3",
+      "game": "https://lichess.org/game/6TJRc5H1/black#58",
+      "verifiedLoss": 0,
+      "use": "assessment"
+    },
+    {
+      "id": "000lC",
+      "theme": "safety",
+      "fen": "3r3r/pQNk1ppp/1qnb1n2/1B6/8/8/PPP3PP/3R1R1K w - - 5 19",
+      "moves": [
+        "d1d6",
+        "d7d6",
+        "b7b6",
+        "a7b6"
+      ],
+      "rating": 1304,
+      "url": "https://lichess.org/training/000lC",
+      "game": "https://lichess.org/game/vaqz2bx6#37",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "002bK",
+      "theme": "safety",
+      "fen": "8/7p/2b1k3/p2p1pPB/1n1P3P/N1p1P3/4K3/8 b - - 1 42",
+      "moves": [
+        "c6b5",
+        "a3b5",
+        "c3c2",
+        "e2d2"
+      ],
+      "rating": 1068,
+      "url": "https://lichess.org/training/002bK",
+      "game": "https://lichess.org/game/IFGj8W5s/black#84",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "0071K",
+      "theme": "safety",
+      "fen": "3N1r2/6R1/kp6/p2pPp1Q/2pP2P1/2q5/2P5/2K5 w - - 0 38",
+      "moves": [
+        "g7a7",
+        "a6a7",
+        "h5h7",
+        "a7a6"
+      ],
+      "rating": 1132,
+      "url": "https://lichess.org/training/0071K",
+      "game": "https://lichess.org/game/gY0ZkxR4#75",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "00CYP",
+      "theme": "safety",
+      "fen": "3rk2r/p1p2pp1/1p6/2pQ1b2/2Pn1P2/8/PP1P1KBq/R1B1R3 b - - 3 25",
+      "moves": [
+        "e8f8",
+        "d5d8"
+      ],
+      "rating": 739,
+      "url": "https://lichess.org/training/00CYP",
+      "game": "https://lichess.org/game/LywFPEls/black#50",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "00Er4",
+      "theme": "safety",
+      "fen": "r3k2r/p1bN2pp/2p1pp2/3p3b/3P1q2/2N4P/PPPQ1PP1/R3R1K1 w kq - 0 16",
+      "moves": [
+        "e1e6",
+        "e8d7",
+        "d2f4",
+        "c7f4"
+      ],
+      "rating": 1187,
+      "url": "https://lichess.org/training/00Er4",
+      "game": "https://lichess.org/game/xukRQ21f#31",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "00IF1",
+      "theme": "safety",
+      "fen": "1k6/p1p5/P2p4/3P4/1PK2N1p/4P3/5r2/4B3 b - - 12 57",
+      "moves": [
+        "f2f4",
+        "e3f4",
+        "h4h3",
+        "e1g3"
+      ],
+      "rating": 1284,
+      "url": "https://lichess.org/training/00IF1",
+      "game": "https://lichess.org/game/bX3dAdx9/black#114",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "00InW",
+      "theme": "safety",
+      "fen": "8/2p5/pp1p4/3PnN2/PPP1Pp2/5P1p/5K1k/8 b - - 3 46",
+      "moves": [
+        "e5f3",
+        "f2f3",
+        "h2g1",
+        "f3f4",
+        "h3h2",
+        "f5g3"
+      ],
+      "rating": 1455,
+      "url": "https://lichess.org/training/00InW",
+      "game": "https://lichess.org/game/CZaimWSp/black#92",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "00MTn",
+      "theme": "safety",
+      "fen": "2rqk2r/3n4/1p2p3/p3N2p/Q1PP2p1/P2BP3/3K1Pb1/R6R w k - 0 22",
+      "moves": [
+        "h1h5",
+        "h8h5",
+        "d3g6",
+        "e8e7",
+        "a4d7",
+        "d8d7"
+      ],
+      "rating": 1335,
+      "url": "https://lichess.org/training/00MTn",
+      "game": "https://lichess.org/game/VeIaO2t7#43",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "00WzS",
+      "theme": "safety",
+      "fen": "r2qk2r/2pn1p1n/pp1p2bp/3Pp1bB/PPP1P3/2N1B3/3N2PP/R2Q1RK1 w kq - 3 17",
+      "moves": [
+        "h5g6",
+        "g5e3",
+        "g1h1",
+        "f7g6"
+      ],
+      "rating": 1451,
+      "url": "https://lichess.org/training/00WzS",
+      "game": "https://lichess.org/game/pGUj7Dyu#33",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "00hbV",
+      "theme": "safety",
+      "fen": "8/pk1r1bR1/1p6/8/2P2N2/1P6/1K6/8 b - - 21 60",
+      "moves": [
+        "f7e6",
+        "f4e6",
+        "d7g7",
+        "e6g7"
+      ],
+      "rating": 1043,
+      "url": "https://lichess.org/training/00hbV",
+      "game": "https://lichess.org/game/DL4VBFov/black#120",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "00kS9",
+      "theme": "safety",
+      "fen": "4r1k1/1ppbrpp1/7p/p2P4/3q1P2/P2B1P2/1P1Q2PP/3RR2K w - - 5 26",
+      "moves": [
+        "d3h7",
+        "g8h7",
+        "e1e7",
+        "d4d2",
+        "d1d2",
+        "e8e7"
+      ],
+      "rating": 1481,
+      "url": "https://lichess.org/training/00kS9",
+      "game": "https://lichess.org/game/EqdCxWr9#51",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "00l3p",
+      "theme": "safety",
+      "fen": "3q4/1p6/p4N2/5QPk/4Pn2/2P4r/1P3K2/8 b - - 4 40",
+      "moves": [
+        "h5h4",
+        "f5f4"
+      ],
+      "rating": 975,
+      "url": "https://lichess.org/training/00l3p",
+      "game": "https://lichess.org/game/Lttk18Li/black#80",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "00rTX",
+      "theme": "safety",
+      "fen": "3r2k1/pp3ppp/4p3/2N5/7q/1Q3P2/PP1r2PP/3RR2K w - - 3 24",
+      "moves": [
+        "d1d2",
+        "h4e1"
+      ],
+      "rating": 880,
+      "url": "https://lichess.org/training/00rTX",
+      "game": "https://lichess.org/game/MCnmXb6q#47",
+      "verifiedLoss": 0,
+      "use": "assessment"
+    },
+    {
+      "id": "00xa4",
+      "theme": "safety",
+      "fen": "2r1k3/2p1rpp1/1p1p1b1p/p2P1P1P/P1P5/3KB3/5PR1/6R1 w - - 1 30",
+      "moves": [
+        "e3h6",
+        "g7h6",
+        "g2g8",
+        "e8d7",
+        "g8c8",
+        "d7c8"
+      ],
+      "rating": 1026,
+      "url": "https://lichess.org/training/00xa4",
+      "game": "https://lichess.org/game/H3LZtXxl#59",
+      "verifiedLoss": 0,
+      "use": "assessment"
+    },
+    {
+      "id": "01M89",
+      "theme": "safety",
+      "fen": "8/2p5/1p2B3/p7/5r2/P4pN1/1PP4k/1K4R1 w - - 1 59",
+      "moves": [
+        "g3e2",
+        "f3e2",
+        "g1e1",
+        "f4f1",
+        "b1c1",
+        "f1e1"
+      ],
+      "rating": 1175,
+      "url": "https://lichess.org/training/01M89",
+      "game": "https://lichess.org/game/XOFOkMQr#117",
+      "verifiedLoss": 0,
+      "use": "assessment"
+    },
+    {
+      "id": "01Y2F",
+      "theme": "safety",
+      "fen": "r3kb1r/pp1q1ppp/4p3/4Pn2/3pN3/2P4P/PP3RP1/R1BQ2K1 w kq - 0 15",
+      "moves": [
+        "f2f5",
+        "e6f5",
+        "e4d6",
+        "f8d6"
+      ],
+      "rating": 1126,
+      "url": "https://lichess.org/training/01Y2F",
+      "game": "https://lichess.org/game/jAxvVDSP#29",
+      "verifiedLoss": 0,
+      "use": "assessment"
+    },
+    {
+      "id": "000Zo",
+      "theme": "ladder",
+      "fen": "4r3/1k6/pp3r2/1b2P2p/3R1p2/P1R2P2/1P4PP/6K1 w - - 0 35",
+      "moves": [
+        "e5f6",
+        "e8e1",
+        "g1f2",
+        "e1f1"
+      ],
+      "rating": 1350,
+      "url": "https://lichess.org/training/000Zo",
+      "game": "https://lichess.org/game/n8Ff742v#69",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "000hf",
+      "theme": "ladder",
+      "fen": "r1bqk2r/pp1nbNp1/2p1p2p/8/2BP4/1PN3P1/P3QP1P/3R1RK1 b kq - 0 19",
+      "moves": [
+        "e8f7",
+        "e2e6",
+        "f7f8",
+        "e6f7"
+      ],
+      "rating": 1386,
+      "url": "https://lichess.org/training/000hf",
+      "game": "https://lichess.org/game/71ygsFeE/black#38",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "001om",
+      "theme": "ladder",
+      "fen": "5r1k/pp4pp/5p2/1BbQp1r1/6K1/7P/1PP3P1/3R3R w - - 2 26",
+      "moves": [
+        "g4h4",
+        "c5f2",
+        "g2g3",
+        "f2g3"
+      ],
+      "rating": 1016,
+      "url": "https://lichess.org/training/001om",
+      "game": "https://lichess.org/game/VWOIWtIh#51",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "002Mm",
+      "theme": "ladder",
+      "fen": "rn1qr1k1/ppp3pQ/3p1pP1/3Pp3/2P1P3/8/PP3PP1/R1B1K3 b Q - 2 16",
+      "moves": [
+        "g8f8",
+        "h7h8",
+        "f8e7",
+        "h8g7"
+      ],
+      "rating": 918,
+      "url": "https://lichess.org/training/002Mm",
+      "game": "https://lichess.org/game/wAkPv4uG/black#32",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "005Bm",
+      "theme": "ladder",
+      "fen": "4rk2/p1q5/1p3Q1b/8/1p5N/2P1p3/P3P3/2K5 b - - 0 43",
+      "moves": [
+        "c7f7",
+        "h4g6",
+        "f8g8",
+        "f6h8"
+      ],
+      "rating": 1284,
+      "url": "https://lichess.org/training/005Bm",
+      "game": "https://lichess.org/game/KKslCMev/black#86",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "005nD",
+      "theme": "ladder",
+      "fen": "3rk2r/2qn1pp1/p1Q1R3/3n3p/8/8/PP4PP/5R1K b k - 0 23",
+      "moves": [
+        "f7e6",
+        "c6e6",
+        "d5e7",
+        "e6f7"
+      ],
+      "rating": 1089,
+      "url": "https://lichess.org/training/005nD",
+      "game": "https://lichess.org/game/hlgaj6lV/black#46",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "006HV",
+      "theme": "ladder",
+      "fen": "1r6/5k2/2p1pNp1/p5Pp/1pQ1P2P/2P4R/KP3P2/3q4 w - - 4 31",
+      "moves": [
+        "c4c6",
+        "b4b3",
+        "a2a3",
+        "d1a1"
+      ],
+      "rating": 1132,
+      "url": "https://lichess.org/training/006HV",
+      "game": "https://lichess.org/game/ibb2c72C#61",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "009BH",
+      "theme": "ladder",
+      "fen": "3r2k1/6p1/4Q3/4B3/1p3P2/4PKP1/3q4/8 b - - 17 51",
+      "moves": [
+        "g8h8",
+        "e6h6",
+        "h8g8",
+        "h6g7"
+      ],
+      "rating": 1400,
+      "url": "https://lichess.org/training/009BH",
+      "game": "https://lichess.org/game/QauOOpOY/black#102",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "009IO",
+      "theme": "ladder",
+      "fen": "3rk3/5p1r/p2Np1p1/3bP3/P2n4/8/1P3RPP/5RK1 b - - 4 25",
+      "moves": [
+        "e8e7",
+        "f2f7",
+        "h7f7",
+        "f1f7"
+      ],
+      "rating": 1134,
+      "url": "https://lichess.org/training/009IO",
+      "game": "https://lichess.org/game/LJBrm9Or/black#50",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "009f8",
+      "theme": "ladder",
+      "fen": "8/1p4p1/pb2ppkp/3n4/3P4/P3BN1P/1P2KPP1/8 b - - 0 26",
+      "moves": [
+        "g6f5",
+        "f3h4",
+        "f5e4",
+        "f2f3"
+      ],
+      "rating": 1149,
+      "url": "https://lichess.org/training/009f8",
+      "game": "https://lichess.org/game/paDYagZM/black#52",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "009oc",
+      "theme": "ladder",
+      "fen": "5Q2/pbp3np/1p1pB1pk/1P6/P3q2P/6K1/8/8 b - - 1 32",
+      "moves": [
+        "e4e6",
+        "f8f4",
+        "g6g5",
+        "f4g5"
+      ],
+      "rating": 1167,
+      "url": "https://lichess.org/training/009oc",
+      "game": "https://lichess.org/game/426eHXom/black#64",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "009uB",
+      "theme": "ladder",
+      "fen": "3br2r/5k1p/4p1pQ/P5P1/1B5P/P6q/5R2/6K1 b - - 1 35",
+      "moves": [
+        "f7g8",
+        "f2f8",
+        "e8f8",
+        "h6f8"
+      ],
+      "rating": 1157,
+      "url": "https://lichess.org/training/009uB",
+      "game": "https://lichess.org/game/1llcQdqK/black#70",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "009wR",
+      "theme": "ladder",
+      "fen": "1R2R3/p7/1p1k3p/1Pb5/P5p1/6P1/5rKP/8 w - - 6 41",
+      "moves": [
+        "g2h1",
+        "f2f1",
+        "h1g2",
+        "f1g1"
+      ],
+      "rating": 1227,
+      "url": "https://lichess.org/training/009wR",
+      "game": "https://lichess.org/game/tBBaKL5q#81",
+      "verifiedLoss": 0,
+      "use": "assessment"
+    },
+    {
+      "id": "00CtS",
+      "theme": "ladder",
+      "fen": "Q5k1/5q2/p2p4/b1p1pr2/P7/6P1/4KP1R/8 b - - 3 38",
+      "moves": [
+        "g8g7",
+        "a8h8",
+        "g7g6",
+        "h8h6"
+      ],
+      "rating": 993,
+      "url": "https://lichess.org/training/00CtS",
+      "game": "https://lichess.org/game/yKolw9vl/black#76",
+      "verifiedLoss": 0,
+      "use": "assessment"
+    },
+    {
+      "id": "00Cwz",
+      "theme": "ladder",
+      "fen": "1r5r/5pk1/4p3/2Np2PP/p1nP4/n1P5/P3B3/K1R4R w - - 2 34",
+      "moves": [
+        "c5a4",
+        "b8b1",
+        "c1b1",
+        "a3c2"
+      ],
+      "rating": 1461,
+      "url": "https://lichess.org/training/00Cwz",
+      "game": "https://lichess.org/game/o6LOeNAf#67",
+      "verifiedLoss": 0,
+      "use": "assessment"
+    },
+    {
+      "id": "00Foc",
+      "theme": "ladder",
+      "fen": "r1b1r1k1/p1p2p1p/2q1N3/7p/8/b1NPB3/PP3P1P/R3K1R1 b Q - 1 18",
+      "moves": [
+        "g8h8",
+        "e3d4",
+        "f7f6",
+        "d4f6"
+      ],
+      "rating": 990,
+      "url": "https://lichess.org/training/00Foc",
+      "game": "https://lichess.org/game/TkQdZJbE/black#36",
+      "verifiedLoss": 0,
+      "use": "assessment"
+    },
+    {
+      "id": "001w5",
+      "theme": "promotion",
+      "fen": "1rb2rk1/q5P1/4p2p/3p3p/3P1P2/2P5/2QK3P/3R2R1 b - - 0 29",
+      "moves": [
+        "f8f7",
+        "c2h7",
+        "g8h7",
+        "g7g8q"
+      ],
+      "rating": 1034,
+      "url": "https://lichess.org/training/001w5",
+      "game": "https://lichess.org/game/0e1vxAEn/black#58",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "004LZ",
+      "theme": "promotion",
+      "fen": "8/7R/5p2/p7/7P/2p5/3k2r1/1K2N3 w - - 3 48",
+      "moves": [
+        "e1g2",
+        "c3c2",
+        "b1a2",
+        "c2c1q",
+        "h7d7",
+        "d2e2"
+      ],
+      "rating": 1215,
+      "url": "https://lichess.org/training/004LZ",
+      "game": "https://lichess.org/game/drahwNdj#95",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "00Aae",
+      "theme": "promotion",
+      "fen": "1R6/1P6/4pkp1/5p2/3P3p/3KP3/8/1r6 b - - 0 43",
+      "moves": [
+        "h4h3",
+        "b8f8",
+        "f6e7",
+        "b7b8q",
+        "b1b8",
+        "f8b8"
+      ],
+      "rating": 973,
+      "url": "https://lichess.org/training/00Aae",
+      "game": "https://lichess.org/game/mLIjph1r/black#86",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "00BCa",
+      "theme": "promotion",
+      "fen": "1r6/p2kp1P1/3p4/2pP4/2P2B2/pN6/5PK1/8 b - - 1 41",
+      "moves": [
+        "a3a2",
+        "b3c5",
+        "d6c5",
+        "f4b8",
+        "a2a1q",
+        "g7g8q"
+      ],
+      "rating": 1372,
+      "url": "https://lichess.org/training/00BCa",
+      "game": "https://lichess.org/game/B8N0BmLk/black#82",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "00GuD",
+      "theme": "promotion",
+      "fen": "1n5k/4r1p1/p2q1rPp/1ppB4/8/3P4/PPP1RPQ1/2K4R b - - 4 25",
+      "moves": [
+        "e7e2",
+        "h1h6",
+        "g7h6",
+        "g6g7",
+        "h8h7",
+        "g7g8q"
+      ],
+      "rating": 1109,
+      "url": "https://lichess.org/training/00GuD",
+      "game": "https://lichess.org/game/zcHeWRaO/black#50",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "00L4x",
+      "theme": "promotion",
+      "fen": "1r4k1/4Ppbp/p5p1/2q5/p2n4/P2Q2B1/r2N1PPP/3KR2R b - - 0 27",
+      "moves": [
+        "g7h6",
+        "e7e8q",
+        "b8e8",
+        "e1e8"
+      ],
+      "rating": 1206,
+      "url": "https://lichess.org/training/00L4x",
+      "game": "https://lichess.org/game/kQUg1Hn3/black#54",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "00PHg",
+      "theme": "promotion",
+      "fen": "R7/P4p2/5k1p/q5n1/5R2/7P/5PK1/8 b - - 2 46",
+      "moves": [
+        "f6e5",
+        "a8e8",
+        "e5f4",
+        "a7a8q",
+        "a5a8",
+        "e8a8"
+      ],
+      "rating": 1354,
+      "url": "https://lichess.org/training/00PHg",
+      "game": "https://lichess.org/game/u5o6sm6r/black#92",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "00X0Q",
+      "theme": "promotion",
+      "fen": "6R1/8/8/8/1KP5/3r4/PP3kp1/8 w - - 3 52",
+      "moves": [
+        "c4c5",
+        "d3g3",
+        "g8g3",
+        "f2g3",
+        "c5c6",
+        "g2g1q"
+      ],
+      "rating": 1443,
+      "url": "https://lichess.org/training/00X0Q",
+      "game": "https://lichess.org/game/aWPHCaqm#103",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "00oYS",
+      "theme": "promotion",
+      "fen": "4K3/4P1k1/8/8/8/8/2p1R3/2r5 w - - 10 59",
+      "moves": [
+        "e8d7",
+        "c1d1",
+        "d7e6",
+        "c2c1q"
+      ],
+      "rating": 1000,
+      "url": "https://lichess.org/training/00oYS",
+      "game": "https://lichess.org/game/poyLvn1d#117",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "012tD",
+      "theme": "promotion",
+      "fen": "1Q6/5ppk/7p/2pr4/4p3/4P3/2p2PPP/R5K1 w - - 1 36",
+      "moves": [
+        "b8b2",
+        "d5d1",
+        "a1d1",
+        "c2d1q"
+      ],
+      "rating": 774,
+      "url": "https://lichess.org/training/012tD",
+      "game": "https://lichess.org/game/j9DjK4AK#71",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "0135i",
+      "theme": "promotion",
+      "fen": "8/6Rr/7P/3p4/2pk1p2/3b3R/6PK/8 w - - 6 57",
+      "moves": [
+        "h3d3",
+        "c4d3",
+        "g7h7",
+        "d3d2",
+        "h7f7",
+        "d2d1q"
+      ],
+      "rating": 1464,
+      "url": "https://lichess.org/training/0135i",
+      "game": "https://lichess.org/game/bsAwZfBu#113",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "017AB",
+      "theme": "promotion",
+      "fen": "8/5k2/7p/1R4p1/4P1K1/5P1P/1pr5/8 w - - 2 51",
+      "moves": [
+        "g4f5",
+        "c2c5",
+        "b5c5",
+        "b2b1q"
+      ],
+      "rating": 1208,
+      "url": "https://lichess.org/training/017AB",
+      "game": "https://lichess.org/game/2zYITnbk#101",
+      "verifiedLoss": 0,
+      "use": "practice"
+    },
+    {
+      "id": "018Iz",
+      "theme": "promotion",
+      "fen": "8/3P4/8/1kP2pbP/8/5K2/8/8 b - - 0 51",
+      "moves": [
+        "b5c5",
+        "h5h6",
+        "c5c6",
+        "h6h7",
+        "c6d7",
+        "h7h8q"
+      ],
+      "rating": 1265,
+      "url": "https://lichess.org/training/018Iz",
+      "game": "https://lichess.org/game/51AxZaDj/black#102",
+      "verifiedLoss": 0,
+      "use": "assessment"
+    },
+    {
+      "id": "01Cds",
+      "theme": "promotion",
+      "fen": "8/p4k2/b2P4/3N2p1/4p3/2K4P/8/8 b - - 1 45",
+      "moves": [
+        "a6b7",
+        "d6d7",
+        "b7d5",
+        "d7d8q"
+      ],
+      "rating": 928,
+      "url": "https://lichess.org/training/01Cds",
+      "game": "https://lichess.org/game/pKBfo6hS/black#90",
+      "verifiedLoss": 0,
+      "use": "assessment"
+    },
+    {
+      "id": "01CxB",
+      "theme": "promotion",
+      "fen": "4k3/R5R1/5pKp/1Pp3r1/8/6P1/4p2P/8 w - - 3 53",
+      "moves": [
+        "g6f6",
+        "g5g7",
+        "f6g7",
+        "e2e1q"
+      ],
+      "rating": 1370,
+      "url": "https://lichess.org/training/01CxB",
+      "game": "https://lichess.org/game/RKxc3BDJ#105",
+      "verifiedLoss": 0,
+      "use": "assessment"
+    },
+    {
+      "id": "01Dt6",
+      "theme": "promotion",
+      "fen": "3r2k1/1bqPn1pp/p3pp2/1pp3PQ/8/8/PPP4P/1K1R1R2 b - - 1 28",
+      "moves": [
+        "f6f5",
+        "h5e8",
+        "d8e8",
+        "d7e8q"
+      ],
+      "rating": 1430,
+      "url": "https://lichess.org/training/01Dt6",
+      "game": "https://lichess.org/game/rCyfbn1Z/black#56",
+      "verifiedLoss": 0,
+      "use": "assessment"
+    }
+  ]
+}

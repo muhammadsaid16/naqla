@@ -55,3 +55,15 @@ input[type=file] { width:100%; max-width:100%; font-size:.875rem; } input[type=f
 .transfer-prompt { margin-top:24px; } .transfer-topics { display:grid; gap:8px; } .transfer-topics .quiz-choice { font-size:.875rem; }
 .endgame-session .lesson-copy ul { margin:0; padding-inline-start:24px; } .endgame-session .lesson-copy li+li { margin-top:12px; }
 .practical-test .lesson-layout { align-items:start; }
+
+.welcome-card,.storage-notice{padding:24px;border:1px solid var(--line);border-radius:12px;margin-bottom:24px;background:var(--surface);display:grid;gap:16px}
+.welcome-card h2{margin:8px 0}.welcome-card p,.storage-notice p{max-width:74ch}.storage-notice{border-color:#c2a46e;background:#28251f}
+.trial-form{display:grid;gap:12px}.trial-form .form-label{margin:0}.trial-form textarea{width:100%;min-height:100px;resize:vertical;font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px}
+.trial-section{border-top:1px solid var(--line);margin-top:24px;padding-top:20px}.trial-section summary{cursor:pointer;line-height:1.8;padding:8px 0}.trial-checkbox{display:flex;align-items:flex-start;gap:10px;line-height:1.8;margin:16px 0}.trial-checkbox input{width:20px;height:20px;flex:none;margin-top:4px;accent-color:var(--accent)}
+.report-json{max-height:280px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;padding:12px;background:#131514;border:1px solid var(--line);border-radius:8px}.trial-section .button{margin-top:12px}.pilot-comparison{display:grid;gap:16px;margin:20px 0}.pilot-comparison>div{display:grid;grid-template-columns:90px 1fr 48px;gap:12px;align-items:center}.pilot-comparison .grade-track{height:16px}
+.practical-entry select,.trial-form select{min-height:44px;max-width:100%;font:inherit;background:#202420;color:#f3f3ed;padding:8px 12px;border:1px solid #4a5548;border-radius:8px}
+@media(max-width:600px){.welcome-card,.storage-notice{padding:18px}.welcome-card .game-actions,.storage-notice .game-actions{align-items:stretch}.app-footer>div{flex-wrap:wrap;row-gap:12px}.pilot-comparison>div{grid-template-columns:80px 1fr 40px;gap:8px}}
+
+.trial-form textarea:focus-visible,.trial-section input:focus-visible,.trial-section summary:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+
+.assessment-history .grade-chart-row{grid-template-columns:100px minmax(0,1fr) 44px}

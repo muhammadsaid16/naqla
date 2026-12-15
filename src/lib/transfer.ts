@@ -1,8 +1,9 @@
 import { Chess } from 'chess.js';
+import curated from '../data/curated-puzzles.json';
 import { playUci } from './analysis';
 import type { Progress, Puzzle, Skill, Theme } from './types';
 
-export const themeNames: Record<Theme, string> = { fork: 'الشوكة بالحصان', safety: 'فحص القطع المكشوفة', ladder: 'حساب شبكة المات', promotion: 'ترقية البيدق' };
+export const themeNames: Record<Theme, string> = { fork: 'الهجوم المزدوج', safety: 'فحص القطع المكشوفة', ladder: 'حساب شبكة المات', promotion: 'ترقية البيدق' };
 const themes: Record<Theme, Skill> = { fork: 'tactics', safety: 'safety', ladder: 'calculation', promotion: 'endgame' };
 type Input = [id: string, theme: Theme, fen: string, move: string];
 function position([id, theme, fen, solution]: Input): Puzzle {
@@ -10,7 +11,7 @@ function position([id, theme, fen, solution]: Input): Puzzle {
   return { id, theme, fen, solution, line: [solution], title: `${themeNames[theme]} · ${id.split('-').at(-1)}`, skill: themes[theme], source: 'starter', createdAt: 0, decisions: theme === 'fork' || theme === 'ladder' ? 2 : 1, description: `${game.turn() === 'b' ? 'الأبيض' : 'الأسود'} يلعب. ${theme === 'fork' ? 'احسب الكش والهدف التاني، وكمّل بعد رد الخصم.' : theme === 'ladder' ? 'احسب طريقة تضييق مساحة الملك والاستمرار لحد المات.' : theme === 'safety' ? 'افحص الأخذ والتهديدات قبل اختيار أقوى نقلة.' : 'اختار أقوى نقلة واستخدم اختيار قطعة الترقية لما تحتاجه.'}` };
 }
 
-export const transferPuzzles: Puzzle[] = ([
+const originalTransfer: Puzzle[] = ([
   ['transfer-fork-1','fork','8/6k1/8/8/3q1N2/8/8/7K w - - 0 1','f4e6'],
   ['transfer-fork-2','fork','7k/4q3/8/4N3/8/8/8/K7 w - - 0 1','e5g6'],
   ['transfer-fork-3','fork','8/7k/8/8/3Q1n2/8/8/6K1 b - - 0 1','f4e2'],
@@ -36,6 +37,30 @@ export const practicalTasks: Puzzle[] = ([
   ['practical-ladder-2','ladder','6k1/r7/1r6/8/8/8/8/7K b - - 0 1','a7a2'],
   ['practical-promotion-2','promotion','2k5/8/8/8/8/8/1p6/7K b - - 0 1','b2b1q'],
 ] as Input[]).map(position);
+
+
+function fromDatabase(row: typeof curated.positions[number]): Puzzle {
+  const game = new Chess(row.fen); playUci(game, row.moves[0]);
+  const theme = row.theme as Theme;
+  return { id: `lichess-${row.id}`, theme, fen: game.fen(), solution: row.moves[1], line: row.moves.slice(1),
+    title: `${themeNames[theme]} · ${row.id}`, skill: themes[theme], source: 'starter', createdAt: 0,
+    decisions: Math.min(3, Math.ceil((row.moves.length - 1) / 2)),
+    description: `${game.turn()==='w'?'الأبيض':'الأسود'} يلعب. موقف من مباراة حقيقية؛ اختار أقوى نقلة وكمّل بعد رد الخصم.` };
+}
+export const transferPuzzles: Puzzle[] = [...originalTransfer, ...curated.positions.filter(p=>p.use==='practice').map(fromDatabase)];
+export const practicalForms: Record<'A'|'B'|'C', Puzzle[]> = { A: practicalTasks, B: [], C: [] };
+for (const theme of Object.keys(themes) as Theme[]) {
+  const rows=curated.positions.filter(p=>p.use==='assessment'&&p.theme===theme).sort((a,b)=>a.rating-b.rating);
+  rows.forEach((row,i)=>practicalForms[i%2===0?'B':'C'].push(fromDatabase(row)));
+}
+export const formNames = { A: 'A · أساسيات', B: 'B · تطبيق', C: 'C · تطبيق' };
+export function nextPracticalForm(progress: Progress): 'A'|'B'|'C' {
+  const history=progress.practicalHistory;
+  const forms=['A','B','C'] as const;
+  return [...forms].sort((a,b)=>history.filter(r=>(r.form??'A')===a).length-history.filter(r=>(r.form??'A')===b).length ||
+    Math.max(0,...history.filter(r=>(r.form??'A')===a).map(r=>r.at))-Math.max(0,...history.filter(r=>(r.form??'A')===b).map(r=>r.at)))[0];
+}
+export function puzzleSource(id: string): string | undefined { return curated.positions.find(p=>`lichess-${p.id}`===id)?.url; }
 
 const legacyThemes: Record<string, Theme> = { 'knight-fork':'fork', 'course-fork':'fork', 'free-queen':'safety', 'rook-capture':'safety', 'course-safety':'safety', 'course-calculate':'safety', 'mate-back-rank':'ladder', 'course-rook':'ladder', 'queen-mate':'ladder', 'course-queen':'ladder', 'course-promotion':'promotion' };
 export function puzzleTheme(puzzle: Puzzle): Theme | undefined { return puzzle.theme ?? legacyThemes[puzzle.id]; }

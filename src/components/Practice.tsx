@@ -6,7 +6,7 @@ import { engine } from '../lib/engine';
 import { detectMotif, lineToSan, playUci, sanFor, scoreValue } from '../lib/analysis';
 import { allPuzzles, orderedPuzzles } from '../lib/progress';
 import type { Progress, Puzzle } from '../lib/types';
-import { distinctSuccesses, nextTransfer, puzzleTheme, themeNames, transferPuzzles } from '../lib/transfer';
+import { distinctSuccesses, nextTransfer, puzzleTheme, themeNames, transferPuzzles, puzzleSource } from '../lib/transfer';
 import { skillNames } from '../lib/types';
 
 export function Practice({ progress, onAttempt, ready, initialId }: { initialId?: string; progress: Progress; onAttempt: (puzzle: Puzzle, correct: boolean, assisted: boolean) => void; ready: boolean }) {
@@ -122,7 +122,8 @@ export function Practice({ progress, onAttempt, ready, initialId }: { initialId?
     </section>
     <aside className="practice-side">
       <div className="practice-summary"><div className="icon-tile accent"><Target size={24} /></div><h2 className="heading-5">تدريب على مقاسك.</h2><p className="body-3 muted">المواقف الأضعف والمراجعات المستحقة بتظهر الأول. الحل من غير تلميح يبعد ميعاد المراجعة.</p><div className="practice-counts"><div><strong>{due}</strong><span className="caption-2 muted">جاهز للمراجعة</span></div><div><strong>{solved}</strong><span className="caption-2 muted">اتحل من غير مساعدة</span></div></div></div>
-      <section className="course-card"><h3 className="title-2">مواقف متنوعة لنفس المهارة</h3><p className="body-6 muted">اختار فكرة وجرّبها بقطع وترتيب ودور مختلفين.</p><div className="transfer-topics">{(['fork','safety','ladder','promotion'] as const).map(t=><button type="button" className="quiz-choice" key={t} onClick={()=>choose(transferPuzzles.filter(p=>p.theme===t).sort((a,b)=>Number(!!progress.schedules[a.id])-Number(!!progress.schedules[b.id]))[0])}>{themeNames[t]} · {distinctSuccesses(progress,t)} / ٣</button>)}</div></section>
+      {puzzleSource(puzzle.id)&&<p className="body-6 muted"><a href={puzzleSource(puzzle.id)} target="_blank" rel="noreferrer">مصدر الموقف: Lichess · CC0</a></p>}
+      <section className="course-card"><h3 className="title-2">مواقف متنوعة لنفس المهارة</h3><p className="body-6 muted">اختار فكرة وجرّبها بقطع وترتيب ودور مختلفين.</p><div className="transfer-topics">{(['fork','safety','ladder','promotion'] as const).map(t=><button type="button" className="quiz-choice" key={t} onClick={()=>choose(transferPuzzles.filter(p=>p.theme===t).sort((a,b)=>Number(!!progress.schedules[a.id])-Number(!!progress.schedules[b.id]))[0])}>{themeNames[t]} · {distinctSuccesses(progress,t)} / {transferPuzzles.filter(p=>p.theme===t).length}</button>)}</div></section>
       <section className="puzzle-library"><header><h3 className="title-3">مكتبة تمارينك</h3><span className="caption-2 muted">{all.length} مواقف</span></header>{orderedPuzzles(progress).map(p => { const schedule = progress.schedules[p.id]; const waiting = schedule && schedule.due > Date.now(); return <button type="button" key={p.id} className={`puzzle-item ${p.id === puzzle.id ? 'active' : ''}`} onClick={() => choose(p)}><span className="puzzle-item-icon">{schedule?.successes ? <CheckCircle size={20} /> : p.source === 'game' ? <ArrowClockwise size={20} /> : <Target size={20} />}</span><span><strong className="title-4">{p.title}</strong><span className="caption-2 muted">{p.source === 'game' ? 'من لعبك' : skillNames[p.skill]}{(p.decisions ?? 1) > 1 ? ' · متسلسل' : ''}{waiting ? ' · مراجعة لاحقًا' : ' · جاهز'}</span></span></button>; })}</section>
       <p className="caption-2 muted library-note"><Clock size={16} />تقدر تراجع أي موقف بدري، لكن الأفضل تبدأ بالمستحق.</p>
     </aside>

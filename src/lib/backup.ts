@@ -43,8 +43,17 @@ export function parseProgress(value: unknown): Progress {
   }
   if (data.practical != null) {
     if (!record(data.practical) || !validatePractical(data.practical)) throw new Error('نتيجة الاختبار العملي غير صالحة.');
-    base.practical=data.practical;
+    base.practical={...data.practical,form:data.practical.form??'A'};
   }
+  if (data.practicalHistory !== undefined && (!Array.isArray(data.practicalHistory) || data.practicalHistory.length>12 || !data.practicalHistory.every(r=>r && validatePractical(r)))) throw new Error('سجل الاختبارات غير صالح.');
+  base.practicalHistory=(data.practicalHistory??(base.practical?[base.practical]:[])).map(r=>({...r,form:r.form??'A'}));
+  if (base.practical && !base.practicalHistory.some(r=>r.at===base.practical!.at && r.form===base.practical!.form && r.answers.every(a=>base.practical!.answers.some(b=>a.taskId===b.taskId && a.skill===b.skill && a.played===b.played && a.correct===b.correct && a.loss===b.loss)))) throw new Error('آخر اختبار لا يطابق سجل الاختبارات.');
+  if (data.onboarded !== undefined && typeof data.onboarded!=='boolean') throw new Error('إعداد البداية غير صالح.');
+  base.onboarded=data.onboarded??false;
+  if (data.feedback!==undefined && (!Array.isArray(data.feedback) || data.feedback.length>20 || !data.feedback.every(f=>f && text(f.id) && nonnegative(f.at) && text(f.page) && ['clarity','bug','suggestion'].includes(f.category) && Number.isInteger(f.rating) && f.rating>=1 && f.rating<=5 && typeof f.note==='string' && f.note.length<=1000))) throw new Error('سجل الملاحظات غير صالح.');
+  base.feedback=data.feedback??[];
+  if(data.pilotId!==undefined && (typeof data.pilotId!=='string' || (data.pilotId!=='' && !/^[a-f0-9-]{36}$/.test(data.pilotId))))throw new Error('معرّف التجربة غير صالح.');
+  base.pilotId=data.pilotId??'';
   if(data.endgames!==undefined && !record(data.endgames))throw new Error('سجل النهايات غير صالح.');
   for(const [id,r] of Object.entries(data.endgames??{})) {
     if(!r || ![r.attempts,r.wins,r.cleanWins,r.lastAt].every(nonnegative) || r.cleanWins>r.wins || r.wins>r.attempts || !(r.bestMoves===null||nonnegative(r.bestMoves)))throw new Error('سجل النهايات غير صالح.');

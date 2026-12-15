@@ -1,17 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { BookOpen, Brain, ChartBar, Check, Checkerboard, Cpu, DownloadSimple, Horse, ShieldCheck, Target, Trash, X } from '@phosphor-icons/react';
 import { Learning } from './components/Learning';
 import { readBackup } from './lib/backup';
 import { ensureDailyPlan, recordLesson, recordPractical } from './lib/learning';
 import { saveEndgameRun } from './lib/endgames';
 import { localDate } from './lib/progress';
-import { Play } from './components/Play';
+const Play=lazy(()=>import('./components/Play').then(m=>({default:m.Play})));
+const TrialPanel=lazy(()=>import('./components/TrialPanel').then(m=>({default:m.TrialPanel})));
+import { readProgressStorage, persistProgress, downloadJson, downloadText, type StorageIssue } from './lib/storage';
 import { Practice } from './components/Practice';
 import { ProgressView } from './components/ProgressView';
-import { Openings } from './components/Openings';
+const Openings=lazy(()=>import('./components/Openings').then(m=>({default:m.Openings})));
 import { Modal } from './components/Modal';
 import { engine } from './lib/engine';
-import { addReview, allPuzzles, freshProgress, loadProgress, recordAttempt, recordOpening, STORAGE_KEY } from './lib/progress';
+import { addReview, allPuzzles, freshProgress, recordAttempt, recordOpening, STORAGE_KEY } from './lib/progress';
 import type { Assessment, PlanItem, Progress, Puzzle, Review } from './lib/types';
 
 type Tab = 'learn' | 'play' | 'openings' | 'practice' | 'progress';
@@ -26,7 +28,11 @@ function getTab(): Tab | 'missing' { const hash = window.location.hash.slice(1);
 
 export default function App() {
   const [tab, setTab] = useState<Tab | 'missing'>(getTab);
-  const [progress, setProgress] = useState(() => ensureDailyPlan(loadProgress()));
+  const [initialStorage]=useState(readProgressStorage);
+  const [progress, setProgress] = useState(() => ensureDailyPlan(initialStorage.progress));
+  const [storageIssue,setStorageIssue]=useState<StorageIssue>(initialStorage.issue);
+  const [storageRetry,setStorageRetry]=useState(0);
+  const storedRaw=useRef(initialStorage.raw);
   const [routeTarget, setRouteTarget] = useState('');
   const [routeRun, setRouteRun] = useState(0);
   const [openingTraining, setOpeningTraining] = useState(false);
@@ -36,16 +42,20 @@ export default function App() {
   const [ready, setReady] = useState(false);
   const [engineError, setEngineError] = useState('');
   const [toast, setToast] = useState('');
-  const [modal, setModal] = useState<'method' | 'privacy' | 'reset' | 'terms' | 'import' | null>(null);
-  const storageWarning = useRef(false);
+  const [modal, setModal] = useState<'method' | 'privacy' | 'reset' | 'terms' | 'import' | 'trial' | null>(null);
   const due = allPuzzles(progress).filter(p => !progress.schedules[p.id] || progress.schedules[p.id].due <= Date.now()).length;
 
   function bootEngine() { setEngineError(''); engine.init().then(() => setReady(true)).catch(e => setEngineError(e instanceof Error ? e.message : 'تعذّر تحميل المحرك.')); }
   useEffect(() => { bootEngine(); const update = () => setTab(getTab()); window.addEventListener('hashchange', update); return () => window.removeEventListener('hashchange', update); }, []);
   useEffect(() => {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); }
-    catch { if (!storageWarning.current) { setToast('تعذّر حفظ التقدم. اسمح بتخزين بيانات الموقع من إعدادات المتصفح.'); storageWarning.current = true; } }
-  }, [progress]);
+    if(storageIssue==='corrupt'||storageIssue==='conflict')return;
+    const result=persistProgress(progress,storedRaw.current);
+    storedRaw.current=result.raw;setStorageIssue(result.issue);
+  }, [progress,storageRetry,storageIssue]);
+  useEffect(()=>{
+    const changed=(event:StorageEvent)=>{if((event.key===STORAGE_KEY||event.key===null)&&event.newValue!==storedRaw.current)setStorageIssue('conflict');};
+    window.addEventListener('storage',changed);return()=>window.removeEventListener('storage',changed);
+  },[]);
   useEffect(() => { const refresh=()=>setProgress(old=>ensureDailyPlan(old)); const timer=setInterval(refresh,60000); window.addEventListener('focus',refresh); return()=>{clearInterval(timer);window.removeEventListener('focus',refresh);}; }, []);
   useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(''), 6500); return () => clearTimeout(timer); }, [toast]);
   function navigate(next: Tab, target = '') { setRouteTarget(target); setRouteRun(n => n+1); setOpeningTraining(false); window.location.hash = next; setTab(next); window.scrollTo({ top: 0, behavior: 'instant' }); }
@@ -64,9 +74,10 @@ export default function App() {
   function onReview(review: Review) { setProgress(previous => addReview(previous, review)); }
   function onAttempt(puzzle: Puzzle, correct: boolean, assisted: boolean) { setProgress(previous => recordAttempt(previous, puzzle, correct, assisted)); }
   function onOpeningComplete(id: string, mode: 'learn' | 'train', assisted: boolean) { setProgress(previous => recordOpening(previous, id, mode, assisted)); }
-  function exportData() {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(progress, null, 2)], { type: 'application/json' }));
-    const link = document.createElement('a'); link.href = url; link.download = 'naqlah-progress.json'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  function exportData() { downloadJson(progress,'naqlah-progress.json'); }
+  function replaceProgress(next:Progress) {
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(next));
+    storedRaw.current=JSON.stringify(next);setStorageIssue(null);setProgress(next);
   }
   const title = tab === 'learn' ? 'خطوة واضحة. كل يوم.' : tab === 'openings' ? 'افهم البداية. وابني عليها.' : tab === 'practice' ? 'خلّي الفكرة تثبت.' : tab === 'progress' ? 'شوف رحلتك على الرقعة.' : 'كل نقلة بتعلّمك.';
   const description = tab === 'learn' ? 'اعرف نقطة بدايتك، افهم الفكرة، وطبّقها على الرقعة.' : tab === 'openings' ? 'اتعلّم خطة الافتتاح، وجرّب نقلاته بنفسك على الرقعة.' : tab === 'practice' ? 'مواقف قصيرة، تفكير أعمق. راجع اللي محتاجه، في وقته.' : tab === 'progress' ? 'تقدّم حقيقي من لعبك وإجاباتك، خطوة بخطوة.' : 'جرّب بنفسك، افهم اختياراتك، وخد معاك فكرة جديدة.';
@@ -81,24 +92,29 @@ export default function App() {
       <div className="sidebar-bottom"><button type="button" className="nav-item" onClick={() => setModal('method')}><Brain size={20} /><span>إزاي بنتعلّم؟</span></button><button type="button" className="nav-item" onClick={() => setModal('privacy')}><ShieldCheck size={20} /><span>بياناتك وخصوصيتك</span></button><div className="local-profile"><span className="profile-initial">أ</span><div><span className="title-4">مساحتك الشخصية</span><span className="caption-2 muted">محفوظة على جهازك</span></div><span className="local-badge">محلي</span></div></div>
     </aside>
     <div className="main-shell">
-      <header className="topbar"><div className="breadcrumb"><span className="caption-2 muted">مساحة التدريب</span><span className="breadcrumb-slash">/</span><span className="title-4">{nav.find(n => n.id === tab)?.label ?? 'صفحة غير موجودة'}</span></div><div className="topbar-end"><span className={`engine-status ${ready ? 'ready' : ''}`}><Cpu size={16} /><span>{engineError ? 'المحرك غير متاح' : ready ? 'المحرك جاهز' : 'تجهيز المحرك'}</span></span><span className="version-badge">مسار التعلّم</span></div></header>
+      <header className="topbar"><div className="breadcrumb"><span className="caption-2 muted">مساحة التدريب</span><span className="breadcrumb-slash">/</span><span className="title-4">{nav.find(n => n.id === tab)?.label ?? 'صفحة غير موجودة'}</span></div><div className="topbar-end"><span className={`engine-status ${ready ? 'ready' : ''}`}><Cpu size={16} /><span>{engineError ? 'المحرك غير متاح' : ready ? 'المحرك جاهز' : 'تجهيز المحرك'}</span></span><span className="version-badge">تجريبية 0.2</span></div></header>
       <main id="main-content" tabIndex={-1}>
         <header className="page-heading"><div><span className="eyebrow">{tab === 'learn' ? 'مسارك اليومي' : tab === 'play' ? 'اللعب بداية الفهم' : tab === 'openings' ? 'الافتتاحيات خطوة بخطوة' : tab === 'practice' ? 'مساحة التركيز' : 'سجلّك الشخصي'}</span><h1 className="heading-3">{title}</h1><p className="body-3 muted">{description}</p></div><div className="heading-note"><ShieldCheck size={18} /><span className="caption-2">من غير حساب<br />ومن غير اشتراك</span></div></header>
+        {storageIssue&&<section className="storage-notice" role="alert"><strong>{storageIssue==='corrupt'?'سجلّك المحفوظ محتاج استرجاع.':storageIssue==='conflict'?'السجل اتغيّر في نافذة تانية.':'الحفظ على الجهاز مش متاح حاليًا.'}</strong><p className="body-6">{storageIssue==='corrupt'?'احتفظنا بالنسخة الأصلية من غير تعديل. التدريب الحالي مؤقت لحد ما تسترجع نسخة سليمة أو تختار مسح السجل.':storageIssue==='conflict'?'وقفنا الحفظ هنا عشان ما نستبدلش التقدم الأحدث. نزّل شغلك الحالي قبل إعادة التحميل.':'شغلك الحالي موجود في الصفحة فقط. نزّل نسخة قبل ما تقفلها، واسمح بتخزين بيانات الموقع.'}</p><div className="game-actions"><button className="button secondary" type="button" onClick={exportData}>نزّل تقدمي الحالي</button>{storageIssue==='corrupt'&&initialStorage.raw!==null&&<button className="button secondary" type="button" onClick={()=>downloadText(initialStorage.raw!,'naqlah-recovery-original.json')}>نزّل السجل الأصلي للاسترجاع</button>}<button className="button secondary" type="button" onClick={()=>setModal('privacy')}>النسخ والاسترجاع</button>{storageIssue==='conflict'?<button type="button" className="button secondary" onClick={()=>window.location.reload()}>حمّل السجل الأحدث</button>:storageIssue==='unavailable'&&<button type="button" className="button secondary" onClick={()=>setStorageRetry(n=>n+1)}>جرّب الحفظ تاني</button>}</div></section>}
+        {!progress.onboarded&&tab==='play'&&<section className="welcome-card"><div><span className="eyebrow">أهلًا بيك في نقلة</span><h2 className="heading-5">ابدأ من مستواك، وامشِ خطوة خطوة.</h2><p className="body-3 muted">١. جرّب الاختبار العملي. ٢. اتعلّم وطبّق من خطتك. ٣. ارجع لاختبار مختلف وراجع قراراتك. النسخة تجريبية، وتقدمك محفوظ على المتصفح ده؛ نزّل نسخة عشان تحتفظ بيه.</p></div><div className="game-actions"><button type="button" className="button primary" onClick={()=>{setProgress(old=>({...old,onboarded:true}));navigate('learn');}}>ابدأ مسار التعلّم</button><button type="button" className="text-button" onClick={()=>setProgress(old=>({...old,onboarded:true}))}>خلّيني أستكشف الرقعة</button></div></section>}
         {engineError && <div className="engine-error error-message" role="alert"><span>{engineError}</span><button type="button" className="button secondary" onClick={bootEngine}>حاول تاني</button></div>}
+        <Suspense fallback={<p className="body-3 muted" role="status">بنجهّز مساحة التدريب…</p>}>
         {tab === 'learn' && <Learning ready={ready} onPractical={value=>setProgress(old=>recordPractical(old,value))} onEndgame={run=>setProgress(old=>saveEndgameRun(old,run))} key={routeRun} progress={progress} initialLesson={routeTarget} onAssessment={onAssessment} onLesson={(id,passed) => setProgress(old => recordLesson(old,id,passed))} onTask={onTask} onPractice={id => navigate('practice',id)} />}
         {tab === 'play' && <Play ready={ready} onReview={onReview} onTrain={id => navigate('practice',id)} notify={setToast} onOpening={id => openOpening(id)} onLesson={id => navigate('learn',id)} onImported={reviews => setProgress(old => reviews.reduce((p,r) => addReview(p,r),old))} />}
         {tab === 'openings' && <Openings key={routeRun} initialId={routeTarget} initialTraining={openingTraining} progress={progress} onComplete={onOpeningComplete} ready={ready} />}
         {tab === 'practice' && <Practice key={routeRun} initialId={routeTarget} ready={ready} progress={progress} onAttempt={onAttempt} />}
         {tab === 'progress' && <ProgressView progress={progress} onPractice={() => navigate('practice')} onOpenings={() => navigate('openings')} onLearn={() => navigate('learn')} />}
         {tab === 'missing' && <section className="not-found"><Horse size={64} /><h2 className="heading-4">النقلة دي خارج الرقعة.</h2><p className="body-3 muted">العنوان مش موجود. ارجع لمساحة التدريب وكمّل رحلتك.</p><button type="button" className="button primary" onClick={() => navigate('play')}>ارجع للرقعة</button></section>}
+        </Suspense>
       </main>
-      <footer className="app-footer"><span className="caption-2 muted">نقلة · مساحة صغيرة لتفكير أعمق</span><div><button type="button" className="text-button caption-2" onClick={() => setModal('privacy')}>الخصوصية</button><button type="button" className="text-button caption-2" onClick={() => setModal('terms')}>عن النسخة</button><a className="caption-2" href="/licenses.html" target="_blank" rel="noreferrer">المصادر والتراخيص</a></div></footer>
+      <footer className="app-footer"><span className="caption-2 muted">نقلة · مساحة صغيرة لتفكير أعمق</span><div><button type="button" className="text-button caption-2" onClick={()=>setModal('trial')}>ملاحظات التجربة</button><a className="caption-2" href="/pilot.html" target="_blank" rel="noreferrer">دليل التجربة</a><button type="button" className="text-button caption-2" onClick={() => setModal('privacy')}>الخصوصية</button><button type="button" className="text-button caption-2" onClick={() => setModal('terms')}>عن النسخة</button><a className="caption-2" href="/licenses.html" target="_blank" rel="noreferrer">المصادر والتراخيص</a></div></footer>
     </div>
     {toast && <div className="toast" role="status"><Check size={20} /><span className="body-6">{toast}</span><button type="button" className="icon-button" onClick={() => setToast('')} aria-label="إخفاء الرسالة"><X size={18} /></button></div>}
+    {modal==='trial'&&<Suspense fallback={<p className="toast" role="status">بنجهّز الملاحظات…</p>}><TrialPanel progress={progress} page={tab} onClose={()=>setModal(null)} onSave={(feedback,id)=>setProgress(old=>({...old,pilotId:id,feedback:[...old.feedback,feedback].slice(-20)}))} onExport={id=>setProgress(old=>({...old,pilotId:id}))}/></Suspense>}
     {modal === 'method' && <Modal title="مدرّب مبني على الخوارزميات" onClose={() => setModal(null)}><div className="method-steps"><article><span className="step-number">١</span><div><h3 className="title-3">نحلّل النقلات</h3><p className="body-6 muted">Stockfish يبحث في البدائل. نقارن نقلتك بأفضل نتيجة من نفس الموقف وبنفس ميزانية البحث، ونعيد البحث للأخطاء المهمة.</p></div></article><article><span className="step-number">٢</span><div><h3 className="title-3">نتحقق من الفكرة</h3><p className="body-6 muted">قواعد واضحة تكشف الشوكة مع الكش، والقطع المكشوفة، والمات والترقية. لما السبب مش واضح، بنعرض الخط المحسوب من غير تخمين.</p></div></article><article><span className="step-number">٣</span><div><h3 className="title-3">نختار تدريبك</h3><p className="body-6 muted">المراجعة المستحقة ونقطة ضعفك والمواقف من لعبك يحددوا ترتيب التمارين. نجاح مستقل يحدد مراجعة بعد يوم، ثم ٣ أيام، ثم فترات أطول. المساعدة ترجع الموقف بعد ١٠ دقايق.</p></div></article></div><p className="inline-note body-6">التقييم محدود بميزانية البحث، ودرجات المهارات تقديرات تدريبية. Stockfish يستخدم شبكة NNUE لتقييم المواقف؛ التطبيق لا يستخدم نموذج محادثة.</p><button type="button" className="button primary full" onClick={() => { setModal(null); navigate('play'); }}>ارجع للرقعة</button></Modal>}
     {modal === 'privacy' && <Modal title="بياناتك على جهازك" onClose={() => setModal(null)}><p className="body-3 muted">المباراة، الأخطاء، التمارين والتقدم محفوظين في تخزين المتصفح المحلي. التحليل بيشتغل داخل جهازك، ومفيش حساب أو مزامنة بين الأجهزة في النسخة دي.</p><p className="body-3 muted">مسح بيانات المتصفح يمسح سجلّك. ملفات الموقع والمحرك بتتحمّل من الاستضافة، لكن نقلاتك مش بتتبعت لخدمة تحليل أو لنموذج محادثة.</p><button type="button" className="button secondary full" onClick={exportData}><DownloadSimple size={18} />نزّل نسخة من تقدمك JSON</button><label className="form-label" htmlFor="progress-file">استرجع تقدمك من ملف JSON</label><input id="progress-file" type="file" accept=".json,application/json" onChange={e => { void importBackup(e.target.files?.[0]); e.target.value=''; }} /><p className="body-6 muted">الاسترجاع يستبدل سجل التدريب بعد عرض ملخص وتأكيدك. المباراة الحالية لا تدخل ضمن ملف التقدم؛ نزّلها بصيغة PGN بشكل منفصل.</p>{backupError && <p className="error-message" role="alert">{backupError}</p>}<button type="button" className="text-button danger-text" onClick={() => setModal('reset')}><Trash size={18} />امسح سجل التدريب</button></Modal>}
-    {modal === 'import' && pendingBackup && <Modal title="استرجاع نسخة التقدم" onClose={() => {setPendingBackup(null);setModal('privacy');}}><p className="body-3 muted">الملف فيه {pendingBackup.reviews.length} نقلة محللة، و{pendingBackup.puzzles.length} تمرين من اللعب، و{Object.keys(pendingBackup.lessons).length} دروس. الاسترجاع يستبدل سجل التدريب الحالي على الجهاز ده؛ المباراة الحالية تفضل موجودة.</p><button type="button" className="button secondary full" onClick={exportData}>نزّل سجلي الحالي قبل الاستبدال</button>{backupError && <p role="alert" className="error-message">{backupError}</p>}<div className="modal-actions"><button type="button" className="button primary" onClick={() => {try { const next=ensureDailyPlan(pendingBackup); localStorage.setItem(STORAGE_KEY,JSON.stringify(next)); setProgress(next); setPendingBackup(null); setModal(null); setToast('اتسترجع تقدمك بنجاح.'); } catch {setBackupError('تعذّر حفظ النسخة. سجلك الحالي لم يتغير.');}}}>استبدل سجلي بالنسخة</button><button type="button" className="button secondary" onClick={() => {setPendingBackup(null);setModal('privacy');}}>إلغاء الاسترجاع</button></div></Modal>}
-    {modal === 'reset' && <Modal title="مسح سجل التدريب؟" onClose={() => setModal('privacy')}><p className="body-3 muted">ده هيمسح التقدم والتمارين الناتجة من لعبك نهائيًا من المتصفح ده. المباراة الحالية هتفضل محفوظة.</p><div className="modal-actions"><button type="button" className="button danger" onClick={() => { setProgress(ensureDailyPlan(freshProgress())); setModal(null); setToast('اتمسح سجل التدريب. تقدر تبدأ من جديد.'); }}>امسح السجل</button><button type="button" className="button secondary" onClick={() => setModal('privacy')}>احتفظ بسجلي</button></div></Modal>}
-    {modal === 'terms' && <Modal title="عن النسخة الأولى" onClose={() => setModal(null)}><p className="body-3 muted">نقلة أداة تدريب تجريبية بالعربي. تحليل Stockfish 19 lite محدود بموارد الجهاز وميزانية البحث، ومش ضمان لأفضل لعب مطلق أو لأي تصنيف شطرنج.</p><p className="body-3 muted">استخدم التحليل للتعلّم ومراجعة مبارياتك، والتزم بقواعد المنصة أو البطولة اللي بتلعب عليها. تقديرات المهارات داخلية ومش تصنيفًا رسميًا.</p><a className="button secondary" href="/licenses.html" target="_blank" rel="noreferrer">المصادر والتراخيص</a></Modal>}
+    {modal === 'import' && pendingBackup && <Modal title="استرجاع نسخة التقدم" onClose={() => {setPendingBackup(null);setModal('privacy');}}><p className="body-3 muted">الملف فيه {pendingBackup.reviews.length} نقلة محللة، و{pendingBackup.puzzles.length} تمرين من اللعب، و{Object.keys(pendingBackup.lessons).length} دروس. الاسترجاع يستبدل سجل التدريب الحالي على الجهاز ده؛ المباراة الحالية تفضل موجودة.</p><button type="button" className="button secondary full" onClick={exportData}>نزّل سجلي الحالي قبل الاستبدال</button>{backupError && <p role="alert" className="error-message">{backupError}</p>}<div className="modal-actions"><button type="button" className="button primary" onClick={() => {try { const next=ensureDailyPlan(pendingBackup); replaceProgress(next); setPendingBackup(null); setModal(null); setToast('اتسترجع تقدمك بنجاح.'); } catch {setBackupError('تعذّر حفظ النسخة. سجلك الحالي لم يتغير.');}}}>استبدل سجلي بالنسخة</button><button type="button" className="button secondary" onClick={() => {setPendingBackup(null);setModal('privacy');}}>إلغاء الاسترجاع</button></div></Modal>}
+    {modal === 'reset' && <Modal title="مسح سجل التدريب؟" onClose={() => setModal('privacy')}><p className="body-3 muted">ده هيمسح التقدم والتمارين الناتجة من لعبك نهائيًا من المتصفح ده. المباراة الحالية هتفضل محفوظة.</p>{backupError&&<p className="error-message" role="alert">{backupError}</p>}<div className="modal-actions"><button type="button" className="button danger" onClick={() => { try{replaceProgress(ensureDailyPlan(freshProgress()));setModal(null);setToast('اتمسح سجل التدريب. تقدر تبدأ من جديد.');}catch{setBackupError('تعذّر مسح السجل. اسمح بالتخزين وحاول تاني.');} }}>امسح السجل</button><button type="button" className="button secondary" onClick={() => setModal('privacy')}>احتفظ بسجلي</button></div></Modal>}
+    {modal === 'terms' && <Modal title="عن النسخة التجريبية 0.2" onClose={() => setModal(null)}><p className="body-3 muted">نقلة أداة تدريب تجريبية بالعربي. تحليل Stockfish 19 lite محدود بموارد الجهاز وميزانية البحث، ومش ضمان لأفضل لعب مطلق أو لأي تصنيف شطرنج.</p><p className="body-3 muted">استخدم التحليل للتعلّم ومراجعة مبارياتك، والتزم بقواعد المنصة أو البطولة اللي بتلعب عليها. تقديرات المهارات داخلية ومش تصنيفًا رسميًا.</p><a className="button secondary" href="/licenses.html" target="_blank" rel="noreferrer">المصادر والتراخيص</a></Modal>}
   </div>;
 }
