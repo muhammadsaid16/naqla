@@ -79,6 +79,16 @@ main { max-width: 1320px; margin: auto; padding: 32px 40px; outline: none; }
 .page-heading { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 32px; }
 .page-heading h1 { margin-bottom: 12px; }
 .page-heading .eyebrow { color: var(--muted); margin-bottom: 8px; }
+.page-heading > div:first-child { min-width: 0; }
+.page-heading-download { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex-shrink: 0; }
+.android-download-button { white-space: nowrap; }
+.android-download-button:active { transform: scale(.98); }
+@media (max-width: 760px) {
+  .page-heading { flex-direction: column; align-items: stretch; gap: 16px; }
+  .page-heading-download { align-items: stretch; }
+  .page-heading-download > span { text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) { .android-download-button:active { transform: none; } }
 .heading-note { display: flex; align-items: center; gap: 8px; color: var(--muted); flex-shrink: 0; }
 .heading-note svg { color: var(--accent); }
 .workspace-grid { display: grid; grid-template-columns: minmax(0,560px) 320px; align-items: start; justify-content: center; gap: 32px; }
