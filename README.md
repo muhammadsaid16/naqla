@@ -1,5 +1,9 @@
 # نقلة
 
+[![Build and test](https://github.com/muhammadsaid16/naqla/actions/workflows/ci.yml/badge.svg)](https://github.com/muhammadsaid16/naqla/actions/workflows/ci.yml)
+
+[تنزيل إصدار أندرويد](https://github.com/muhammadsaid16/naqla/releases/latest) · [الإصدارات](https://github.com/muhammadsaid16/naqla/releases)
+
 مدرّب شطرنج عربي يعمل داخل المتصفح. يعتمد على Stockfish 19 وخوارزميات تحليل الأخطاء والتكرار المتباعد، دون نموذج محادثة أو مفتاح API.
 
 ## التشغيل
@@ -148,3 +152,19 @@ npm run test:e2e
 `npm run build` يبني الموقع وقائمة الأوفلاين؛ `npm run android:sync` ينسخ المحتوى الحالي للتطبيق دون التنزيلات؛ `npm run android:release` يبني ويوقع ويجهز التنزيلات، وبعده `npm run build` يضمها للموقع. لا تُعدّل ملفات الويب بين اختبار APK وحزمة إصدارها النهائية دون إعادة مزامنة وبناء أندرويد.
 
 اختبارات الأوفلاين الإنتاجية: `npx playwright test --config playwright.offline.config.ts` بعد بناء الإنتاج. وتشمل فتح صفحة جديدة بعد فصل الشبكة، البحث الحقيقي للمحرك واللعب والاختبار والمحتوى المؤجل، ورفض ملف تالف أثناء تحديث، ومسح المحتوى دون حذف التقدم. اعتماديات البناء وأدوات Android Studio تحتاج إنترنت عند تجهيز بيئة تطوير جديدة، بخلاف التطبيق المثبت.
+
+## فحوصات GitHub والإصدارات
+
+كل push وpull request يشغّل `.github/workflows/ci.yml`: تثبيت npm من ملف القفل، اختبارات الوحدة، بناء الإنتاج، رحلات Chromium بمحرك Stockfish الحقيقي، وثلاثة اختبارات أوفلاين إنتاجية. اختبار ملفات التنزيل الموقعة يعمل محليًا بعد تجهيز الإصدار؛ هذه الملفات ومفتاح التوقيع لا تدخل Git. مهمة مستقلة تبني Debug APK بأدوات Android SDK 36 وJava 21 وتحفظه كـ artifact لمدة ٧ أيام؛ نسخة Debug ليست بديلًا للإصدار الموقّع ولا تُثبّت فوقه.
+
+الإصدارات الموقعة متاحة من [GitHub Releases](https://github.com/muhammadsaid16/naqla/releases). لإصدار جديد: حدّث نسختي npm وAndroid ورقم `versionCode`، وابنِ واختبر APK بنفس المفتاح المحفوظ، ثم شغّل `npm run release:verify`. يتحقق الأمر من أحجام وبصمات APK ومشروع Studio وحزمة Stockfish، ويولّد `public/downloads/SHA256SUMS.txt`. تحقّق أيضًا من التوقيع باستخدام `apksigner verify --verbose` وشغّل اختبارات الأوفلاين الأربعة بعد بناء الموقع بالتنزيلات.
+
+باستخدام GitHub CLI مسجّل الدخول وصلاحية Contents للكتابة، أنشئ إصدارًا كمسودة من commit الفحوصات الناجحة، ثم انشره بعد اكتمال الملفات. مثال 0.3.0:
+
+```sh
+gh release create v0.3.0 --target main --title 'نقلة 0.3.0' --notes-file docs/releases/v0.3.0.md --draft
+gh release upload v0.3.0 public/downloads/naqlah-0.3.0.apk public/downloads/naqlah-android-studio-0.3.0.zip public/downloads/stockfish-19-lite-nnue.zip public/downloads/release.json public/downloads/SHA256SUMS.txt
+gh release edit v0.3.0 --draft=false
+```
+
+النشر لا يحتاج رفع مفتاح أندرويد إلى GitHub. لا تنشر إصدارًا ناقص الملفات، ولا تستبدل APK لإصدار منشور؛ استخدم رقم إصدار جديد عند تغيير التطبيق.

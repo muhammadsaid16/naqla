@@ -9,9 +9,11 @@
     "preview": "vite preview --host 127.0.0.1",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:offline": "playwright test --config playwright.offline.config.ts",
     "postinstall": "node scripts/prepare-engine.mjs",
     "android:sync": "node scripts/sync-android.mjs",
-    "android:release": "node scripts/build-android.mjs"
+    "android:release": "node scripts/build-android.mjs",
+    "release:verify": "node scripts/verify-release.mjs"
   },
   "dependencies": {
     "@fontsource-variable/noto-sans-arabic": "^5.2.0",

@@ -19,5 +19,6 @@ android/app/src/main/assets/
 public/downloads/*.apk
 public/downloads/*.zip
 public/downloads/release.json
+public/downloads/SHA256SUMS.txt
 
 test-results-offline/
