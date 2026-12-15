@@ -1,6 +1,7 @@
 import { Chess } from 'chess.js';
 import { playUci } from './analysis';
 import { practicalForms } from './transfer';
+import { validateAdvancedAnswer } from './practical';
 import { diagnostic, lessons } from './curriculum';
 import { openings } from './openings';
 import { localDate, mastery, orderedPuzzles } from './progress';
@@ -30,13 +31,17 @@ function legalAnswer(fen:string,move:string):boolean{try{playUci(new Chess(fen),
 export function validatePractical(value: PracticalAssessment): boolean {
   const form=value.form??'A';
   const tasks=Object.hasOwn(practicalForms,form)?practicalForms[form]:undefined;
-  return !!tasks && Number.isFinite(value.at) && value.at>0 && Array.isArray(value.answers) && value.answers.length===tasks.length && tasks.every(p=>value.answers.filter(a=>a && a.taskId===p.id && a.skill===p.skill && typeof a.correct==='boolean' && (a.played===null ? !a.correct && a.loss===null : typeof a.played==='string' && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(a.played) && typeof a.loss==='number' && Number.isFinite(a.loss) && a.loss>=0 && a.correct===(a.loss<=30) && legalAnswer(p.fen,a.played))).length===1);
+  return !!tasks && Number.isFinite(value.at) && value.at>0 && Array.isArray(value.answers) && value.answers.length===tasks.length && tasks.every(p=>value.answers.filter(a=>a && a.taskId===p.id && a.skill===p.skill && typeof a.correct==='boolean' && (form==='D'||form==='E' ? validateAdvancedAnswer(p,a,form) : a.played===null ? !a.correct && a.loss===null : typeof a.played==='string' && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(a.played) && typeof a.loss==='number' && Number.isFinite(a.loss) && a.loss>=0 && a.correct===(a.loss<=30) && legalAnswer(p.fen,a.played))).length===1);
 }
 export function recordPractical(progress: Progress, value: PracticalAssessment): Progress {
   if(!validatePractical(value))return progress;
   const normalized={...value,form:value.form??'A'};
-  const history=[...progress.practicalHistory.filter(r=>r.at!==value.at),normalized].slice(-12);
-  const next={...progress,practical:normalized,practicalHistory:history,plans:{...progress.plans},sessions:[...new Set([...progress.sessions,localDate(value.at)])].slice(-366)};
+  let history=[...progress.practicalHistory.filter(r=>r.at!==value.at||r.form!==normalized.form),normalized].slice(-12);
+  const challenge=normalized.form==='D'||normalized.form==='E';
+  const baseline=challenge?progress.practical:normalized;
+  if(baseline&&!history.some(r=>r.at===baseline.at&&r.form===baseline.form))history=[baseline,...history.slice(-11)];
+  const next={...progress,practical:baseline,practicalHistory:history,plans:{...progress.plans},sessions:[...new Set([...progress.sessions,localDate(value.at)])].slice(-366)};
+  if(challenge)return next;
   const today=localDate(value.at);
   if(!next.plans[today]?.done.length)delete next.plans[today];
   return ensureDailyPlan(next,value.at);

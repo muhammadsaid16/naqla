@@ -45,7 +45,10 @@ export type OpeningRecord = {
 };
 export type Assessment = { at: number; answers: { id: string; skill: Skill; correct: boolean }[] };
 export type LessonRecord = { readAt: number; passedAt: number };
-export type PracticalAssessment = { form?: 'A' | 'B' | 'C'; at: number; answers: { taskId: string; skill: Skill; played: string | null; correct: boolean; loss: number | null }[] };
+export type PracticalForm = 'A' | 'B' | 'C' | 'D' | 'E';
+export type PracticalStep = { played: string; loss: number; reply: string | null };
+export type PracticalAnswer = { taskId: string; skill: Skill; played: string | null; correct: boolean; loss: number | null; steps?: PracticalStep[]; skipped?: boolean };
+export type PracticalAssessment = { form?: PracticalForm; at: number; answers: PracticalAnswer[] };
 export type Feedback = { id: string; at: number; page: string; category: 'clarity' | 'bug' | 'suggestion'; rating: number; note: string };
 export type EndgameRun = { id: string; drillId: string; pgn: string; assisted: boolean; finished: boolean };
 export type EndgameRecord = { attempts: number; wins: number; cleanWins: number; bestMoves: number | null; lastAt: number };

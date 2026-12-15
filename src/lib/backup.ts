@@ -47,7 +47,7 @@ export function parseProgress(value: unknown): Progress {
   }
   if (data.practicalHistory !== undefined && (!Array.isArray(data.practicalHistory) || data.practicalHistory.length>12 || !data.practicalHistory.every(r=>r && validatePractical(r)))) throw new Error('سجل الاختبارات غير صالح.');
   base.practicalHistory=(data.practicalHistory??(base.practical?[base.practical]:[])).map(r=>({...r,form:r.form??'A'}));
-  if (base.practical && !base.practicalHistory.some(r=>r.at===base.practical!.at && r.form===base.practical!.form && r.answers.every(a=>base.practical!.answers.some(b=>a.taskId===b.taskId && a.skill===b.skill && a.played===b.played && a.correct===b.correct && a.loss===b.loss)))) throw new Error('آخر اختبار لا يطابق سجل الاختبارات.');
+  if (base.practical && !base.practicalHistory.some(r=>r.at===base.practical!.at && r.form===base.practical!.form && r.answers.every(a=>base.practical!.answers.some(b=>a.taskId===b.taskId && a.skill===b.skill && a.played===b.played && a.correct===b.correct && a.loss===b.loss && a.skipped===b.skipped && JSON.stringify(a.steps??null)===JSON.stringify(b.steps??null))))) throw new Error('آخر اختبار لا يطابق سجل الاختبارات.');
   if (data.onboarded !== undefined && typeof data.onboarded!=='boolean') throw new Error('إعداد البداية غير صالح.');
   base.onboarded=data.onboarded??false;
   if (data.feedback!==undefined && (!Array.isArray(data.feedback) || data.feedback.length>20 || !data.feedback.every(f=>f && text(f.id) && nonnegative(f.at) && text(f.page) && ['clarity','bug','suggestion'].includes(f.category) && Number.isInteger(f.rating) && f.rating>=1 && f.rating<=5 && typeof f.note==='string' && f.note.length<=1000))) throw new Error('سجل الملاحظات غير صالح.');

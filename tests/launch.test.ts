@@ -14,10 +14,10 @@ function assessment(form:'A'|'B'|'C',at=now):PracticalAssessment {return{form,at
 function memory(raw:string|null=null){let value=raw;return{getItem:vi.fn((_:string)=>value),setItem:vi.fn((_:string,next:string)=>{value=next;}),removeItem:vi.fn(()=>{value=null;})};}
 afterEach(()=>vi.unstubAllGlobals());
 describe('launch bank and alternative assessments',()=>{
-  it('keeps all 84 roots distinct and every assessment outside practice',()=>{
+  it('keeps all 100 roots distinct and every assessment outside practice',()=>{
     expect(transferPuzzles).toHaveLength(60);
-    const tasks=Object.values(practicalForms).flat();expect(tasks).toHaveLength(24);
-    const roots=[...transferPuzzles,...tasks].map(p=>p.fen.split(' ').slice(0,4).join(' '));expect(new Set(roots).size).toBe(84);
+    const tasks=Object.values(practicalForms).flat();expect(tasks).toHaveLength(40);
+    const roots=[...transferPuzzles,...tasks].map(p=>p.fen.split(' ').slice(0,4).join(' '));expect(new Set(roots).size).toBe(100);
     for(const form of Object.values(practicalForms))for(const skill of ['tactics','safety','calculation','endgame'])expect(form.filter(p=>p.skill===skill)).toHaveLength(2);
     for(const task of tasks){const game=new Chess(task.fen);for(const move of task.line)expect(playUci(game,move)).toBeTruthy();}
   });

@@ -82,6 +82,7 @@ main { max-width: 1320px; margin: auto; padding: 32px 40px; outline: none; }
 .page-heading > div:first-child { min-width: 0; }
 .page-heading-download { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex-shrink: 0; }
 .android-download-button { white-space: nowrap; }
+.sequence-status { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-block: 16px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); font-size: .875rem; line-height: 1.25rem; }
 .android-download-button:active { transform: scale(.98); }
 @media (max-width: 760px) {
   .page-heading { flex-direction: column; align-items: stretch; gap: 16px; }

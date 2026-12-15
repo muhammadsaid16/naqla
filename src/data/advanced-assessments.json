@@ -1,0 +1,514 @@
+{
+  "source": "https://database.lichess.org/#puzzles",
+  "license": "CC0-1.0",
+  "retrieved": "2026-12-15",
+  "sourceUpdated": "2026-12-02",
+  "verification": "Stockfish 19 lite single, D: 400000 nodes, E: 700000 nodes; first three player decisions each lose <= 30 cp. Source puzzle ratings are not player Elo.",
+  "positions": [
+    {
+      "id": "008lc",
+      "form": "D",
+      "skill": "tactics",
+      "fen": "7k/pb1qn2n/1p2R2Q/2p2p2/2Pp4/3B4/PP3PrP/4RK2 b - - 1 27",
+      "moves": [
+        "g2g7",
+        "h6g7",
+        "h8g7",
+        "e6e7",
+        "d7e7",
+        "e1e7"
+      ],
+      "rating": 1912,
+      "themes": [
+        "attraction",
+        "crushing",
+        "exposedKing",
+        "fork",
+        "long",
+        "middlegame"
+      ],
+      "url": "https://lichess.org/training/008lc",
+      "game": "https://lichess.org/game/UdZXrVA5/black#54",
+      "verifiedLosses": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "00ZvN",
+      "form": "D",
+      "skill": "safety",
+      "fen": "8/8/8/4kppp/8/4KPPP/8/8 b - - 0 35",
+      "moves": [
+        "f5f4",
+        "g3f4",
+        "g5f4",
+        "e3d3",
+        "e5f6",
+        "h3h4"
+      ],
+      "rating": 2166,
+      "themes": [
+        "crushing",
+        "defensiveMove",
+        "endgame",
+        "long",
+        "pawnEndgame"
+      ],
+      "url": "https://lichess.org/training/00ZvN",
+      "game": "https://lichess.org/game/IxlFLAaM/black#70",
+      "verifiedLosses": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "005f3",
+      "form": "D",
+      "skill": "calculation",
+      "fen": "r5k1/2p1pp2/pp4p1/1q1r4/5P2/2QP2R1/PP6/1K4R1 b - - 0 32",
+      "moves": [
+        "d5h5",
+        "g3g6",
+        "f7g6",
+        "g1g6",
+        "g8f7",
+        "c3g7",
+        "f7e8",
+        "g7g8",
+        "e8d7",
+        "g8e6",
+        "d7d8",
+        "g6g8"
+      ],
+      "rating": 1873,
+      "themes": [
+        "crushing",
+        "endgame",
+        "sacrifice",
+        "veryLong"
+      ],
+      "url": "https://lichess.org/training/005f3",
+      "game": "https://lichess.org/game/Prb24UzR/black#64",
+      "verifiedLosses": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "0018P",
+      "form": "D",
+      "skill": "endgame",
+      "fen": "5R2/1p6/p1p5/2P1rk2/2K3p1/2P1p1P1/1P5P/8 b - - 1 44",
+      "moves": [
+        "f5e6",
+        "f8e8",
+        "e6f5",
+        "e8e5",
+        "f5e5",
+        "c4d3",
+        "e5d5",
+        "d3e3",
+        "a6a5",
+        "e3f4",
+        "d5c4",
+        "f4g4"
+      ],
+      "rating": 1890,
+      "themes": [
+        "crushing",
+        "endgame",
+        "exposedKing",
+        "rookEndgame",
+        "veryLong"
+      ],
+      "url": "https://lichess.org/training/0018P",
+      "game": "https://lichess.org/game/Xg1Gtfjr/black#88",
+      "verifiedLosses": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "00MQl",
+      "form": "D",
+      "skill": "tactics",
+      "fen": "r1b2k1r/pp3ppp/2p5/2bp4/3N1Pnq/1B2B3/PPP3PP/RN1QR2K w - - 4 15",
+      "moves": [
+        "d4f3",
+        "c5e3",
+        "f3h4",
+        "g4f2",
+        "h1g1",
+        "f2d1"
+      ],
+      "rating": 1843,
+      "themes": [
+        "advantage",
+        "discoveredAttack",
+        "fork",
+        "long",
+        "opening",
+        "sacrifice"
+      ],
+      "url": "https://lichess.org/training/00MQl",
+      "game": "https://lichess.org/game/2FmZuSC3#29",
+      "verifiedLosses": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "003aS",
+      "form": "D",
+      "skill": "safety",
+      "fen": "8/8/5k1p/6p1/1R4PP/1p2KP2/8/1r6 w - - 0 43",
+      "moves": [
+        "h4h5",
+        "b3b2",
+        "b4b6",
+        "f6e5",
+        "f3f4",
+        "g5f4"
+      ],
+      "rating": 1971,
+      "themes": [
+        "advancedPawn",
+        "crushing",
+        "defensiveMove",
+        "endgame",
+        "long",
+        "rookEndgame"
+      ],
+      "url": "https://lichess.org/training/003aS",
+      "game": "https://lichess.org/game/I7ZktFeR#85",
+      "verifiedLosses": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "005wy",
+      "form": "D",
+      "skill": "calculation",
+      "fen": "1r6/pp2kpp1/2n1p1n1/3p2PQ/5P2/2PqP3/PP1N4/2KR3R w - - 3 27",
+      "moves": [
+        "h5h7",
+        "c6b4",
+        "c3b4",
+        "b8c8",
+        "d2c4",
+        "c8c4"
+      ],
+      "rating": 1983,
+      "themes": [
+        "long",
+        "mate",
+        "mateIn3",
+        "middlegame",
+        "queensideAttack",
+        "sacrifice"
+      ],
+      "url": "https://lichess.org/training/005wy",
+      "game": "https://lichess.org/game/mBQMheB4#53",
+      "verifiedLosses": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "00YjD",
+      "form": "D",
+      "skill": "endgame",
+      "fen": "8/8/2p5/5k2/3R2p1/1P1P2K1/2r5/8 w - - 0 38",
+      "moves": [
+        "d4c4",
+        "c2c4",
+        "d3c4",
+        "c6c5",
+        "b3b4",
+        "c5b4"
+      ],
+      "rating": 1963,
+      "themes": [
+        "crushing",
+        "endgame",
+        "long",
+        "quietMove",
+        "rookEndgame"
+      ],
+      "url": "https://lichess.org/training/00YjD",
+      "game": "https://lichess.org/game/LDzUjuLQ#75",
+      "verifiedLosses": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "01jRL",
+      "form": "E",
+      "skill": "tactics",
+      "fen": "r5k1/4p1b1/p2qN1p1/1p1P3p/1Pp3b1/Q1N3P1/P4rBP/4R2K b - - 3 30",
+      "moves": [
+        "g7e5",
+        "c3e4",
+        "d6b6",
+        "e4f2",
+        "b6f2",
+        "e1e5",
+        "f2d2",
+        "a3e3"
+      ],
+      "rating": 2260,
+      "themes": [
+        "advantage",
+        "discoveredAttack",
+        "fork",
+        "middlegame",
+        "veryLong"
+      ],
+      "url": "https://lichess.org/training/01jRL",
+      "game": "https://lichess.org/game/Al6dfD6O/black#60",
+      "verifiedLosses": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "019vo",
+      "form": "E",
+      "skill": "safety",
+      "fen": "8/5ppp/8/5KPP/5P2/4k3/8/8 b - - 0 41",
+      "moves": [
+        "e3f3",
+        "h5h6",
+        "g7h6",
+        "g5h6",
+        "f3g3",
+        "f5g5"
+      ],
+      "rating": 2354,
+      "themes": [
+        "crushing",
+        "defensiveMove",
+        "endgame",
+        "long",
+        "pawnEndgame",
+        "zugzwang"
+      ],
+      "url": "https://lichess.org/training/019vo",
+      "game": "https://lichess.org/game/R4mNzclw/black#82",
+      "verifiedLosses": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "00LRq",
+      "form": "E",
+      "skill": "calculation",
+      "fen": "1k6/1p1q4/P2p3p/1NpPpn1Q/5b2/2P3r1/1P2B1P1/R6K b - - 3 28",
+      "moves": [
+        "g3g7",
+        "a6a7",
+        "b8a8",
+        "b5c7",
+        "d7c7",
+        "h5e8",
+        "c7b8",
+        "a7b8q"
+      ],
+      "rating": 2259,
+      "themes": [
+        "advancedPawn",
+        "discoveredCheck",
+        "doubleCheck",
+        "mate",
+        "mateIn4",
+        "middlegame",
+        "promotion",
+        "queensideAttack",
+        "sacrifice",
+        "veryLong"
+      ],
+      "url": "https://lichess.org/training/00LRq",
+      "game": "https://lichess.org/game/i9yxFCW9/black#56",
+      "verifiedLosses": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "00lex",
+      "form": "E",
+      "skill": "endgame",
+      "fen": "8/8/1p6/p1p2kPp/P6P/5K2/8/8 b - - 2 43",
+      "moves": [
+        "b6b5",
+        "a4b5",
+        "a5a4",
+        "b5b6",
+        "a4a3",
+        "b6b7",
+        "a3a2",
+        "b7b8q",
+        "a2a1q",
+        "b8c8",
+        "f5g6",
+        "c8g8"
+      ],
+      "rating": 2286,
+      "themes": [
+        "advancedPawn",
+        "crushing",
+        "endgame",
+        "pawnEndgame",
+        "promotion",
+        "veryLong"
+      ],
+      "url": "https://lichess.org/training/00lex",
+      "game": "https://lichess.org/game/IQdBiegF/black#86",
+      "verifiedLosses": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "00fxc",
+      "form": "E",
+      "skill": "tactics",
+      "fen": "4r2k/1pQ2p2/p4N1p/5P2/1P6/P1Pn1K2/4r3/6R1 w - - 1 36",
+      "moves": [
+        "c7f7",
+        "e8e3",
+        "f3g4",
+        "d3e5",
+        "g4h5",
+        "e2h2"
+      ],
+      "rating": 2225,
+      "themes": [
+        "endgame",
+        "exposedKing",
+        "fork",
+        "long",
+        "mate",
+        "mateIn3"
+      ],
+      "url": "https://lichess.org/training/00fxc",
+      "game": "https://lichess.org/game/cFwPoNNu#71",
+      "verifiedLosses": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "00JtR",
+      "form": "E",
+      "skill": "safety",
+      "fen": "1rbk3r/3qp1b1/p3p1Bp/1N1P2p1/8/P5P1/1P2Q1P1/R3K2R w KQ - 2 23",
+      "moves": [
+        "d5e6",
+        "d7b5",
+        "e2d2",
+        "d8c7",
+        "a1c1",
+        "c7b7",
+        "g6e4",
+        "b7a7"
+      ],
+      "rating": 2201,
+      "themes": [
+        "crushing",
+        "defensiveMove",
+        "middlegame",
+        "veryLong"
+      ],
+      "url": "https://lichess.org/training/00JtR",
+      "game": "https://lichess.org/game/eQy3tkuB#45",
+      "verifiedLosses": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "004Op",
+      "form": "E",
+      "skill": "calculation",
+      "fen": "2kr2r1/1bp4n/1pq1p2p/p1P5/1P3B2/P6P/5RP1/RB2Q1K1 w - - 3 26",
+      "moves": [
+        "e1f1",
+        "d8d1",
+        "f1d1",
+        "g8g2",
+        "g1f1",
+        "g2g1",
+        "f1e2",
+        "g1d1"
+      ],
+      "rating": 2251,
+      "themes": [
+        "crushing",
+        "deflection",
+        "kingsideAttack",
+        "middlegame",
+        "pin",
+        "sacrifice",
+        "skewer",
+        "veryLong"
+      ],
+      "url": "https://lichess.org/training/004Op",
+      "game": "https://lichess.org/game/tneg9Bzk#51",
+      "verifiedLosses": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "00zu9",
+      "form": "E",
+      "skill": "endgame",
+      "fen": "8/1p3p2/4p1k1/P2pPpPp/1p1P3K/1P5P/5P2/8 w - - 8 43",
+      "moves": [
+        "f2f3",
+        "f5f4",
+        "a5a6",
+        "f7f6",
+        "e5f6",
+        "b7a6"
+      ],
+      "rating": 2536,
+      "themes": [
+        "crushing",
+        "endgame",
+        "long",
+        "master",
+        "pawnEndgame",
+        "quietMove",
+        "zugzwang"
+      ],
+      "url": "https://lichess.org/training/00zu9",
+      "game": "https://lichess.org/game/N8dGqspE#85",
+      "verifiedLosses": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

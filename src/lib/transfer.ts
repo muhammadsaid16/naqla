@@ -1,7 +1,8 @@
 import { Chess } from 'chess.js';
 import curated from '../data/curated-puzzles.json';
+import advanced from '../data/advanced-assessments.json';
 import { playUci } from './analysis';
-import type { Progress, Puzzle, Skill, Theme } from './types';
+import type { PracticalForm, Progress, Puzzle, Skill, Theme } from './types';
 
 export const themeNames: Record<Theme, string> = { fork: 'الهجوم المزدوج', safety: 'فحص القطع المكشوفة', ladder: 'حساب شبكة المات', promotion: 'ترقية البيدق' };
 const themes: Record<Theme, Skill> = { fork: 'tactics', safety: 'safety', ladder: 'calculation', promotion: 'endgame' };
@@ -48,19 +49,35 @@ function fromDatabase(row: typeof curated.positions[number]): Puzzle {
     description: `${game.turn()==='w'?'الأبيض':'الأسود'} يلعب. موقف من مباراة حقيقية؛ اختار أقوى نقلة وكمّل بعد رد الخصم.` };
 }
 export const transferPuzzles: Puzzle[] = [...originalTransfer, ...curated.positions.filter(p=>p.use==='practice').map(fromDatabase)];
-export const practicalForms: Record<'A'|'B'|'C', Puzzle[]> = { A: practicalTasks, B: [], C: [] };
+export const practicalForms: Record<PracticalForm, Puzzle[]> = { A: practicalTasks, B: [], C: [], D: [], E: [] };
 for (const theme of Object.keys(themes) as Theme[]) {
   const rows=curated.positions.filter(p=>p.use==='assessment'&&p.theme===theme).sort((a,b)=>a.rating-b.rating);
   rows.forEach((row,i)=>practicalForms[i%2===0?'B':'C'].push(fromDatabase(row)));
 }
-export const formNames = { A: 'A · أساسيات', B: 'B · تطبيق', C: 'C · تطبيق' };
-export function nextPracticalForm(progress: Progress): 'A'|'B'|'C' {
+for (const row of advanced.positions) {
+  const game = new Chess(row.fen); playUci(game, row.moves[0]);
+  practicalForms[row.form as 'D'|'E'].push({ id: `advanced-${row.form}-${row.id}`, fen: game.fen(), solution: row.moves[1], line: row.moves.slice(1),
+    skill: row.skill as Skill, title: `تحدي ${row.id}`, description: 'احسب ثلاثة قرارات متتالية ضد ردود المحرك، من غير تلميحات.',
+    source: 'starter', createdAt: 0, decisions: 3 });
+}
+export const practicalFormIds: PracticalForm[] = ['A','B','C','D','E'];
+export const formNames: Record<PracticalForm,string> = { A: 'A · أساسيات', B: 'B · تطبيق', C: 'C · تطبيق', D: 'D · متقدم', E: 'E · خبير' };
+export const practicalSettings: Record<PracticalForm,{decisions:number;nodes:number;description:string}> = {
+  A: {decisions:1,nodes:160000,description:'مواقف تأسيسية، وقرار واحد في كل موقف.'},
+  B: {decisions:1,nodes:160000,description:'مواقف تطبيقية من مباريات حقيقية، وقرار واحد في كل موقف.'},
+  C: {decisions:1,nodes:160000,description:'نموذج تطبيقي بديل؛ ابدأ بـB ثم جرّب C بعد التدريب.'},
+  D: {decisions:3,nodes:400000,description:'مواقف متقدمة في التكتيكات والدفاع والحساب والنهايات. ثلاثة قرارات صحيحة ضد ردود Stockfish لكل موقف.'},
+  E: {decisions:3,nodes:700000,description:'تحدي خبير بمواقف أعقد وتضحيات ودفاع دقيق. ثلاثة قرارات صحيحة لكل موقف، وبحث أعمق للمحرك.'},
+};
+export function nextPracticalForm(progress: Progress): PracticalForm {
   const history=progress.practicalHistory;
+  const last=history.at(-1)?.form;
+  if(last==='D'||last==='E')return last;
   const forms=['A','B','C'] as const;
   return [...forms].sort((a,b)=>history.filter(r=>(r.form??'A')===a).length-history.filter(r=>(r.form??'A')===b).length ||
     Math.max(0,...history.filter(r=>(r.form??'A')===a).map(r=>r.at))-Math.max(0,...history.filter(r=>(r.form??'A')===b).map(r=>r.at)))[0];
 }
-export function puzzleSource(id: string): string | undefined { return curated.positions.find(p=>`lichess-${p.id}`===id)?.url; }
+export function puzzleSource(id: string): string | undefined { return curated.positions.find(p=>`lichess-${p.id}`===id)?.url ?? advanced.positions.find(p=>`advanced-${p.form}-${p.id}`===id)?.url; }
 
 const legacyThemes: Record<string, Theme> = { 'knight-fork':'fork', 'course-fork':'fork', 'free-queen':'safety', 'rook-capture':'safety', 'course-safety':'safety', 'course-calculate':'safety', 'mate-back-rank':'ladder', 'course-rook':'ladder', 'queen-mate':'ladder', 'course-queen':'ladder', 'course-promotion':'promotion' };
 export function puzzleTheme(puzzle: Puzzle): Theme | undefined { return puzzle.theme ?? legacyThemes[puzzle.id]; }
