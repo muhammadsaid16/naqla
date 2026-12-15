@@ -11,9 +11,10 @@ async function collect(path='') {
   }
   return output;
 }
-// Sites can inject platform markup into HTML responses. Cache a verified canonical shell from a binary URL.
-await writeFile(new URL('offline-shell.bin',root),await readFile(new URL('index.html',root)));
-const files=(await collect()).filter(f=>f.url!=='/index.html').map(f=>f.url==='/offline-shell.bin'?{...f,cacheAs:'/index.html'}:f).sort((a,b)=>a.url.localeCompare(b.url));
+// Sites can redirect and inject platform markup into HTML responses. Preserve all offline documents as verified binary resources.
+const documents={'offline-shell.bin':'index.html','offline-licenses.bin':'licenses.html','offline-pilot.bin':'pilot.html'};
+for(const [binary,html] of Object.entries(documents))await writeFile(new URL(binary,root),await readFile(new URL(html,root)));
+const files=(await collect()).filter(f=>!f.url.endsWith('.html')).map(f=>documents[f.url.slice(1)]?{...f,cacheAs:'/'+documents[f.url.slice(1)]}:f).sort((a,b)=>a.url.localeCompare(b.url));
 const version=createHash('sha256').update(JSON.stringify(files)).digest('hex').slice(0,20);
 await writeFile(new URL('offline-manifest.json',root),JSON.stringify({version,files}));
 console.log(`Offline manifest: ${files.length} verified resources, ${(files.reduce((n,f)=>n+f.size,0)/1048576).toFixed(2)} MiB.`);

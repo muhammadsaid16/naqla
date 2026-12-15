@@ -15,7 +15,7 @@ async function prepare(port){
     let done=0;
     for(const file of manifest.files){
       if(typeof file.url!=='string'||!/^\/(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+$/.test(file.url)||file.url.includes('..')||!Number.isSafeInteger(file.size)||file.size<0||file.size>15000000||!/^[a-f0-9]{64}$/.test(file.sha256))throw new Error('ملف غير صالح في قائمة الأوفلاين.');
-      if(file.cacheAs!==undefined && !(file.url==='/offline-shell.bin'&&file.cacheAs==='/index.html'))throw new Error('وجهة حفظ غير صالحة.');
+      if(file.cacheAs!==undefined && ({'/offline-shell.bin':'/index.html','/offline-licenses.bin':'/licenses.html','/offline-pilot.bin':'/pilot.html'}[file.url]!==file.cacheAs))throw new Error('وجهة حفظ غير صالحة.');
       const result=await fetch(file.url,{cache:'no-store',credentials:'same-origin'});
       if(!result.ok||result.redirected)throw new Error('تعذّر تنزيل ملف. تأكد من الاتصال وتسجيل الدخول للموقع.');
       const bytes=await result.clone().arrayBuffer();
@@ -47,7 +47,7 @@ self.addEventListener('fetch',event=>{
     const ready=await preparedCaches();
     if(request.mode==='navigate'){
       try{const result=await fetch(request);if(result.ok)return result;}catch{}
-      for(const cache of ready){const match=await cache.match(url.pathname==='/'?'/index.html':url.pathname);if(match)return match;}
+      for(const cache of ready){const aliases={'/':'/index.html','/index':'/index.html','/licenses':'/licenses.html','/pilot':'/pilot.html'};const path=url.pathname.replace(/\/$/,'')||'/';const match=await cache.match(aliases[path]||path);if(match)return match;}
       return new Response('افتح نقلة وأنت متصل وجهّز نسخة الأوفلاين أولًا.',{status:503,headers:{'Content-Type':'text/plain;charset=utf-8'}});
     }
     for(const cache of ready){const match=await cache.match(url.pathname);if(match)return match;}
