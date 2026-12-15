@@ -1,5 +1,6 @@
 import type { Color } from 'chess.js';
 
+export type Theme = 'fork' | 'safety' | 'ladder' | 'promotion';
 export type Skill = 'tactics' | 'safety' | 'calculation' | 'endgame';
 export type EngineScore = { kind: 'cp' | 'mate'; value: number };
 export type EngineLine = { move: string; pv: string[]; score: EngineScore; depth: number; nodes: number };
@@ -22,6 +23,7 @@ export type Review = {
   createdAt: number;
 };
 export type Puzzle = {
+  theme?: Theme;
   id: string;
   fen: string;
   solution: string;
@@ -43,7 +45,10 @@ export type OpeningRecord = {
 };
 export type Assessment = { at: number; answers: { id: string; skill: Skill; correct: boolean }[] };
 export type LessonRecord = { readAt: number; passedAt: number };
-export type PlanItem = { id: string; kind: 'puzzle' | 'lesson' | 'opening' | 'game'; target: string; label: string };
+export type PracticalAssessment = { at: number; answers: { taskId: string; skill: Skill; played: string | null; correct: boolean; loss: number | null }[] };
+export type EndgameRun = { id: string; drillId: string; pgn: string; assisted: boolean; finished: boolean };
+export type EndgameRecord = { attempts: number; wins: number; cleanWins: number; bestMoves: number | null; lastAt: number };
+export type PlanItem = { id: string; kind: 'puzzle' | 'lesson' | 'opening' | 'game' | 'endgame'; target: string; label: string };
 export type DailyPlan = { items: PlanItem[]; done: string[] };
 export type Progress = {
   version: 1;
@@ -54,6 +59,9 @@ export type Progress = {
   sessions: string[];
   openings: Record<string, OpeningRecord>;
   assessment: Assessment | null;
+  practical: PracticalAssessment | null;
+  endgames: Record<string, EndgameRecord>;
+  endgameRun: EndgameRun | null;
   lessons: Record<string, LessonRecord>;
   plans: Record<string, DailyPlan>;
 };

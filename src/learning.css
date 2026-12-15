@@ -48,3 +48,10 @@ input[type=file] { width:100%; max-width:100%; font-size:.875rem; } input[type=f
   .sidebar .nav-item > .nav-label-short { display:inline; }
 }
 @media(max-width:360px) { .sidebar > .brand { display:none; } }
+.practical-test,.endgame-library,.endgame-session { display:grid; gap:24px; min-width:0; }
+.practical-test > .text-button,.endgame-library > .text-button { justify-self:start; }
+.practical-entry { gap:24px; } .practical-entry h2 { margin-bottom:12px; }
+.endgame-history { display:flex; flex-wrap:wrap; gap:8px 12px; padding:16px; margin-top:16px; border:1px solid var(--line); border-radius:8px; max-height:240px; overflow-y:auto; font-family:monospace; }
+.transfer-prompt { margin-top:24px; } .transfer-topics { display:grid; gap:8px; } .transfer-topics .quiz-choice { font-size:.875rem; }
+.endgame-session .lesson-copy ul { margin:0; padding-inline-start:24px; } .endgame-session .lesson-copy li+li { margin-top:12px; }
+.practical-test .lesson-layout { align-items:start; }

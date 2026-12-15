@@ -1,7 +1,8 @@
 import { Chess } from 'chess.js';
 import { playUci } from './analysis';
 import { freshProgress } from './progress';
-import { validateAssessment } from './learning';
+import { endgamePosition, endgameDrills } from './endgames';
+import { validateAssessment, validatePractical } from './learning';
 import type { Progress, Puzzle, Review } from './types';
 
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -10,6 +11,7 @@ const move = (v: unknown): v is string => typeof v === 'string' && /^[a-h][1-8][
 const text = (v: unknown): v is string => typeof v === 'string' && v.length <= 5000;
 const validFen = (fen: unknown) => { try { return typeof fen === 'string' && !!new Chess(fen); } catch { return false; } };
 export function validPuzzle(v: Puzzle): boolean {
+  if (v?.theme !== undefined && !['fork','safety','ladder','promotion'].includes(v.theme)) return false;
   if (!v || !text(v.id) || !validFen(v.fen) || !text(v.title) || !text(v.description) || !['tactics','safety','calculation','endgame'].includes(v.skill) || !['starter','game'].includes(v.source) || !nonnegative(v.createdAt) || !move(v.solution) || !Array.isArray(v.line) || v.line.length > 256 || !v.line.every(move) || (v.decisions !== undefined && (!Number.isInteger(v.decisions) || v.decisions < 1 || v.decisions > 3))) return false;
   try { playUci(new Chess(v.fen), v.solution); const game = new Chess(v.fen); v.line.forEach(m => playUci(game, m)); return true; } catch { return false; }
 }
@@ -39,6 +41,21 @@ export function parseProgress(value: unknown): Progress {
     if (!record(data.assessment) || !Array.isArray(data.assessment.answers) || !validateAssessment(data.assessment)) throw new Error('نتيجة الاختبار غير صالحة.');
     base.assessment = data.assessment;
   }
+  if (data.practical != null) {
+    if (!record(data.practical) || !validatePractical(data.practical)) throw new Error('نتيجة الاختبار العملي غير صالحة.');
+    base.practical=data.practical;
+  }
+  if(data.endgames!==undefined && !record(data.endgames))throw new Error('سجل النهايات غير صالح.');
+  for(const [id,r] of Object.entries(data.endgames??{})) {
+    if(!r || ![r.attempts,r.wins,r.cleanWins,r.lastAt].every(nonnegative) || r.cleanWins>r.wins || r.wins>r.attempts || !(r.bestMoves===null||nonnegative(r.bestMoves)))throw new Error('سجل النهايات غير صالح.');
+    Object.defineProperty(base.endgames,id,{value:{...r},enumerable:true,writable:true});
+  }
+  if(data.endgameRun!=null) {
+    const run=data.endgameRun;
+    if(!record(run)||!text(run.id)||!endgameDrills.some(d=>d.id===run.drillId)||typeof run.pgn!=='string'||run.pgn.length>100000||typeof run.assisted!=='boolean'||typeof run.finished!=='boolean')throw new Error('موقف النهاية المحفوظ غير صالح.');
+    try { const game=endgamePosition(run); if(game.isGameOver()!==run.finished)throw new Error(); }catch{throw new Error('موقف النهاية المحفوظ غير صالح.');}
+    base.endgameRun=run;
+  }
   if (data.lessons !== undefined && !record(data.lessons)) throw new Error('سجل الدروس غير صالح.');
   for (const [id, l] of Object.entries(data.lessons ?? {})) {
     if (!l || !nonnegative(l.readAt) || !nonnegative(l.passedAt)) throw new Error('سجل الدروس غير صالح.');
@@ -46,7 +63,7 @@ export function parseProgress(value: unknown): Progress {
   }
   if (data.plans !== undefined && !record(data.plans)) throw new Error('الخطط اليومية غير صالحة.');
   for (const [date, plan] of Object.entries(data.plans ?? {})) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !plan || !Array.isArray(plan.items) || plan.items.length > 10 || !Array.isArray(plan.done) || !plan.items.every(i => i && text(i.id) && text(i.label) && text(i.target) && ['puzzle','lesson','opening','game'].includes(i.kind)) || !plan.done.every(d => plan.items.some(i => i.id === d))) throw new Error('مهمة يومية غير صالحة.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !plan || !Array.isArray(plan.items) || plan.items.length > 10 || !Array.isArray(plan.done) || !plan.items.every(i => i && text(i.id) && text(i.label) && text(i.target) && ['puzzle','lesson','opening','game','endgame'].includes(i.kind)) || !plan.done.every(d => plan.items.some(i => i.id === d))) throw new Error('مهمة يومية غير صالحة.');
     base.plans[date] = plan;
   }
   return { ...base, puzzles: data.puzzles, reviews: data.reviews, sessions: data.sessions };

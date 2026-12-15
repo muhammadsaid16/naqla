@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { BookOpen, Brain, ChartBar, Check, Checkerboard, Cpu, DownloadSimple, Horse, ShieldCheck, Target, Trash, X } from '@phosphor-icons/react';
 import { Learning } from './components/Learning';
 import { readBackup } from './lib/backup';
-import { ensureDailyPlan, recordLesson } from './lib/learning';
+import { ensureDailyPlan, recordLesson, recordPractical } from './lib/learning';
+import { saveEndgameRun } from './lib/endgames';
 import { localDate } from './lib/progress';
 import { Play } from './components/Play';
 import { Practice } from './components/Practice';
@@ -49,7 +50,7 @@ export default function App() {
   useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(''), 6500); return () => clearTimeout(timer); }, [toast]);
   function navigate(next: Tab, target = '') { setRouteTarget(target); setRouteRun(n => n+1); setOpeningTraining(false); window.location.hash = next; setTab(next); window.scrollTo({ top: 0, behavior: 'instant' }); }
   function openOpening(id: string, train = false) { navigate('openings', id); setOpeningTraining(train); }
-  function onTask(item: PlanItem) { if(item.kind === 'opening') openOpening(item.target,true); else navigate(item.kind === 'puzzle' ? 'practice' : item.kind === 'lesson' ? 'learn' : 'play', item.target); }
+  function onTask(item: PlanItem) { if(item.kind === 'endgame') navigate('learn','endgame:'+item.target); else if(item.kind === 'opening') openOpening(item.target,true); else navigate(item.kind === 'puzzle' ? 'practice' : item.kind === 'lesson' ? 'learn' : 'play', item.target); }
   function onAssessment(value: Assessment) {
     setProgress(old => { const next = { ...old, assessment: value, sessions: [...new Set([...old.sessions,localDate(value.at)])].slice(-366), plans: { ...old.plans } }; const today=localDate(Date.now()); if(!next.plans[today]?.done.length) delete next.plans[today]; return ensureDailyPlan(next); });
   }
@@ -84,7 +85,7 @@ export default function App() {
       <main id="main-content" tabIndex={-1}>
         <header className="page-heading"><div><span className="eyebrow">{tab === 'learn' ? 'مسارك اليومي' : tab === 'play' ? 'اللعب بداية الفهم' : tab === 'openings' ? 'الافتتاحيات خطوة بخطوة' : tab === 'practice' ? 'مساحة التركيز' : 'سجلّك الشخصي'}</span><h1 className="heading-3">{title}</h1><p className="body-3 muted">{description}</p></div><div className="heading-note"><ShieldCheck size={18} /><span className="caption-2">من غير حساب<br />ومن غير اشتراك</span></div></header>
         {engineError && <div className="engine-error error-message" role="alert"><span>{engineError}</span><button type="button" className="button secondary" onClick={bootEngine}>حاول تاني</button></div>}
-        {tab === 'learn' && <Learning key={routeRun} progress={progress} initialLesson={routeTarget} onAssessment={onAssessment} onLesson={(id,passed) => setProgress(old => recordLesson(old,id,passed))} onTask={onTask} onPractice={id => navigate('practice',id)} />}
+        {tab === 'learn' && <Learning ready={ready} onPractical={value=>setProgress(old=>recordPractical(old,value))} onEndgame={run=>setProgress(old=>saveEndgameRun(old,run))} key={routeRun} progress={progress} initialLesson={routeTarget} onAssessment={onAssessment} onLesson={(id,passed) => setProgress(old => recordLesson(old,id,passed))} onTask={onTask} onPractice={id => navigate('practice',id)} />}
         {tab === 'play' && <Play ready={ready} onReview={onReview} onTrain={id => navigate('practice',id)} notify={setToast} onOpening={id => openOpening(id)} onLesson={id => navigate('learn',id)} onImported={reviews => setProgress(old => reviews.reduce((p,r) => addReview(p,r),old))} />}
         {tab === 'openings' && <Openings key={routeRun} initialId={routeTarget} initialTraining={openingTraining} progress={progress} onComplete={onOpeningComplete} ready={ready} />}
         {tab === 'practice' && <Practice key={routeRun} initialId={routeTarget} ready={ready} progress={progress} onAttempt={onAttempt} />}

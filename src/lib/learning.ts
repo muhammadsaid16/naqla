@@ -1,7 +1,10 @@
+import { Chess } from 'chess.js';
+import { playUci } from './analysis';
+import { practicalTasks } from './transfer';
 import { diagnostic, lessons } from './curriculum';
 import { openings } from './openings';
 import { localDate, mastery, orderedPuzzles } from './progress';
-import type { Assessment, PlanItem, Progress, Skill } from './types';
+import type { Assessment, PracticalAssessment, PlanItem, Progress, Skill } from './types';
 
 export const skills: Skill[] = ['tactics', 'safety', 'calculation', 'endgame'];
 export function diagnosticScore(assessment: Assessment | null, skill?: Skill): number | null {
@@ -11,10 +14,28 @@ export function diagnosticScore(assessment: Assessment | null, skill?: Skill): n
 }
 export function effectiveMastery(progress: Progress, skill: Skill): number {
   const record = progress.skills[skill];
-  const baseline = diagnosticScore(progress.assessment, skill) ?? 50;
+  const theory = diagnosticScore(progress.assessment, skill);
+  const practical = practicalScore(progress.practical,skill);
+  const weight = (theory === null ? 0 : 2) + (practical === null ? 0 : 4);
+  const baseline = weight ? ((theory??0)*2+(practical??0)*4)/weight : 50;
   const observations = record.successes + record.failures;
-  // A two-answer diagnostic is a weak prior; practice gradually outweighs it.
-  return observations ? (baseline * 2 + mastery(progress, skill) * observations) / (2 + observations) : baseline;
+  return observations ? (baseline * (weight||2) + mastery(progress, skill) * observations) / ((weight||2) + observations) : baseline;
+}
+export function practicalScore(assessment: PracticalAssessment | null, skill?: Skill): number | null {
+  if (!assessment) return null;
+  const answers=assessment.answers.filter(a=>!skill||a.skill===skill);
+  return answers.length?Math.round(100*answers.filter(a=>a.correct).length/answers.length):null;
+}
+function legalAnswer(fen:string,move:string):boolean{try{playUci(new Chess(fen),move);return true;}catch{return false;}}
+export function validatePractical(value: PracticalAssessment): boolean {
+  return Number.isFinite(value.at) && value.at>0 && Array.isArray(value.answers) && value.answers.length===practicalTasks.length && practicalTasks.every(p=>value.answers.filter(a=>a && a.taskId===p.id && a.skill===p.skill && typeof a.correct==='boolean' && (a.played===null ? !a.correct && a.loss===null : typeof a.played==='string' && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(a.played) && typeof a.loss==='number' && Number.isFinite(a.loss) && a.loss>=0 && a.correct===(a.loss<=30) && legalAnswer(p.fen,a.played))).length===1);
+}
+export function recordPractical(progress: Progress, value: PracticalAssessment): Progress {
+  if(!validatePractical(value))return progress;
+  const next={...progress,practical:value,plans:{...progress.plans},sessions:[...new Set([...progress.sessions,localDate(value.at)])].slice(-366)};
+  const today=localDate(value.at);
+  if(!next.plans[today]?.done.length)delete next.plans[today];
+  return ensureDailyPlan(next,value.at);
 }
 export function weakestSkill(progress: Progress): Skill {
   return [...skills].sort((a, b) => effectiveMastery(progress, a) - effectiveMastery(progress, b))[0];
@@ -29,12 +50,13 @@ export function validateAssessment(a: Assessment): boolean {
 export function buildDailyPlan(progress: Progress): PlanItem[] {
   const weak = weakestSkill(progress);
   const lesson = lessons.find(l => l.skill === weak && !progress.lessons[l.id]?.passedAt) ?? lessons.find(l => !progress.lessons[l.id]?.passedAt) ?? lessons.find(l => l.skill === weak)!;
+  const endgameId=['queen-close','queen-full','rook-close','rook-full','queen-black','rook-black'].find(id=>!(progress.endgames[id]?.cleanWins>0))??'rook-full';
   const opening = [...openings].sort((a, b) => (progress.openings[a.id]?.cleanRuns ?? 0) - (progress.openings[b.id]?.cleanRuns ?? 0))[0];
   return [
     { id: `lesson:${lesson.id}`, kind: 'lesson', target: lesson.id, label: lesson.title },
     ...orderedPuzzles(progress).slice(0, 3).map(p => ({ id: `puzzle:${p.id}`, kind: 'puzzle' as const, target: p.id, label: p.title })),
     { id: `opening:${opening.id}`, kind: 'opening', target: opening.id, label: `تدرّب على ${opening.name}` },
-    { id: 'game', kind: 'game', target: 'play', label: 'العب ٣ نقلات وراجع تحليلها' },
+    weak==='endgame' ? {id:`endgame:${endgameId}`,kind:'endgame',target:endgameId,label:'حوّل نهاية كاملة إلى مات'} : { id: 'game', kind: 'game', target: 'play', label: 'العب ٣ نقلات وراجع تحليلها' },
   ];
 }
 export function ensureDailyPlan(progress: Progress, now = Date.now()): Progress {

@@ -6,6 +6,7 @@ import { engine } from '../lib/engine';
 import { detectMotif, lineToSan, playUci, sanFor, scoreValue } from '../lib/analysis';
 import { allPuzzles, orderedPuzzles } from '../lib/progress';
 import type { Progress, Puzzle } from '../lib/types';
+import { distinctSuccesses, nextTransfer, puzzleTheme, themeNames, transferPuzzles } from '../lib/transfer';
 import { skillNames } from '../lib/types';
 
 export function Practice({ progress, onAttempt, ready, initialId }: { initialId?: string; progress: Progress; onAttempt: (puzzle: Puzzle, correct: boolean, assisted: boolean) => void; ready: boolean }) {
@@ -31,6 +32,8 @@ export function Practice({ progress, onAttempt, ready, initialId }: { initialId?
   const all = allPuzzles(progress);
   const solved = Object.values(progress.schedules).filter(s => s.successes > 0).length;
   const due = all.filter(p => !progress.schedules[p.id] || progress.schedules[p.id].due <= Date.now()).length;
+  const theme=puzzleTheme(puzzle);
+  const related=nextTransfer(progress,puzzle);
   const done = status === 'correct' || status === 'revealed';
 
   useEffect(() => () => controller.current?.abort(), []);
@@ -114,10 +117,12 @@ export function Practice({ progress, onAttempt, ready, initialId }: { initialId?
       {message && <div className={`puzzle-feedback ${status === 'correct' ? 'success' : status === 'wrong' ? 'warning' : ''}`} aria-live="polite">{status === 'correct' ? <CheckCircle size={24} /> : <Lightbulb size={24} />}<p className="body-3">{message}</p></div>}
       {error && <p className="error-message" role="alert">{error}</p>}
       <div className="game-actions">{done ? <><button type="button" className="button primary" onClick={nextPuzzle}>التمرين اللي بعده</button><button type="button" className="button secondary" onClick={() => choose(puzzle)}>أعد التمرين من البداية</button></> : <><button type="button" className="button secondary" onClick={() => void getHint()} disabled={!ready || status === 'checking'}><Lightbulb size={18} />تلميح</button><button type="button" className="text-button" onClick={() => void reveal()} disabled={!ready || status === 'checking'}>اعرض الحل</button></>}</div>
+      {done && related && <section className="transfer-prompt course-card"><span className="eyebrow">نفس الفكرة في موقف مختلف</span><h3 className="heading-5">اختبر الفهم في رقعة جديدة.</h3><p className="body-3 muted">{theme&&themeNames[theme]}: نجحت من غير مساعدة في {theme?distinctSuccesses(progress,theme):0} من {transferPuzzles.filter(p=>p.theme===theme).length} مواقف متنوعة. إعادة نفس الموقف لا تزود العدد.</p><button type="button" className="button primary" onClick={()=>choose(related)}>{progress.schedules[related.id]?'راجع نفس الفكرة في موقف تاني':'جرّب نفس الفكرة في موقف جديد'}</button></section>}
       {done && checked && <section className="explanation practice-explanation"><span className="eyebrow">ليه النقلة دي؟</span><h3 className="title-2">{detectMotif(lineFen, variation).title}</h3><p className="body-3 muted">{detectMotif(lineFen, variation).explanation}</p><div className="solution-move"><span className="caption-2 muted">اختيار المحرك</span><strong className="notation">{sanFor(lineFen, solution)}</strong></div><div className="variation" dir="ltr">{lineToSan(lineFen, variation, 6).map((san, i) => <button type="button" key={i} onClick={() => { const game = new Chess(lineFen); for (const m of variation.slice(0, i + 1)) playUci(game, m); setFen(game.fen()); }}>{san}</button>)}</div>{!stability && <span className="caption-2 muted">التقييم حساس لعمق البحث. راجع الخط كاملًا.</span>}</section>}
     </section>
     <aside className="practice-side">
       <div className="practice-summary"><div className="icon-tile accent"><Target size={24} /></div><h2 className="heading-5">تدريب على مقاسك.</h2><p className="body-3 muted">المواقف الأضعف والمراجعات المستحقة بتظهر الأول. الحل من غير تلميح يبعد ميعاد المراجعة.</p><div className="practice-counts"><div><strong>{due}</strong><span className="caption-2 muted">جاهز للمراجعة</span></div><div><strong>{solved}</strong><span className="caption-2 muted">اتحل من غير مساعدة</span></div></div></div>
+      <section className="course-card"><h3 className="title-2">مواقف متنوعة لنفس المهارة</h3><p className="body-6 muted">اختار فكرة وجرّبها بقطع وترتيب ودور مختلفين.</p><div className="transfer-topics">{(['fork','safety','ladder','promotion'] as const).map(t=><button type="button" className="quiz-choice" key={t} onClick={()=>choose(transferPuzzles.filter(p=>p.theme===t).sort((a,b)=>Number(!!progress.schedules[a.id])-Number(!!progress.schedules[b.id]))[0])}>{themeNames[t]} · {distinctSuccesses(progress,t)} / ٣</button>)}</div></section>
       <section className="puzzle-library"><header><h3 className="title-3">مكتبة تمارينك</h3><span className="caption-2 muted">{all.length} مواقف</span></header>{orderedPuzzles(progress).map(p => { const schedule = progress.schedules[p.id]; const waiting = schedule && schedule.due > Date.now(); return <button type="button" key={p.id} className={`puzzle-item ${p.id === puzzle.id ? 'active' : ''}`} onClick={() => choose(p)}><span className="puzzle-item-icon">{schedule?.successes ? <CheckCircle size={20} /> : p.source === 'game' ? <ArrowClockwise size={20} /> : <Target size={20} />}</span><span><strong className="title-4">{p.title}</strong><span className="caption-2 muted">{p.source === 'game' ? 'من لعبك' : skillNames[p.skill]}{(p.decisions ?? 1) > 1 ? ' · متسلسل' : ''}{waiting ? ' · مراجعة لاحقًا' : ' · جاهز'}</span></span></button>; })}</section>
       <p className="caption-2 muted library-note"><Clock size={16} />تقدر تراجع أي موقف بدري، لكن الأفضل تبدأ بالمستحق.</p>
     </aside>
