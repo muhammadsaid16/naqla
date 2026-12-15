@@ -33,6 +33,12 @@ export type Puzzle = {
 };
 export type Schedule = { due: number; interval: number; ease: number; repetitions: number; attempts: number; successes: number };
 export type SkillRecord = { successes: number; failures: number };
+export type OpeningRecord = {
+  studied: boolean;
+  attempts: number;
+  cleanRuns: number;
+  lastCompletedAt: number;
+};
 export type Progress = {
   version: 1;
   puzzles: Puzzle[];
@@ -40,6 +46,7 @@ export type Progress = {
   skills: Record<Skill, SkillRecord>;
   reviews: Review[];
   sessions: string[];
+  openings: Record<string, OpeningRecord>;
 };
 
 export const skillNames: Record<Skill, string> = {

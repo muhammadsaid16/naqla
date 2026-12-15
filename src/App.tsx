@@ -3,14 +3,16 @@ import { BookOpen, Brain, ChartBar, Check, Checkerboard, Cpu, DownloadSimple, Ho
 import { Play } from './components/Play';
 import { Practice } from './components/Practice';
 import { ProgressView } from './components/ProgressView';
+import { Openings } from './components/Openings';
 import { Modal } from './components/Modal';
 import { engine } from './lib/engine';
-import { addReview, allPuzzles, freshProgress, loadProgress, recordAttempt, STORAGE_KEY } from './lib/progress';
+import { addReview, allPuzzles, freshProgress, loadProgress, recordAttempt, recordOpening, STORAGE_KEY } from './lib/progress';
 import type { Puzzle, Review } from './lib/types';
 
-type Tab = 'play' | 'practice' | 'progress';
+type Tab = 'play' | 'openings' | 'practice' | 'progress';
 const nav = [
   { id: 'play' as Tab, label: 'العب واتعلّم', icon: Checkerboard },
+  { id: 'openings' as Tab, label: 'الافتتاحيات', icon: BookOpen },
   { id: 'practice' as Tab, label: 'تمارينك', icon: Target },
   { id: 'progress' as Tab, label: 'تقدّمك', icon: ChartBar },
 ];
@@ -36,12 +38,13 @@ export default function App() {
   function navigate(next: Tab) { window.location.hash = next; setTab(next); window.scrollTo({ top: 0, behavior: 'instant' }); }
   function onReview(review: Review) { setProgress(previous => addReview(previous, review)); }
   function onAttempt(puzzle: Puzzle, correct: boolean, assisted: boolean) { setProgress(previous => recordAttempt(previous, puzzle, correct, assisted)); }
+  function onOpeningComplete(id: string, mode: 'learn' | 'train', assisted: boolean) { setProgress(previous => recordOpening(previous, id, mode, assisted)); }
   function exportData() {
     const url = URL.createObjectURL(new Blob([JSON.stringify(progress, null, 2)], { type: 'application/json' }));
     const link = document.createElement('a'); link.href = url; link.download = 'naqlah-progress.json'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  const title = tab === 'practice' ? 'خلّي الفكرة تثبت.' : tab === 'progress' ? 'شوف رحلتك على الرقعة.' : 'كل نقلة بتعلّمك.';
-  const description = tab === 'practice' ? 'مواقف قصيرة، تفكير أعمق. راجع اللي محتاجه، في وقته.' : tab === 'progress' ? 'تقدّم حقيقي من لعبك وإجاباتك، خطوة بخطوة.' : 'جرّب بنفسك، افهم اختياراتك، وخد معاك فكرة جديدة.';
+  const title = tab === 'openings' ? 'افهم البداية. وابني عليها.' : tab === 'practice' ? 'خلّي الفكرة تثبت.' : tab === 'progress' ? 'شوف رحلتك على الرقعة.' : 'كل نقلة بتعلّمك.';
+  const description = tab === 'openings' ? 'اتعلّم خطة الافتتاح، وجرّب نقلاته بنفسك على الرقعة.' : tab === 'practice' ? 'مواقف قصيرة، تفكير أعمق. راجع اللي محتاجه، في وقته.' : tab === 'progress' ? 'تقدّم حقيقي من لعبك وإجاباتك، خطوة بخطوة.' : 'جرّب بنفسك، افهم اختياراتك، وخد معاك فكرة جديدة.';
 
   return <div className="app-layout">
     <a className="skip-link" href="#main-content">انتقل للمحتوى</a>
@@ -55,11 +58,12 @@ export default function App() {
     <div className="main-shell">
       <header className="topbar"><div className="breadcrumb"><span className="caption-2 muted">مساحة التدريب</span><span className="breadcrumb-slash">/</span><span className="title-4">{nav.find(n => n.id === tab)?.label ?? 'صفحة غير موجودة'}</span></div><div className="topbar-end"><span className={`engine-status ${ready ? 'ready' : ''}`}><Cpu size={16} /><span>{engineError ? 'المحرك غير متاح' : ready ? 'المحرك جاهز' : 'تجهيز المحرك'}</span></span><span className="version-badge">نسخة أولى</span></div></header>
       <main id="main-content" tabIndex={-1}>
-        <header className="page-heading"><div><span className="eyebrow">{tab === 'play' ? 'اللعب بداية الفهم' : tab === 'practice' ? 'مساحة التركيز' : 'سجلّك الشخصي'}</span><h1 className="heading-3">{title}</h1><p className="body-3 muted">{description}</p></div><div className="heading-note"><ShieldCheck size={18} /><span className="caption-2">من غير حساب<br />ومن غير اشتراك</span></div></header>
+        <header className="page-heading"><div><span className="eyebrow">{tab === 'play' ? 'اللعب بداية الفهم' : tab === 'openings' ? 'الافتتاحيات خطوة بخطوة' : tab === 'practice' ? 'مساحة التركيز' : 'سجلّك الشخصي'}</span><h1 className="heading-3">{title}</h1><p className="body-3 muted">{description}</p></div><div className="heading-note"><ShieldCheck size={18} /><span className="caption-2">من غير حساب<br />ومن غير اشتراك</span></div></header>
         {engineError && <div className="engine-error error-message" role="alert"><span>{engineError}</span><button type="button" className="button secondary" onClick={bootEngine}>حاول تاني</button></div>}
         {tab === 'play' && <Play ready={ready} onReview={onReview} onTrain={() => navigate('practice')} notify={setToast} />}
+        {tab === 'openings' && <Openings progress={progress} onComplete={onOpeningComplete} ready={ready} />}
         {tab === 'practice' && <Practice ready={ready} progress={progress} onAttempt={onAttempt} />}
-        {tab === 'progress' && <ProgressView progress={progress} onPractice={() => navigate('practice')} />}
+        {tab === 'progress' && <ProgressView progress={progress} onPractice={() => navigate('practice')} onOpenings={() => navigate('openings')} />}
         {tab === 'missing' && <section className="not-found"><Horse size={64} /><h2 className="heading-4">النقلة دي خارج الرقعة.</h2><p className="body-3 muted">العنوان مش موجود. ارجع لمساحة التدريب وكمّل رحلتك.</p><button type="button" className="button primary" onClick={() => navigate('play')}>ارجع للرقعة</button></section>}
       </main>
       <footer className="app-footer"><span className="caption-2 muted">نقلة · مساحة صغيرة لتفكير أعمق</span><div><button type="button" className="text-button caption-2" onClick={() => setModal('privacy')}>الخصوصية</button><button type="button" className="text-button caption-2" onClick={() => setModal('terms')}>عن النسخة</button><a className="caption-2" href="/licenses.html" target="_blank" rel="noreferrer">المصادر والتراخيص</a></div></footer>

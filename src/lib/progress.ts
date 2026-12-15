@@ -1,18 +1,35 @@
 import { starterPuzzles } from './puzzles';
-import type { Progress, Puzzle, Review, Schedule, Skill } from './types';
+import type { OpeningRecord, Progress, Puzzle, Review, Schedule, Skill } from './types';
 
 export const STORAGE_KEY = 'naqlah:progress:v1';
 const DAY = 86400000;
 export function freshProgress(): Progress {
-  return { version: 1, puzzles: [], schedules: {}, skills: { tactics: { successes: 0, failures: 0 }, safety: { successes: 0, failures: 0 }, calculation: { successes: 0, failures: 0 }, endgame: { successes: 0, failures: 0 } }, reviews: [], sessions: [] };
+  return { version: 1, puzzles: [], schedules: {}, skills: { tactics: { successes: 0, failures: 0 }, safety: { successes: 0, failures: 0 }, calculation: { successes: 0, failures: 0 }, endgame: { successes: 0, failures: 0 } }, reviews: [], sessions: [], openings: {} };
 }
 export function loadProgress(): Progress {
   try {
     const data = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
     if (data?.version !== 1 || !Array.isArray(data.puzzles) || !Array.isArray(data.reviews) || !Array.isArray(data.sessions) || !data.schedules || !data.skills) return freshProgress();
     for (const skill of ['tactics', 'safety', 'calculation', 'endgame']) if (!Number.isFinite(data.skills[skill]?.successes) || !Number.isFinite(data.skills[skill]?.failures)) return freshProgress();
-    return data;
+    // Add opening progress without discarding existing games, reviews or skills.
+    const openings: Record<string, OpeningRecord> = {};
+    if (data.openings && typeof data.openings === 'object' && !Array.isArray(data.openings)) {
+      for (const [id, value] of Object.entries(data.openings)) {
+        const record = value as OpeningRecord;
+        if (record && typeof record.studied === 'boolean' && [record.attempts, record.cleanRuns, record.lastCompletedAt].every(n => Number.isFinite(n) && n >= 0) && record.cleanRuns <= record.attempts) openings[id] = record;
+      }
+    }
+    return { ...data, openings };
   } catch { return freshProgress(); }
+}
+
+export function recordOpening(progress: Progress, id: string, mode: 'learn' | 'train', assisted = false, now = Date.now()): Progress {
+  const previous = progress.openings[id] ?? { studied: false, attempts: 0, cleanRuns: 0, lastCompletedAt: 0 };
+  return {
+    ...progress,
+    openings: { ...progress.openings, [id]: { studied: previous.studied || mode === 'learn', attempts: previous.attempts + Number(mode === 'train'), cleanRuns: previous.cleanRuns + Number(mode === 'train' && !assisted), lastCompletedAt: now } },
+    sessions: [...new Set([...progress.sessions, localDate(now)])].slice(-366),
+  };
 }
 export function scheduleAttempt(previous: Schedule | undefined, correct: boolean, assisted: boolean, now: number): Schedule {
   const last = previous ?? { due: now, interval: 0, ease: 2.3, repetitions: 0, attempts: 0, successes: 0 };
