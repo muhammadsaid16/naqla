@@ -1,0 +1,11 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+.sites-runtime/
+artifacts/
+*.tgz
+*.tsbuildinfo
+public/engine/*.js
+public/engine/*.wasm
+public/engine/COPYING.txt

@@ -1,0 +1,85 @@
+import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js';
+import type { StockfishEngine } from './engine';
+import type { EngineScore, Grade, Motif, Review } from './types';
+
+const pieceNames: Record<PieceSymbol, string> = { p: 'بيدق', n: 'حصان', b: 'فيل', r: 'رخ', q: 'وزير', k: 'ملك' };
+const values: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
+export function uci(move: Move) { return move.from + move.to + (move.promotion ?? ''); }
+export function playUci(game: Chess, move: string) {
+  return game.move({ from: move.slice(0, 2), to: move.slice(2, 4), ...(move[4] ? { promotion: move[4] } : {}) });
+}
+export function sanFor(fen: string, move: string): string {
+  try { return playUci(new Chess(fen), move).san; } catch { return move; }
+}
+export function lineToSan(fen: string, line: string[], max = 6): string[] {
+  const game = new Chess(fen);
+  const output: string[] = [];
+  for (const move of line.slice(0, max)) { try { output.push(playUci(game, move).san); } catch { break; } }
+  return output;
+}
+export function scoreValue(score: EngineScore): number {
+  return score.kind === 'cp' ? score.value : (score.value > 0 ? 1 : -1) * (100000 - Math.abs(score.value) * 100);
+}
+export function classifyLoss(loss: number): Grade {
+  if (loss <= 15) return 'best';
+  if (loss < 60) return 'good';
+  if (loss < 130) return 'inaccuracy';
+  if (loss < 250) return 'mistake';
+  return 'blunder';
+}
+export function displayScore(score: EngineScore, color: Color = 'w'): string {
+  const value = score.value * (color === 'w' ? 1 : -1);
+  if (score.kind === 'mate') return (value > 0 ? '+' : '−') + 'M' + Math.abs(value);
+  return (value >= 0 ? '+' : '−') + (Math.abs(value) / 100).toFixed(1);
+}
+
+/** Only explain concrete, replayable events. No causal prose inferred from an evaluation delta. */
+export function detectMotif(fen: string, line: string[]): Motif {
+  const game = new Chess(fen);
+  const mover = game.turn();
+  const fallback: Motif = { kind: 'calculation', skill: 'calculation', title: 'احسب رد الخصم', explanation: 'الخط المحسوب يوضّح استمرار اللعب. جرّب النقلات على الرقعة؛ فرق التقييم وحده لا يحدد سببًا تكتيكيًا.', squares: [] };
+  if (!line.length) return fallback;
+  let first: Move;
+  try { first = playUci(game, line[0]); } catch { return fallback; }
+  if (game.isCheckmate()) return { kind: 'mate', skill: 'tactics', title: 'كش مات في نقلة', explanation: 'بعد النقلة دي، الملك في كش ومفيش رد قانوني ينقذه. تقدر تتحقق بنفسك على الرقعة.', squares: [first.to] };
+  if (first.promotion) return { kind: 'promotion', skill: 'endgame', title: 'فرصة ترقية', explanation: 'البيدق وصل لآخر صف ويقدر يترقّى. اختيار القطعة جزء من الحل.', squares: [first.to] };
+  if (first.piece === 'n') {
+    const targets = game.board().flat().filter(p => p && p.color !== mover && values[p.type] >= 3 && game.attackers(p.square, mover).includes(first.to));
+    if (targets.length >= 2 && targets.some(p => p!.type === 'k')) return { kind: 'fork', skill: 'tactics', title: 'شوكة بالحصان مع كش', explanation: 'الحصان بيهاجم الملك وقطعة تانية في نفس الوقت. الرد على الكش إجباري؛ راجع الخط لتشوف نتيجة الهجوم.', squares: targets.map(p => p!.square) };
+  }
+  if (first.captured) {
+    const before = new Chess(fen);
+    const defended = before.isAttacked(first.to, mover === 'w' ? 'b' : 'w');
+    if (!defended && first.captured !== 'p') return { kind: 'hanging', skill: 'safety', title: 'قطعة من غير حماية', explanation: `كان فيه ${pieceNames[first.captured]} على ${first.to} من غير دفاع مباشر. النقلة بتاخده؛ راجع الخط المحسوب لأي تهديد مقابل.`, squares: [first.to] };
+    return { kind: 'capture', skill: 'calculation', title: 'راجع الأخذ والرد', explanation: `النقلة بتاخد ${pieceNames[first.captured]}. احسب رد الخصم قبل ما تحكم على التبادل.`, squares: [first.to] };
+  }
+  // A later mate is only reported when the entire returned continuation was replayed legally.
+  const replay = new Chess(fen);
+  try {
+    for (const move of line.slice(0, 12)) {
+      playUci(replay, move);
+      if (replay.isCheckmate() && replay.turn() !== mover) return { kind: 'mate', skill: 'tactics', title: 'هجوم ينتهي بكش مات', explanation: 'الاستمرار المعروض ينتهي بكش مات لو اتلعبت الردود دي. التحليل محدود، ومش معنى كده إننا أثبتنا كل البدائل.', squares: [first.to] };
+    }
+  } catch { return fallback; }
+  return fallback;
+}
+
+export async function reviewMove(engine: StockfishEngine, fen: string, move: string, ply: number, signal?: AbortSignal): Promise<Review> {
+  const game = new Chess(fen);
+  const played = playUci(game, move);
+  let best = await engine.search(fen, { nodes: 60000, signal });
+  let actual = best.move === move ? best : await engine.search(fen, { nodes: 60000, move, signal });
+  let loss = Math.max(0, scoreValue(best.score) - scoreValue(actual.score));
+  const initialGrade = classifyLoss(loss);
+  let stable = true;
+  if (loss >= 60) {
+    best = await engine.search(fen, { nodes: 160000, signal });
+    actual = best.move === move ? best : await engine.search(fen, { nodes: 160000, move, signal });
+    loss = Math.max(0, scoreValue(best.score) - scoreValue(actual.score));
+    stable = classifyLoss(loss) === initialGrade;
+  }
+  return {
+    id: crypto.randomUUID(), fen, played: move, san: played.san, color: played.color, ply,
+    best, actual, loss, grade: classifyLoss(loss), motif: detectMotif(fen, best.pv), stable, createdAt: Date.now(),
+  };
+}
