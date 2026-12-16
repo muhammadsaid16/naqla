@@ -2,7 +2,7 @@
 
 [![Build and test](https://github.com/muhammadsaid16/naqla/actions/workflows/ci.yml/badge.svg)](https://github.com/muhammadsaid16/naqla/actions/workflows/ci.yml)
 
-[تنزيل إصدار أندرويد](https://github.com/muhammadsaid16/naqla/releases/latest) · [الإصدارات](https://github.com/muhammadsaid16/naqla/releases)
+[افتح الموقع على Vercel](https://naqla-beta.vercel.app/) · [تنزيل إصدار أندرويد](https://github.com/muhammadsaid16/naqla/releases/latest) · [الإصدارات](https://github.com/muhammadsaid16/naqla/releases)
 
 مدرّب شطرنج عربي يعمل داخل المتصفح. يعتمد على Stockfish 19 وخوارزميات تحليل الأخطاء والتكرار المتباعد، دون نموذج محادثة أو مفتاح API.
 
