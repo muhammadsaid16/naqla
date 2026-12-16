@@ -7,6 +7,7 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Build;
+import android.util.Base64;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.webkit.ValueCallback;
@@ -121,16 +122,40 @@ public class MainActivity extends ComponentActivity {
                 if (!isMainFrame || !ORIGIN.equals(sourceOrigin.toString())) return;
                 try {
                     String raw = message.getData();
-                    if (raw == null || raw.length() > 6 * 1024 * 1024) throw new IllegalArgumentException();
+                    if (raw == null || raw.length() > 12 * 1024 * 1024) throw new IllegalArgumentException();
                     JSONObject value = new JSONObject(raw);
-                    if (!"saveText".equals(value.getString("action"))) return;
-                    String filename = value.getString("filename");
-                    if (!filename.matches("[A-Za-z0-9_-]{1,100}\\.(json|pgn)")) throw new IllegalArgumentException();
+                    String action = value.getString("action");
+                    if ("checkpointGame".equals(action)) {
+                        String text = value.getString("text");
+                        if (text.length() > 6 * 1024 * 1024) throw new IllegalArgumentException();
+                        JSONObject game = new JSONObject(text);
+                        if (!game.has("pgn") || !game.has("color") || !game.has("reviews")) throw new IllegalArgumentException();
+                        if (!getSharedPreferences("naqlah-checkpoints", MODE_PRIVATE).edit().putString("game", text).commit()) toast("تعذّر تثبيت حفظ المباراة على الجهاز.");
+                        return;
+                    }
                     if (pendingExport != null) { toast("كمّل حفظ الملف الحالي الأول."); return; }
-                    pendingExport = value.getString("text").getBytes(StandardCharsets.UTF_8);
+                    String filename = value.getString("filename");
+                    String mime;
+                    byte[] payload;
+                    if ("saveText".equals(action)) {
+                        if (!filename.matches("[A-Za-z0-9_-]{1,100}\\.(json|pgn)")) throw new IllegalArgumentException();
+                        payload = value.getString("text").getBytes(StandardCharsets.UTF_8);
+                        if (payload.length > 6 * 1024 * 1024) throw new IllegalArgumentException();
+                        mime = filename.endsWith(".json") ? "application/json" : "application/x-chess-pgn";
+                    } else if ("saveBinary".equals(action)) {
+                        if (!filename.matches("[A-Za-z0-9_-]{1,100}\\.(png|mp4|webm)")) throw new IllegalArgumentException();
+                        mime = value.getString("mime");
+                        payload = Base64.decode(value.getString("base64"), Base64.DEFAULT);
+                        if (payload.length < 12 || payload.length > 8 * 1024 * 1024) throw new IllegalArgumentException();
+                        boolean png = filename.endsWith(".png") && "image/png".equals(mime) && (payload[0] & 255) == 137 && payload[1] == 80 && payload[2] == 78 && payload[3] == 71;
+                        boolean mp4 = filename.endsWith(".mp4") && "video/mp4".equals(mime) && payload[4] == 102 && payload[5] == 116 && payload[6] == 121 && payload[7] == 112;
+                        boolean webm = filename.endsWith(".webm") && "video/webm".equals(mime) && payload[0] == 26 && payload[1] == 69 && (payload[2] & 255) == 223 && (payload[3] & 255) == 163;
+                        if (!png && !mp4 && !webm) throw new IllegalArgumentException();
+                    } else return;
+                    pendingExport = payload;
                     Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                     intent.addCategory(Intent.CATEGORY_OPENABLE);
-                    intent.setType(filename.endsWith(".json") ? "application/json" : "application/x-chess-pgn");
+                    intent.setType(mime);
                     intent.putExtra(Intent.EXTRA_TITLE, filename);
                     exporter.launch(intent);
                 } catch (Exception error) { pendingExport = null; toast("تعذّر تجهيز الملف للحفظ."); }
@@ -145,6 +170,13 @@ public class MainActivity extends ComponentActivity {
                 });
             }
         });
+        // Restore once per Activity, before the app reads WebView's asynchronously flushed storage.
+        String checkpoint = getSharedPreferences("naqlah-checkpoints", MODE_PRIVATE).getString("game", null);
+        if (checkpoint != null && WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            String marker = "naqlah:restore:" + System.nanoTime();
+            String script = "(()=>{if(window!==top)return;try{const marker=" + JSONObject.quote(marker) + ";if(sessionStorage.getItem(marker))return;sessionStorage.setItem(marker,'1');const saved=JSON.parse(" + JSONObject.quote(checkpoint) + ");let current=null;try{current=JSON.parse(localStorage.getItem('naqlah:game:v1'))}catch{}if(!current||(Number(saved.revision)||0)>=(Number(current.revision)||0))localStorage.setItem('naqlah:game:v1',JSON.stringify(saved));}catch{}})()";
+            WebViewCompat.addDocumentStartJavaScript(webView, script, Collections.singleton(ORIGIN));
+        }
         webView.loadUrl(ORIGIN + "/index.html");
     }
     private WebResourceResponse assetResponse(String path) {

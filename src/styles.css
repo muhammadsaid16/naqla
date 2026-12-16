@@ -125,6 +125,24 @@ main { max-width: 1320px; margin: auto; padding: 32px 40px; outline: none; }
 .grade-badge.brilliant b { color: #62e0d2; font-size: 1.125rem; line-height: 1; }
 .brilliant-caption { display: inline-flex; align-items: center; gap: 8px; color: #a9f5ec; font-size: .875rem; }
 .brilliant-caption b { color: #62e0d2; font-size: 1.125rem; }
+.brilliant-text { color: #a9f5ec; }
+.highlight-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; margin-top: 24px; }
+.highlight-item { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 24px; background: var(--raised); border: 1px solid var(--line); border-radius: 8px; text-align: start; min-height: 160px; }
+.highlight-item:hover { border-color: var(--accent); }
+.highlight-item .notation { font-size: 1.5rem; }
+.share-preview { margin-block: 24px; }
+.share-preview img, .share-preview video { display: block; width: 100%; max-height: 480px; object-fit: contain; background: var(--bg); border-radius: 8px; margin-bottom: 16px; }
+.highlights select, .calculation-lab select { max-width: 100%; }
+.calculation-lab { display: grid; gap: 24px; }
+.calculation-lab .workspace-grid > aside { display: grid; gap: 16px; }
+.calculation-lab .sequence-status { margin-top: 16px; }
+.scenario-goal { margin-bottom: 24px; }
+.scenario-goal.success { border-color: var(--accent); }
+.scenario-goal.retry { border-color: var(--warning); }
+.decision-clock { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; margin-bottom: 24px; padding: 16px 24px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.decision-clock > div { display: flex; align-items: center; gap: 16px; }
+.decision-clock strong { font-size: 1.875rem; line-height: 2.25rem; font-variant-numeric: tabular-nums; }
+.decision-clock p { flex: 1; min-width: min(100%, 240px); }
 .brilliant-caption.celebrating { animation: brilliant-caption 1600ms ease-out both; }
 .board-toolbar > .caption-2:has(.brilliant-caption) .board-instruction { display: none; }
 @keyframes brilliant-caption { 0%, 100% { opacity: 0; } 15%, 82% { opacity: 1; } }

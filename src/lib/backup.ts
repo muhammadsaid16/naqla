@@ -3,6 +3,8 @@ import { playUci } from './analysis';
 import { freshProgress } from './progress';
 import { endgamePosition, endgameDrills } from './endgames';
 import { validateAssessment, validatePractical } from './learning';
+import { collectHighlights, isHighlight } from './highlights';
+import { validCalculation } from './calculation';
 import type { Progress, Puzzle, Review } from './types';
 
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -24,6 +26,10 @@ export function parseProgress(value: unknown): Progress {
   const base = freshProgress();
   const data = value as unknown as Progress;
   if (!data.puzzles.every(validPuzzle) || !data.reviews.every(validReview) || !data.sessions.every(d => /^\d{4}-\d{2}-\d{2}$/.test(d))) throw new Error('فيه مواقف أو سجل غير صالح في الملف.');
+  if (data.highlights !== undefined && (!Array.isArray(data.highlights) || data.highlights.length > 100 || !data.highlights.every(r => validReview(r) && isHighlight(r)))) throw new Error('معرض النقلات غير صالح.');
+  base.highlights = collectHighlights(data.highlights ?? [], data.reviews);
+  if (data.calculations !== undefined && (!Array.isArray(data.calculations) || data.calculations.length > 30 || !data.calculations.every(validCalculation))) throw new Error('سجل الحساب غير صالح.');
+  base.calculations = data.calculations ?? [];
   for (const s of ['tactics','safety','calculation','endgame'] as const) {
     const v = data.skills[s];
     if (!v || !nonnegative(v.successes) || !nonnegative(v.failures)) throw new Error('سجل المهارات غير صالح.');

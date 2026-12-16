@@ -60,6 +60,8 @@ export type Progress = {
   schedules: Record<string, Schedule>;
   skills: Record<Skill, SkillRecord>;
   reviews: Review[];
+  highlights: Review[];
+  calculations: CalculationResult[];
   sessions: string[];
   openings: Record<string, OpeningRecord>;
   assessment: Assessment | null;
@@ -73,6 +75,8 @@ export type Progress = {
   lessons: Record<string, LessonRecord>;
   plans: Record<string, DailyPlan>;
 };
+
+export type CalculationResult = { id: string; taskId: string; at: number; line: string[]; losses: number[]; bests: string[] };
 
 export const skillNames: Record<Skill, string> = {
   tactics: 'رؤية التكتيكات',

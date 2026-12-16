@@ -25,9 +25,9 @@ test('download controls point to real signed APK and source/engine packages with
   for(const kind of ['apk','studio','stockfish']){const info=manifest[kind];const response=await request.get(info.url);expect(response.status()).toBe(200);const bytes=await response.body();expect(bytes.length).toBe(info.size);expect(createHash('sha256').update(bytes).digest('hex')).toBe(info.sha256);expect(bytes.subarray(0,2).toString()).toBe('PK');}
   await page.setViewportSize({width:320,height:812});await page.goto('/');
   const mainDownload=page.getByRole('link',{name:'حمّل تطبيق أندرويد',exact:true});await expect(mainDownload).toHaveAttribute('href',manifest.apk.url);
-  const mainFile=page.waitForEvent('download');await mainDownload.click();expect((await mainFile).suggestedFilename()).toBe('naqlah-0.4.0.apk');
+  const mainFile=page.waitForEvent('download');await mainDownload.click();expect((await mainFile).suggestedFilename()).toBe('naqlah-0.5.0.apk');
   await panel(page);await expect(page.getByRole('link',{name:'حمّل تطبيق أندرويد APK',exact:true})).toHaveAttribute('href',manifest.apk.url);
-  const download=page.waitForEvent('download');await page.getByRole('link',{name:'حمّل تطبيق أندرويد APK',exact:true}).click();expect((await download).suggestedFilename()).toBe('naqlah-0.4.0.apk');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'/tmp/naqlah-android-download-320.png'});
+  const download=page.waitForEvent('download');await page.getByRole('link',{name:'حمّل تطبيق أندرويد APK',exact:true}).click();expect((await download).suggestedFilename()).toBe('naqlah-0.5.0.apk');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'/tmp/naqlah-android-download-320.png'});
 });
 test('Brilliant is detected by the bundled engine after a cold offline reload', async ({page,context}) => {
   await page.goto('/');await prepare(page);
@@ -40,4 +40,15 @@ test('Brilliant is detected by the bundled engine after a cold offline reload', 
   await move(page,'b3','b8');
   await expect(page.locator('.grade-badge.brilliant')).toHaveText('!!نقلة عبقرية');
   await expect(page.locator('.history-move')).toHaveCount(2);
+});
+test('calculation, gallery sharing, goal games and saved clock work after a cold offline load', async ({page,context}) => {
+  await page.setViewportSize({width:320,height:812});await page.goto('/');await prepare(page);await page.getByRole('button',{name:'إغلاق',exact:true}).click();
+  await context.setOffline(true);await page.reload();await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible();
+  await page.getByRole('navigation').getByRole('button',{name:'خطتك',exact:true}).click();await page.getByRole('button',{name:'افتح تحدّي الحساب',exact:true}).click();
+  for(const [from,to] of [['b3','b8'],['d7','b8'],['d1','d8']])await move(page,from,to);
+  await page.getByRole('button',{name:'أكد حسابي',exact:true}).click();await expect(page.getByRole('heading',{name:'حسبت الخط كويس.',exact:true})).toBeVisible();
+  await page.evaluate(()=>{localStorage.setItem('naqlah:game:v1',JSON.stringify({pgn:'[SetUp "1"]\n[FEN "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 16"]\n\n*',color:'w',level:0,reviews:[]}));location.hash='play';});await page.reload();await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible();await move(page,'b3','b8');await expect(page.locator('.grade-badge.brilliant')).toBeVisible();
+  await page.getByRole('navigation').getByRole('button',{name:'تقدّمك',exact:true}).click();await page.locator('.highlight-item').first().click();await page.getByRole('button',{name:'جهّز صورة للمشاركة',exact:true}).click();await expect(page.locator('.share-preview img')).toBeVisible();const download=page.waitForEvent('download');await page.getByRole('button',{name:'نزّل الصورة',exact:true}).click();expect((await download).suggestedFilename()).toBe('naqlah-move.png');await page.getByRole('button',{name:'إغلاق',exact:true}).click();
+  await page.getByRole('navigation').getByRole('button',{name:'العب واتعلّم',exact:true}).click();await page.getByRole('button',{name:'مباراة جديدة',exact:true}).click();await page.locator('#training-scenario').selectOption('save-draw');await page.locator('#decision-clock').selectOption('180000');await page.getByRole('button',{name:'ابدأ المباراة',exact:true}).click();await expect(page.getByRole('timer')).toBeVisible();await page.reload();await expect(page.locator('.scenario-goal')).toContainText('أنقذ التعادل');await expect(page.getByRole('timer')).toBeVisible();
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('naqlah:progress:v1')!));expect(saved.calculations).toHaveLength(1);expect(saved.highlights).toHaveLength(1);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });

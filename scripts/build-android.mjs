@@ -35,7 +35,7 @@ try {
   const stockfishName='stockfish-19-lite-nnue.zip';await rm(join(downloadDir,stockfishName),{force:true});
   execFileSync('zip',['-qr',join(downloadDir,stockfishName),'.'],{cwd:engineDir});
   const studioDir=join(temporary,'naqlah-android-studio');await mkdir(studioDir);
-  for(const name of ['android','src','scripts','index.html','package.json','package-lock.json','tsconfig.json','vite.config.ts','playwright.config.ts','playwright.offline.config.ts','tests','README.md','RELEASE.md'])await cp(join(root,name),join(studioDir,name),{recursive:true,filter:path=>!/(?:^|\/)\.gradle(?:\/|$)|(?:^|\/)\.idea(?:\/|$)|(?:^|\/)build(?:\/|$)|(?:^|\/)local\.properties$/.test(path)});
+  for(const name of ['android','src','scripts','docs','index.html','package.json','package-lock.json','tsconfig.json','vite.config.ts','playwright.config.ts','playwright.offline.config.ts','tests','README.md','RELEASE.md'])await cp(join(root,name),join(studioDir,name),{recursive:true,filter:path=>!/(?:^|\/)\.gradle(?:\/|$)|(?:^|\/)\.idea(?:\/|$)|(?:^|\/)build(?:\/|$)|(?:^|\/)local\.properties$/.test(path)});
   await cp(join(root,'public'),join(studioDir,'public'),{recursive:true,filter:path=>!/(?:^|\/)downloads(?:\/|$)/.test(path)});
   const studioName=`naqlah-android-studio-${version}.zip`;await rm(join(downloadDir,studioName),{force:true});
   execFileSync('zip',['-qr',join(downloadDir,studioName),'naqlah-android-studio'],{cwd:temporary});

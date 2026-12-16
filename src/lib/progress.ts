@@ -3,12 +3,13 @@ import { transferPuzzles } from './transfer';
 import { coursePuzzles } from './curriculum';
 import { parseProgress } from './backup';
 import { completeDaily, effectiveMastery } from './learning';
+import { collectHighlights } from './highlights';
 import type { OpeningRecord, Progress, Puzzle, Review, Schedule, Skill } from './types';
 
 export const STORAGE_KEY = 'naqlah:progress:v1';
 const DAY = 86400000;
 export function freshProgress(): Progress {
-  return { version: 1, puzzles: [], schedules: {}, skills: { tactics: { successes: 0, failures: 0 }, safety: { successes: 0, failures: 0 }, calculation: { successes: 0, failures: 0 }, endgame: { successes: 0, failures: 0 } }, reviews: [], sessions: [], openings: {}, assessment: null, practical: null, practicalHistory: [], onboarded: false, feedback: [], pilotId: '', endgames: {}, endgameRun: null, lessons: {}, plans: {} };
+  return { version: 1, puzzles: [], schedules: {}, skills: { tactics: { successes: 0, failures: 0 }, safety: { successes: 0, failures: 0 }, calculation: { successes: 0, failures: 0 }, endgame: { successes: 0, failures: 0 } }, reviews: [], highlights: [], calculations: [], sessions: [], openings: {}, assessment: null, practical: null, practicalHistory: [], onboarded: false, feedback: [], pilotId: '', endgames: {}, endgameRun: null, lessons: {}, plans: {} };
 }
 export function loadProgress(): Progress {
   try { return parseProgress(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')); }
@@ -60,6 +61,6 @@ export function addReview(progress: Progress, review: Review): Progress {
     const puzzle: Puzzle = { id: 'game-' + review.id, theme: review.motif.kind==='fork'?'fork':review.motif.kind==='hanging'?'safety':review.motif.kind==='promotion'?'promotion':review.motif.kind==='mate'?'ladder':undefined, fen: review.fen, solution: review.best.move, line: review.best.pv, decisions: review.best.pv.length >= 5 ? 3 : review.best.pv.length >= 3 ? 2 : 1, title: review.motif.title, description: 'موقف من لعبك. اختار نقلة قوية، وكمّل الحساب مع ردود المحرك لو التمرين متسلسل.', skill: review.motif.skill, source: 'game', createdAt: Date.now() };
     puzzles = [puzzle, ...puzzles].slice(0, 150);
   }
-  const next = { ...progress, puzzles, reviews: [...progress.reviews, review].slice(-500), sessions: [...new Set([...progress.sessions, localDate(Date.now())])].slice(-366) };
+  const next = { ...progress, puzzles, reviews: [...progress.reviews, review].slice(-500), highlights: collectHighlights(progress.highlights, [review]), sessions: [...new Set([...progress.sessions, localDate(Date.now())])].slice(-366) };
   return next.reviews.filter(r => r.source !== 'import' && localDate(r.createdAt) === localDate(Date.now())).length >= 3 ? completeDaily(next, 'game', 'play') : next;
 }
