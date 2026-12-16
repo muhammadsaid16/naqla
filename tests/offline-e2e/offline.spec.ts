@@ -3,6 +3,21 @@ const root='http://127.0.0.1:4188';
 async function panel(page:Page){await page.getByRole('button',{name:'التطبيق والتعلم أوفلاين',exact:true}).click();}
 async function prepare(page:Page){await panel(page);await page.getByRole('button',{name:'نزّل الدروس وStockfish للأوفلاين',exact:true}).click();await expect(page.getByText(/نسخة أوفلاين كاملة محفوظة/)).toBeVisible();}
 async function move(page:Page,from:string,to:string){await page.locator(`[data-square=${from}]`).click();await page.locator(`[data-square=${to}]`).click();}
+test('personal coach, its explanations and a different training position work after a cold offline load', async ({page, context}) => {
+  const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
+  await page.setViewportSize({width:320,height:812});await page.goto('/');await prepare(page);await page.getByRole('button',{name:'إغلاق',exact:true}).click();
+  await page.close();await context.setOffline(true);const offline=await context.newPage();offline.on('pageerror', e=>errors.push(e.message));
+  await offline.goto(root+'/#learn');await expect(offline.getByText('المحرك جاهز',{exact:true})).toBeVisible();
+  await offline.getByRole('button',{name:'ابدأ جلستي مع المدرب',exact:true}).click();await offline.getByLabel('تهديد الخصم وردّه',{exact:true}).check();
+  await move(offline,'e1','e7');await move(offline,'e1','e8');await offline.getByRole('button',{name:'اختار المرشح 2',exact:true}).click();await offline.getByRole('button',{name:'راجع قراري وتوقّعي',exact:true}).click();
+  await expect(offline.getByRole('heading',{name:'قرار وحساب مستقلّان.',exact:true})).toBeVisible();
+  await offline.getByRole('button',{name:'اسأل عن نقلتي والبدائل',exact:true}).click();await offline.getByRole('button',{name:'ولو لعبنا نقلة تانية؟',exact:true}).click();await offline.locator('.coach-explorer [data-square=e1]').click();await offline.locator('.coach-explorer [data-square=e7]').click();
+  await expect(offline.locator('.coach-explorer h3')).toContainText('لو لعبت');await expect(offline.locator('.coach-explorer .variation button').first()).toBeVisible();await offline.getByRole('button',{name:'إغلاق',exact:true}).click();
+  await offline.getByRole('button',{name:'اختبر الفهم في موقف مختلف',exact:true}).click();await expect(offline.locator('.coach-task-heading')).toContainText('اختبار فهم في موقف مختلف');
+  await offline.getByRole('button',{name:'ساعدني بسؤال',exact:true}).click();await offline.getByRole('button',{name:'التلميح التالي',exact:true}).click();await expect(offline.locator('.coach-exercise .inline-note')).toContainText('تلميح 2');
+  expect(await offline.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await offline.reload();
+  const progress=await offline.evaluate(()=>JSON.parse(localStorage.getItem('naqlah:progress:v1')!));expect(progress.coachAttempts).toHaveLength(1);expect(progress.coachAttempts[0].hintLevel).toBe(0);expect(progress.coachAttempts[0].prediction).toBeNull();expect(errors).toEqual([]);
+});
 test('prepares all lazy content and the real engine, then cold pages learn and play without a network',async({page,context,request})=>{
   const hostedHtml=(await(await request.get('/')).text()).replace('</head>','<meta name="hosting-injection" content="test-only"></head>');
   await context.route(root+'/',route=>route.fulfill({contentType:'text/html',body:hostedHtml}));
@@ -25,9 +40,9 @@ test('download controls point to real signed APK and source/engine packages with
   for(const kind of ['apk','studio','stockfish']){const info=manifest[kind];const response=await request.get(info.url);expect(response.status()).toBe(200);const bytes=await response.body();expect(bytes.length).toBe(info.size);expect(createHash('sha256').update(bytes).digest('hex')).toBe(info.sha256);expect(bytes.subarray(0,2).toString()).toBe('PK');}
   await page.setViewportSize({width:320,height:812});await page.goto('/');
   const mainDownload=page.getByRole('link',{name:'حمّل تطبيق أندرويد',exact:true});await expect(mainDownload).toHaveAttribute('href',manifest.apk.url);
-  const mainFile=page.waitForEvent('download');await mainDownload.click();expect((await mainFile).suggestedFilename()).toBe('naqlah-0.5.0.apk');
+  const mainFile=page.waitForEvent('download');await mainDownload.click();expect((await mainFile).suggestedFilename()).toBe('naqlah-0.6.0.apk');
   await panel(page);await expect(page.getByRole('link',{name:'حمّل تطبيق أندرويد APK',exact:true})).toHaveAttribute('href',manifest.apk.url);
-  const download=page.waitForEvent('download');await page.getByRole('link',{name:'حمّل تطبيق أندرويد APK',exact:true}).click();expect((await download).suggestedFilename()).toBe('naqlah-0.5.0.apk');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'/tmp/naqlah-android-download-320.png'});
+  const download=page.waitForEvent('download');await page.getByRole('link',{name:'حمّل تطبيق أندرويد APK',exact:true}).click();expect((await download).suggestedFilename()).toBe('naqlah-0.6.0.apk');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'/tmp/naqlah-android-download-320.png'});
 });
 test('Brilliant is detected by the bundled engine after a cold offline reload', async ({page,context}) => {
   await page.goto('/');await prepare(page);

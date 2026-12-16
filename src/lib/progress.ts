@@ -9,7 +9,7 @@ import type { OpeningRecord, Progress, Puzzle, Review, Schedule, Skill } from '.
 export const STORAGE_KEY = 'naqlah:progress:v1';
 const DAY = 86400000;
 export function freshProgress(): Progress {
-  return { version: 1, puzzles: [], schedules: {}, skills: { tactics: { successes: 0, failures: 0 }, safety: { successes: 0, failures: 0 }, calculation: { successes: 0, failures: 0 }, endgame: { successes: 0, failures: 0 } }, reviews: [], highlights: [], calculations: [], sessions: [], openings: {}, assessment: null, practical: null, practicalHistory: [], onboarded: false, feedback: [], pilotId: '', endgames: {}, endgameRun: null, lessons: {}, plans: {} };
+  return { version: 1, puzzles: [], schedules: {}, skills: { tactics: { successes: 0, failures: 0 }, safety: { successes: 0, failures: 0 }, calculation: { successes: 0, failures: 0 }, endgame: { successes: 0, failures: 0 } }, reviews: [], highlights: [], calculations: [], coachAttempts: [], sessions: [], openings: {}, assessment: null, practical: null, practicalHistory: [], onboarded: false, feedback: [], pilotId: '', endgames: {}, endgameRun: null, lessons: {}, plans: {} };
 }
 export function loadProgress(): Progress {
   try { return parseProgress(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')); }
@@ -30,7 +30,7 @@ export function scheduleAttempt(previous: Schedule | undefined, correct: boolean
   const mastered = correct && !assisted;
   const repetitions = mastered ? last.repetitions + 1 : 0;
   const interval = mastered ? repetitions === 1 ? 1 : repetitions === 2 ? 3 : Math.min(90, Math.round(last.interval * last.ease)) : 0;
-  return { due: now + (mastered ? interval * DAY : 10 * 60000), interval, ease: Math.max(1.3, Math.min(2.8, last.ease + (mastered ? 0.05 : -0.2))), repetitions, attempts: last.attempts + 1, successes: last.successes + (mastered ? 1 : 0) };
+  return { ...last, due: now + (mastered ? interval * DAY : 10 * 60000), interval, ease: Math.max(1.3, Math.min(2.8, last.ease + (mastered ? 0.05 : -0.2))), repetitions, attempts: last.attempts + 1, successes: last.successes + (mastered ? 1 : 0) };
 }
 export function recordAttempt(progress: Progress, puzzle: Puzzle, correct: boolean, assisted: boolean, now = Date.now()): Progress {
   const skill = progress.skills[puzzle.skill];

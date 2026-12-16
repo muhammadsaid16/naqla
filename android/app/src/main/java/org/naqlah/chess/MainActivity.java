@@ -122,9 +122,25 @@ public class MainActivity extends ComponentActivity {
                 if (!isMainFrame || !ORIGIN.equals(sourceOrigin.toString())) return;
                 try {
                     String raw = message.getData();
-                    if (raw == null || raw.length() > 12 * 1024 * 1024) throw new IllegalArgumentException();
+                    if (raw == null || raw.length() > 24 * 1024 * 1024) throw new IllegalArgumentException();
                     JSONObject value = new JSONObject(raw);
                     String action = value.getString("action");
+                    if (raw.length() > 12 * 1024 * 1024 && !"checkpointProgress".equals(action)) throw new IllegalArgumentException();
+                    if ("checkpointProgress".equals(action)) {
+                        String text = value.getString("text");
+                        if (text.length() > 5 * 1024 * 1024) throw new IllegalArgumentException();
+                        JSONObject progress = new JSONObject(text);
+                        long revision = progress.optLong("_nativeRevision", 0);
+                        if (progress.optInt("version") != 1 || !progress.has("reviews") || !progress.has("schedules") || revision < 1 || revision > 9007199254740991L) throw new IllegalArgumentException();
+                        android.content.SharedPreferences.Editor editor = getSharedPreferences("naqlah-checkpoints", MODE_PRIVATE).edit().putString("progress", text);
+                        if (value.has("previous")) {
+                            String previous = value.isNull("previous") ? null : value.getString("previous");
+                            if (previous != null && previous.length() > 5 * 1024 * 1024) throw new IllegalArgumentException();
+                            editor.putBoolean("progressHasReplacement", true).putString("progressReplacement", previous);
+                        }
+                        if (!editor.commit()) toast("تعذّر تثبيت حفظ تقدمك على الجهاز.");
+                        return;
+                    }
                     if ("checkpointGame".equals(action)) {
                         String text = value.getString("text");
                         if (text.length() > 6 * 1024 * 1024) throw new IllegalArgumentException();
@@ -176,6 +192,17 @@ public class MainActivity extends ComponentActivity {
             String marker = "naqlah:restore:" + System.nanoTime();
             String script = "(()=>{if(window!==top)return;try{const marker=" + JSONObject.quote(marker) + ";if(sessionStorage.getItem(marker))return;sessionStorage.setItem(marker,'1');const saved=JSON.parse(" + JSONObject.quote(checkpoint) + ");let current=null;try{current=JSON.parse(localStorage.getItem('naqlah:game:v1'))}catch{}if(!current||(Number(saved.revision)||0)>=(Number(current.revision)||0))localStorage.setItem('naqlah:game:v1',JSON.stringify(saved));}catch{}})()";
             WebViewCompat.addDocumentStartJavaScript(webView, script, Collections.singleton(ORIGIN));
+        }
+        String progressCheckpoint = getSharedPreferences("naqlah-checkpoints", MODE_PRIVATE).getString("progress", null);
+        if (progressCheckpoint != null && WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            String marker = "naqlah:restore-progress:" + System.nanoTime();
+            boolean hasReplacement = getSharedPreferences("naqlah-checkpoints", MODE_PRIVATE).getBoolean("progressHasReplacement", false);
+            String previous = getSharedPreferences("naqlah-checkpoints", MODE_PRIVATE).getString("progressReplacement", null);
+            String replacementScript = hasReplacement ? "Object.defineProperty(window,'NaqlahProgressReplacement',{value:" + (previous == null ? "null" : JSONObject.quote(previous)) + ",writable:false});" : "";
+            // The TypeScript storage reader validates both snapshots before choosing a revision.
+            String script = "(()=>{if(window!==top)return;try{const marker=" + JSONObject.quote(marker) + ";if(sessionStorage.getItem(marker))return;sessionStorage.setItem(marker,'1');Object.defineProperty(window,'NaqlahProgressCheckpoint',{value:" + JSONObject.quote(progressCheckpoint) + ",writable:false});" + replacementScript + "}catch{}})()";
+            WebViewCompat.addDocumentStartJavaScript(webView, script, Collections.singleton(ORIGIN));
+            getSharedPreferences("naqlah-checkpoints", MODE_PRIVATE).edit().remove("progressHasReplacement").remove("progressReplacement").commit();
         }
         webView.loadUrl(ORIGIN + "/index.html");
     }

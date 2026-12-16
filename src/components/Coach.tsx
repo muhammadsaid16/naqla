@@ -1,11 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Chess } from 'chess.js';
 import { Brain, CheckCircle, Lightbulb, MagnifyingGlass, Target } from '@phosphor-icons/react';
+import { CoachExplorer } from './CoachExplorer';
 import type { Review } from '../lib/types';
 import { gradeNames } from '../lib/types';
 import { brilliantEvidence, displayScore, lineToSan, playUci, sanFor } from '../lib/analysis';
 
-export function Coach({ review, busy, onExplore, onTrain }: { review: Review | null; busy: string; onExplore: (fen: string) => void; onTrain: () => void }) {
+export function Coach({ review, busy, onExplore, onTrain, onPauseChange }: { onPauseChange?: (paused: boolean) => void; review: Review | null; busy: string; onExplore: (fen: string) => void; onTrain: () => void }) {
+  const [exploring, setExploring] = useState(false);
+  useEffect(() => { onPauseChange?.(exploring); return () => onPauseChange?.(false); }, [exploring, onPauseChange]);
+  useEffect(() => setExploring(false), [review?.id]);
   const [revealed, setRevealed] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const brilliant = review ? brilliantEvidence(review) : null;
@@ -34,7 +38,7 @@ export function Coach({ review, busy, onExplore, onTrain }: { review: Review | n
         {!visible ? <button type="button" className="button secondary full" onClick={() => { setRevealed(review.id); setStep(0); }}><MagnifyingGlass size={18} />افهم النقلة</button> : <>
           <div className="explanation"><span className="eyebrow">الفكرة على الرقعة</span><h4 className="title-3">{review.motif.title}</h4><p className="body-6 muted">{review.motif.explanation}</p></div>
           <div className="move-comparison"><div><span className="caption-2 muted">نقلتك</span><strong className="notation">{review.san}</strong><span className="caption-2 notation">{displayScore(review.actual.score, review.color)}</span></div><div><span className="caption-2 muted">اختيار المحرك</span><strong className="notation accent-text">{sanFor(review.fen, review.best.move)}</strong><span className="caption-2 notation">{displayScore(review.best.score, review.color)}</span></div></div>
-          <span className="caption-2 muted">جرّب الخط المحسوب</span>
+          <button type="button" className="button secondary full" disabled={!!busy} onClick={() => setExploring(true)}>اسأل مدرّبك عن البدائل</button><span className="caption-2 muted">جرّب الخط المحسوب</span>
           <div className="variation" dir="ltr">{line.map((move, i) => <button type="button" className={step === i ? 'active' : ''} key={i} onClick={() => explore(i)} aria-label={`اعرض النقلة ${move}`}>{move}</button>)}</div>
           <p className="caption-2 muted">عمق البحث: {review.best.depth} نصف نقلة. التقييم تقريبي من منظور الأبيض.</p>
           {review.loss >= 60 && review.stable && <button type="button" className="button primary full" onClick={onTrain}><Target size={18} />اتدرّب على الموقف</button>}
@@ -43,5 +47,6 @@ export function Coach({ review, busy, onExplore, onTrain }: { review: Review | n
       <footer className="coach-footer"><span className="engine-dot" />تحليل Stockfish 19 داخل جهازك</footer>
     </section>
     <section className="small-tip"><span className="eyebrow">عادة صغيرة، فرق كبير</span><p className="title-3">افهم غلطة واحدة.<br />أحسن من إنك تعدّي على عشرة.</p><span className="caption-2 muted">تمارينك الجاية هتتبني من المواقف اللي محتاج تراجعها.</span></section>
+    {exploring && review && <CoachExplorer fen={review.fen} best={review.best} actual={review.actual} onClose={() => setExploring(false)} />}
   </aside>;
 }

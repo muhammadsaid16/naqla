@@ -1,5 +1,8 @@
-declare global { interface Window { NaqlahNative?: { postMessage(message: string): void }; } }
-export function isAndroidApp(): boolean { return location.origin === 'https://appassets.androidplatform.net'; }
+declare global { interface Window { NaqlahProgressCheckpoint?: string; NaqlahProgressReplacement?: string | null; NaqlahProgressRevision?: number; NaqlahNative?: { postMessage(message: string): void }; } }
+export function isAndroidApp(): boolean { return typeof location !== 'undefined' && location.origin === 'https://appassets.androidplatform.net'; }
+export function checkpointProgress(text: string, previous?: string | null) {
+  if (isAndroidApp() && window.NaqlahNative) window.NaqlahNative.postMessage(JSON.stringify({ action: 'checkpointProgress', text, ...(previous !== undefined ? { previous } : {}) }));
+}
 export function checkpointGame(text: string) {
   if (isAndroidApp() && window.NaqlahNative) window.NaqlahNative.postMessage(JSON.stringify({ action: 'checkpointGame', text }));
 }

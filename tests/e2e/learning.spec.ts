@@ -77,9 +77,9 @@ test('new course moves are legal and accepted by the real Stockfish comparison',
 });
 
 test('daily tasks open the assigned exercise and record completion automatically',async({page})=>{
-  await ready(page);const tasks=page.locator('.daily-task');const first=tasks.nth(1);await expect(first).toContainText('الصف الأخير');await first.click();await move(page,'e1e8');await expect(page.getByText(/نقلة قوية\. المراجعة الجاية/)).toBeVisible();
-  await page.getByRole('navigation',{name:'التنقل الرئيسي'}).getByRole('button',{name:'خطتك',exact:true}).click();await expect(page.locator('.daily-task').nth(1)).toContainText('اكتمل');
-  await page.reload();await expect(page.locator('.daily-task').nth(1)).toContainText('اكتمل');
+  await ready(page);const tasks=page.locator('.daily-task[data-kind=puzzle]');const first=tasks.first();await expect(first).toContainText('الصف الأخير');await first.click();await move(page,'e1e8');await expect(page.getByText(/نقلة قوية\. المراجعة الجاية/)).toBeVisible();
+  await page.getByRole('navigation',{name:'التنقل الرئيسي'}).getByRole('button',{name:'خطتك',exact:true}).click();await expect(page.locator('.daily-task[data-kind=puzzle]').first()).toContainText('اكتمل');
+  await page.reload();await expect(page.locator('.daily-task[data-kind=puzzle]').first()).toContainText('اكتمل');
 });
 
 test('PGN analysis can stop with partial results and navigation cancels outstanding work',async({page})=>{

@@ -1,0 +1,44 @@
+import { _android, expect } from '@playwright/test';
+import { writeFile } from 'node:fs/promises';
+const device = (await _android.devices()).find(d => d.serial() === (process.env.NAQLAH_ANDROID_SERIAL || 'emulator-5554'));
+if (!device) throw new Error('Start the Naqlah QA emulator first.');
+const errors = [];
+try {
+  await device.shell('am force-stop org.naqlah.chess');
+  await device.shell('pm clear org.naqlah.chess');
+  await device.shell('cmd connectivity airplane-mode enable'); await device.shell('svc wifi disable'); await device.shell('svc data disable');
+  expect((await device.shell('settings get global airplane_mode_on')).toString().trim()).toBe('1');
+  await device.shell('am start -n org.naqlah.chess/.MainActivity');
+  let page = await (await device.webView({ pkg: 'org.naqlah.chess' })).page(); page.on('pageerror', e => errors.push(e.message));
+  await expect(page.getByText('المحرك جاهز', { exact: true })).toBeVisible({ timeout: 60000 });
+  await page.getByRole('navigation').getByRole('button', { name: 'خطتك', exact: true }).click();
+  await page.getByRole('button', { name: 'ابدأ جلستي مع المدرب', exact: true }).click();
+  await page.getByLabel('تهديد الخصم وردّه', { exact: true }).check();
+  for (const uci of ['e1e7', 'e1e8']) { await page.locator(`[data-square=${uci.slice(0, 2)}]`).click(); await page.locator(`[data-square=${uci.slice(2, 4)}]`).click(); }
+  await page.getByRole('button', { name: 'اختار المرشح 2', exact: true }).click();
+  await page.getByRole('button', { name: 'راجع قراري وتوقّعي', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'قرار وحساب مستقلّان.', exact: true })).toBeVisible({ timeout: 60000 });
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('naqlah:progress:v1')));
+  expect(saved.coachAttempts).toHaveLength(1); expect(saved.coachAttempts[0].prediction).toBeNull();
+  await device.shell('am force-stop org.naqlah.chess'); await device.shell('am start -n org.naqlah.chess/.MainActivity');
+  page = await (await device.webView({ pkg: 'org.naqlah.chess' })).page(); page.on('pageerror', e => errors.push(e.message));
+  await expect(page.getByText('المحرك جاهز', { exact: true })).toBeVisible({ timeout: 60000 });
+  const restored = await page.evaluate(() => JSON.parse(localStorage.getItem('naqlah:progress:v1')));
+  expect(restored.coachAttempts).toHaveLength(1); expect(restored.skills.tactics.successes).toBe(1);
+  await page.getByRole('navigation').getByRole('button', { name: 'خطتك', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'ملف المدرب الشخصي' })).toBeVisible();
+  await page.evaluate(() => localStorage.setItem('naqlah:progress:v1', '{broken-coach-progress'));
+  await page.reload();
+  await expect(page.locator('.storage-notice')).toContainText('سجلّك المحفوظ محتاج استرجاع.');
+  expect(await page.evaluate(() => localStorage.getItem('naqlah:progress:v1'))).toBe('{broken-coach-progress');
+  await page.getByRole('button', { name: 'النسخ والاسترجاع', exact: true }).click();
+  await page.getByRole('button', { name: 'امسح سجل التدريب', exact: true }).click(); await page.getByRole('button', { name: 'امسح السجل', exact: true }).click();
+  await expect(page.locator('.storage-notice')).toHaveCount(0);
+  await device.shell('am force-stop org.naqlah.chess'); await device.shell('am start -n org.naqlah.chess/.MainActivity');
+  page = await (await device.webView({ pkg: 'org.naqlah.chess' })).page();await expect(page.getByText('المحرك جاهز', { exact: true })).toBeVisible({ timeout: 60000 });
+  expect((await page.evaluate(() => JSON.parse(localStorage.getItem('naqlah:progress:v1')))).coachAttempts).toEqual([]);
+  expect(errors).toEqual([]);
+  await device.screenshot({ path: 'artifacts/android-coach.png' });
+  await writeFile('artifacts/android-coach-result.json', JSON.stringify({ airplaneMode: true, firstLaunchOffline: true, localEngineDecision: true, coldRestartPreserved: true, corruptStoragePreserved: true, explicitResetPreserved: true, errors }, null, 2));
+  console.log('Android personal coach: first launch offline, real decision and immediate cold restart passed.');
+} finally { await device.shell('am force-stop com.microsoft.playwright.androiddriver').catch(() => {}); await device.close(); }

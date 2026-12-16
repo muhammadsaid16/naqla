@@ -63,7 +63,8 @@ export function buildDailyPlan(progress: Progress): PlanItem[] {
   const opening = [...openings].sort((a, b) => (progress.openings[a.id]?.cleanRuns ?? 0) - (progress.openings[b.id]?.cleanRuns ?? 0))[0];
   return [
     { id: `lesson:${lesson.id}`, kind: 'lesson', target: lesson.id, label: lesson.title },
-    ...orderedPuzzles(progress).slice(0, 3).map(p => ({ id: `puzzle:${p.id}`, kind: 'puzzle' as const, target: p.id, label: p.title })),
+    { id: 'coach:session', kind: 'coach', target: 'session', label: 'جلسة المدرب واختبار الفهم' },
+    ...orderedPuzzles(progress).slice(0, 2).map(p => ({ id: `puzzle:${p.id}`, kind: 'puzzle' as const, target: p.id, label: p.title })),
     { id: `opening:${opening.id}`, kind: 'opening', target: opening.id, label: `تدرّب على ${opening.name}` },
     weak==='endgame' ? {id:`endgame:${endgameId}`,kind:'endgame',target:endgameId,label:'حوّل نهاية كاملة إلى مات'} : { id: 'game', kind: 'game', target: 'play', label: 'العب ٣ نقلات وراجع تحليلها' },
   ];

@@ -14,6 +14,31 @@ function assessment(form:'A'|'B'|'C',at=now):PracticalAssessment {return{form,at
 function memory(raw:string|null=null){let value=raw;return{getItem:vi.fn((_:string)=>value),setItem:vi.fn((_:string,next:string)=>{value=next;}),removeItem:vi.fn(()=>{value=null;})};}
 afterEach(()=>vi.unstubAllGlobals());
 describe('launch bank and alternative assessments',()=>{
+  it('finishes an explicitly authorized replacement after an Android crash only when the old raw text matches',()=>{
+    const corrupt='{broken';const checkpoint=JSON.stringify({...freshProgress(),_nativeRevision:5});const store=memory(corrupt);
+    vi.stubGlobal('localStorage',store);vi.stubGlobal('location',{origin:'https://appassets.androidplatform.net'});vi.stubGlobal('window',{NaqlahProgressCheckpoint:checkpoint,NaqlahProgressReplacement:corrupt});
+    expect(readProgressStorage()).toMatchObject({raw:checkpoint,issue:null});
+    store.setItem(STORAGE_KEY,'{different-corruption');expect(readProgressStorage()).toMatchObject({raw:'{different-corruption',issue:'corrupt'});
+  });
+  it('restores only a newer validated native snapshot and never overwrites corrupt or newer browser data',()=>{
+    const progress=recordAttempt(freshProgress(),transferPuzzles[0],true,false,now);
+    const checkpoint=JSON.stringify({...progress,_nativeRevision:3});
+    vi.stubGlobal('location',{origin:'https://appassets.androidplatform.net'});vi.stubGlobal('window',{NaqlahProgressCheckpoint:checkpoint});
+    const store=memory(JSON.stringify({...freshProgress(),_nativeRevision:1}));vi.stubGlobal('localStorage',store);
+    const restored=readProgressStorage();expect(restored.progress).toEqual(progress);expect(restored.raw).toBe(checkpoint);expect(restored.issue).toBeNull();
+    const newer=JSON.stringify({...freshProgress(),_nativeRevision:4});store.setItem(STORAGE_KEY,newer);expect(readProgressStorage().raw).toBe(newer);
+    for(const corrupt of ['{broken',JSON.stringify({...freshProgress(),reviews:[{fen:'illegal'}],_nativeRevision:1})]){store.setItem(STORAGE_KEY,corrupt);store.setItem.mockClear();const result=readProgressStorage();expect(result.issue).toBe('corrupt');expect(result.raw).toBe(corrupt);expect(store.setItem).not.toHaveBeenCalled();}
+    store.setItem(STORAGE_KEY,newer);vi.stubGlobal('window',{NaqlahProgressCheckpoint:JSON.stringify({...freshProgress(),reviews:[{fen:'illegal'}],_nativeRevision:10})});expect(readProgressStorage().raw).toBe(newer);
+  });
+  it('checkpoints Android progress with increasing revisions and preserves explicit recovery of corrupt storage',()=>{
+    const store=memory();const postMessage=vi.fn();vi.stubGlobal('localStorage',store);vi.stubGlobal('location',{origin:'https://appassets.androidplatform.net'});vi.stubGlobal('window',{NaqlahNative:{postMessage}});
+    const progress=freshProgress();const first=persistProgress(progress,null);expect(first.issue).toBeNull();expect(JSON.parse(first.raw!)._nativeRevision).toBe(1);
+    const second=persistProgress(progress,first.raw);expect(JSON.parse(second.raw!)._nativeRevision).toBe(2);expect(readProgressStorage().progress).toEqual(progress);
+    expect(JSON.parse(postMessage.mock.calls.at(-1)![0])).toEqual({action:'checkpointProgress',text:second.raw});
+    store.setItem(STORAGE_KEY,'{broken');expect(readProgressStorage().issue).toBe('corrupt');
+    const recovered=persistProgress(progress,'{broken',true);expect(recovered.issue).toBeNull();expect(JSON.parse(recovered.raw!)._nativeRevision).toBe(3);expect(JSON.parse(postMessage.mock.calls.at(-1)![0]).previous).toBe('{broken');
+    store.setItem.mockImplementation(()=>{throw new Error('quota');});const before=postMessage.mock.calls.length;expect(persistProgress(progress,recovered.raw).issue).toBe('unavailable');expect(postMessage).toHaveBeenCalledTimes(before);
+  });
   it('keeps all 100 roots distinct and every assessment outside practice',()=>{
     expect(transferPuzzles).toHaveLength(60);
     const tasks=Object.values(practicalForms).flat();expect(tasks).toHaveLength(40);

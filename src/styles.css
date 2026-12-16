@@ -19,6 +19,46 @@
   --warning: #ecc383;
   --curve: cubic-bezier(.22, 1, .36, 1);
 }
+.coach-entry, .coach-hub { padding: 24px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); margin-bottom: 24px; }
+.coach-entry { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.coach-entry .eyebrow { margin-bottom: 8px; }
+.coach-entry p { margin-top: 8px; }
+.coach-entry > .button { flex-shrink: 0; }
+.coach-home-heading { display: flex; align-items: flex-start; gap: 16px; max-width: 680px; }
+.coach-home-heading p { margin-top: 12px; }
+.coach-overview { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 24px; padding-block: 24px; }
+.coach-overview > div { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.coach-lesson { padding: 16px; border: 1px solid var(--line); border-radius: 8px; margin-block: 24px; background: var(--raised); }
+.coach-lesson p { margin-block: 12px; }
+.coach-profile { margin-top: 24px; }
+.coach-profile summary { cursor: pointer; padding-block: 12px; }
+.coach-profile p { margin-block: 16px; max-width: 680px; }
+.coach-skill-list { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.coach-skill-list > div { display: flex; flex-direction: column; gap: 8px; }
+.coach-task-heading { display: flex; align-items: center; gap: 16px; margin-block: 24px; }
+.coach-exercise-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.coach-exercise-grid > section { min-width: 0; }
+.coach-dialogue, .coach-explorer, .coach-finish { display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
+.coach-focus { margin: 0; padding: 16px; border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.coach-focus label { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; font-size: .875rem; line-height: 1.25rem; }
+.coach-focus input { width: 20px; height: 20px; accent-color: var(--accent); flex-shrink: 0; }
+.coach-candidates { display: flex; flex-direction: column; gap: 12px; }
+.coach-candidates > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px; background: var(--raised); border-radius: 8px; }
+.coach-hub .button, .coach-explorer .button, .coach-entry .button { min-height: 48px; white-space: normal; }
+.coach-profile summary:focus-visible, .coach-focus input:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+@media (max-width: 800px) {
+  .coach-exercise-grid { grid-template-columns: minmax(0, 1fr); }
+  .coach-overview { grid-template-columns: 1fr 1fr; }
+  .coach-overview > div:first-child { grid-column: 1 / -1; }
+  .coach-entry { flex-direction: column; align-items: stretch; }
+  .coach-task-heading { flex-direction: column; align-items: flex-start; }
+}
+@media (max-width: 480px) {
+  .coach-hub, .coach-entry { padding: 16px; }
+  .coach-home-heading { flex-direction: column; }
+  .coach-skill-list { grid-template-columns: 1fr; }
+  .coach-exercise-grid { gap: 16px; }
+}
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; }
 button, input, select, textarea { font: inherit; }

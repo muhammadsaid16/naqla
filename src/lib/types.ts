@@ -35,7 +35,7 @@ export type Puzzle = {
   createdAt: number;
   decisions?: number;
 };
-export type Schedule = { due: number; interval: number; ease: number; repetitions: number; attempts: number; successes: number };
+export type Schedule = { due: number; interval: number; ease: number; repetitions: number; attempts: number; successes: number; coachDay?: string; coachPosition?: string; coachHelpDay?: string; coachHintLevel?: number };
 export type SkillRecord = { successes: number; failures: number };
 export type OpeningRecord = {
   studied: boolean;
@@ -52,7 +52,14 @@ export type PracticalAssessment = { form?: PracticalForm; at: number; answers: P
 export type Feedback = { id: string; at: number; page: string; category: 'clarity' | 'bug' | 'suggestion'; rating: number; note: string };
 export type EndgameRun = { id: string; drillId: string; pgn: string; assisted: boolean; finished: boolean };
 export type EndgameRecord = { attempts: number; wins: number; cleanWins: number; bestMoves: number | null; lastAt: number };
-export type PlanItem = { id: string; kind: 'puzzle' | 'lesson' | 'opening' | 'game' | 'endgame'; target: string; label: string };
+export type CoachFocus = 'checks' | 'captures' | 'threats';
+export type CoachAttempt = {
+  id: string; puzzleId: string; fen: string; skill: Skill; at: number;
+  kind: 'review' | 'transfer'; sourceFen: string | null;
+  candidates: string[]; played: string; prediction: string | null; focus: CoachFocus;
+  hintLevel: number; loss: number; replyLoss: number | null; candidateLosses: number[]; counted: boolean;
+};
+export type PlanItem = { id: string; kind: 'puzzle' | 'lesson' | 'opening' | 'game' | 'endgame' | 'coach'; target: string; label: string };
 export type DailyPlan = { items: PlanItem[]; done: string[] };
 export type Progress = {
   version: 1;
@@ -62,6 +69,7 @@ export type Progress = {
   reviews: Review[];
   highlights: Review[];
   calculations: CalculationResult[];
+  coachAttempts: CoachAttempt[];
   sessions: string[];
   openings: Record<string, OpeningRecord>;
   assessment: Assessment | null;

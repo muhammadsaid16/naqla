@@ -5,6 +5,7 @@ import { endgamePosition, endgameDrills } from './endgames';
 import { validateAssessment, validatePractical } from './learning';
 import { collectHighlights, isHighlight } from './highlights';
 import { validCalculation } from './calculation';
+import { validCoachAttempt } from './coach';
 import type { Progress, Puzzle, Review } from './types';
 
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -30,6 +31,8 @@ export function parseProgress(value: unknown): Progress {
   base.highlights = collectHighlights(data.highlights ?? [], data.reviews);
   if (data.calculations !== undefined && (!Array.isArray(data.calculations) || data.calculations.length > 30 || !data.calculations.every(validCalculation))) throw new Error('سجل الحساب غير صالح.');
   base.calculations = data.calculations ?? [];
+  if (data.coachAttempts !== undefined && (!Array.isArray(data.coachAttempts) || data.coachAttempts.length > 100 || !data.coachAttempts.every(validCoachAttempt) || new Set(data.coachAttempts.map(a => a.id)).size !== data.coachAttempts.length)) throw new Error('ملف المدرب الشخصي غير صالح.');
+  base.coachAttempts = data.coachAttempts ?? [];
   for (const s of ['tactics','safety','calculation','endgame'] as const) {
     const v = data.skills[s];
     if (!v || !nonnegative(v.successes) || !nonnegative(v.failures)) throw new Error('سجل المهارات غير صالح.');
@@ -38,6 +41,10 @@ export function parseProgress(value: unknown): Progress {
   if (Object.keys(data.schedules).length > 2000) throw new Error('ملف المراجعات أكبر من الحد المسموح.');
   for (const [id, s] of Object.entries(data.schedules)) {
     if (!s || ![s.due,s.interval,s.ease,s.repetitions,s.attempts,s.successes].every(nonnegative) || s.successes > s.attempts) throw new Error('مواعيد المراجعة غير صالحة.');
+    if (s.coachDay !== undefined || s.coachPosition !== undefined || s.coachHelpDay !== undefined || s.coachHintLevel !== undefined) {
+      const day = (d: unknown) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d);
+      if (typeof s.coachPosition !== 'string' || s.coachPosition.length > 120 || !validFen(s.coachPosition + ' 0 1') || (s.coachDay === undefined && s.coachHelpDay === undefined) || (s.coachDay !== undefined && !day(s.coachDay)) || (s.coachHelpDay !== undefined && (!day(s.coachHelpDay) || !Number.isInteger(s.coachHintLevel) || s.coachHintLevel! < 1 || s.coachHintLevel! > 4)) || (s.coachHelpDay === undefined && s.coachHintLevel !== undefined)) throw new Error('سجل مراجعات المدرب غير صالح.');
+    }
     Object.defineProperty(base.schedules, id, { value: { ...s }, enumerable: true, writable: true });
   }
   if (record(data.openings)) for (const [id, r] of Object.entries(data.openings)) {
@@ -78,7 +85,7 @@ export function parseProgress(value: unknown): Progress {
   }
   if (data.plans !== undefined && !record(data.plans)) throw new Error('الخطط اليومية غير صالحة.');
   for (const [date, plan] of Object.entries(data.plans ?? {})) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !plan || !Array.isArray(plan.items) || plan.items.length > 10 || !Array.isArray(plan.done) || !plan.items.every(i => i && text(i.id) && text(i.label) && text(i.target) && ['puzzle','lesson','opening','game','endgame'].includes(i.kind)) || !plan.done.every(d => plan.items.some(i => i.id === d))) throw new Error('مهمة يومية غير صالحة.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !plan || !Array.isArray(plan.items) || plan.items.length > 10 || !Array.isArray(plan.done) || !plan.items.every(i => i && text(i.id) && text(i.label) && text(i.target) && ['puzzle','lesson','opening','game','endgame','coach'].includes(i.kind)) || !plan.done.every(d => plan.items.some(i => i.id === d))) throw new Error('مهمة يومية غير صالحة.');
     base.plans[date] = plan;
   }
   return { ...base, puzzles: data.puzzles, reviews: data.reviews, sessions: data.sessions };
