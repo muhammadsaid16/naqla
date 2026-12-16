@@ -8,15 +8,16 @@ import { ArrowCounterClockwise, ArrowLineDown, CaretDown, Flag, Lightbulb, Plus,
 import { Board } from './Board';
 import { Coach } from './Coach';
 import { GameReport, PgnReview } from './GameReport';
+import { openingEvidence } from '../lib/coach-insights';
 import { recognizeOpening } from '../lib/openings';
 import { validReview } from '../lib/backup';
 import { Modal } from './Modal';
 import { engine } from '../lib/engine';
 import { brilliantEvidence, displayScore, playUci, reviewMove, uci } from '../lib/analysis';
-import type { Review } from '../lib/types';
+import type { GameEvidence, Review } from '../lib/types';
 
 const GAME_KEY = 'naqlah:game:v1';
-type SavedGame = { pgn: string; color: Color; level: number; reviews: Review[]; resigned?: boolean; clock?: DecisionClock; scenario?: string; revision?: number };
+type SavedGame = { id?: string; pgn: string; color: Color; level: number; reviews: Review[]; resigned?: boolean; clock?: DecisionClock; scenario?: string; revision?: number };
 function loadGame(): SavedGame {
   try {
     const saved = JSON.parse(localStorage.getItem(GAME_KEY) ?? 'null');
@@ -28,10 +29,12 @@ function loadGame(): SavedGame {
   } catch { /* A broken saved game must not break the app. */ }
   return { pgn: '', color: 'w', level: 6, reviews: [] };
 }
-export function Play({ ready, onReview, onTrain, notify, onOpening, onLesson, onImported, showScenarios = false, externalPaused = false, onCoach }: { onCoach: (id: string) => void; externalPaused?: boolean; showScenarios?: boolean; onOpening: (id: string) => void; onLesson: (id: string) => void; onImported: (reviews: Review[]) => void; ready: boolean; onReview: (review: Review) => void; onTrain: (id?: string) => void; notify: (text: string) => void }) {
+export function Play({ ready, onReview, onTrain, notify, onOpening, onLesson, onImported, showScenarios = false, initialScenario, externalPaused = false, onCoach }: { onCoach: (id: string) => void; externalPaused?: boolean; initialScenario?: string; showScenarios?: boolean; onOpening: (id: string) => void; onLesson: (id: string) => void; onImported: (reviews: Review[], evidence?: GameEvidence) => void; ready: boolean; onReview: (review: Review, evidence?: GameEvidence) => void; onTrain: (id?: string) => void; notify: (text: string) => void }) {
+  const selectedScenario = trainingScenarios.find(s => s.id === initialScenario) ?? trainingScenarios[0];
   const [analysisMode, setAnalysisMode] = useState(false);
   const [showReport, setShowReport] = useState(false);
   const [saved] = useState(loadGame);
+  const gameId = useRef(typeof saved.id === 'string' && saved.id.length <= 150 ? saved.id : crypto.randomUUID());
   const game = useRef<Chess>((() => { const chess = new Chess(); if (saved.pgn) chess.loadPgn(saved.pgn); return chess; })());
   const [fen, setFen] = useState(game.current.fen());
   const [color, setColor] = useState<Color>(saved.color);
@@ -45,11 +48,11 @@ export function Play({ ready, onReview, onTrain, notify, onOpening, onLesson, on
   const [hint, setHint] = useState<string>();
   const [explored, setExplored] = useState<string | null>(null);
   const [viewPly, setViewPly] = useState<number | null>(null);
-  const [newGame, setNewGame] = useState(showScenarios);
+  const [newGame, setNewGame] = useState(showScenarios || !!initialScenario);
   const [scenario, setScenario] = useState(saved.scenario ?? '');
-  const [newScenario, setNewScenario] = useState(showScenarios ? trainingScenarios[0].id : saved.scenario ?? '');
+  const [newScenario, setNewScenario] = useState((showScenarios || initialScenario) ? selectedScenario.id : saved.scenario ?? '');
   const [newClock, setNewClock] = useState(saved.clock?.limitMs ?? 0);
-  const [newColor, setNewColor] = useState<Color>(showScenarios ? trainingScenarios[0].color : color);
+  const [newColor, setNewColor] = useState<Color>((showScenarios || initialScenario) ? selectedScenario.color : color);
   const [newLevel, setNewLevel] = useState(level);
   const [coachExploring, setCoachExploring] = useState(false);
   const [resign, setResign] = useState(false);
@@ -73,7 +76,7 @@ export function Play({ ready, onReview, onTrain, notify, onOpening, onLesson, on
     game.current.setHeader('Result', resigned || game.current.isCheckmate() ? (resigned ? color === 'w' : game.current.turn() === 'w') ? '0-1' : '1-0' : game.current.isDraw() ? '1/2-1/2' : '*');
     game.current.setHeader('Termination', timedOut ? 'training time expired' : isEnded ? 'normal' : 'unterminated');
     try {
-      const data = {pgn:game.current.pgn(),color,level,reviews,resigned,scenario,clock:clockControl.snapshot()};
+      const data = {id:gameId.current,pgn:game.current.pgn(),color,level,reviews,resigned,scenario,clock:clockControl.snapshot()};
       const payload = JSON.stringify(data);
       let raw = lastSaved.current.raw;
       if (payload !== lastSaved.current.payload) {
@@ -118,7 +121,8 @@ export function Play({ ready, onReview, onTrain, notify, onOpening, onLesson, on
     try {
       const review = await reviewMove(engine, before, move, ply, signal);
       if (signal.aborted) return;
-      setReviews(previous => [...previous, review]); onReview(review);
+      review.gameId = gameId.current; if (scenario) review.source = 'training';
+      setReviews(previous => [...previous, review]); onReview(review, openingEvidence(game.current, gameId.current, color, 'play'));
       if (brilliantEvidence(review)) setBrilliantReview(review);
       await botMove(signal);
     } catch (e) { if (!signal.aborted) setError(e instanceof Error ? e.message : 'تعذّر تحليل النقلة.'); }
@@ -136,6 +140,7 @@ export function Play({ ready, onReview, onTrain, notify, onOpening, onLesson, on
     setBrilliantReview(null);
     controller.current?.abort(); controller.current = null;
     const start=trainingScenarios.find(s=>s.id===newScenario);
+    gameId.current = crypto.randomUUID();
     clockControl.reset(newClock); setScenario(start?.id??'');
     game.current = start ? new Chess(start.fen) : new Chess(); setColor(start?.color??newColor); setLevel(start ? 14 : newLevel); setOrientation(start?.color??newColor); setReviews([]); setHint(undefined); setError(''); setExplored(null); setViewPly(null); setResigned(false); setBusy(''); busyRef.current = false; setNewGame(false); setFen(game.current.fen());
     // Also trigger the opening when restarting with the same color and initial FEN.

@@ -9,7 +9,7 @@ import type { OpeningRecord, Progress, Puzzle, Review, Schedule, Skill } from '.
 export const STORAGE_KEY = 'naqlah:progress:v1';
 const DAY = 86400000;
 export function freshProgress(): Progress {
-  return { version: 1, puzzles: [], schedules: {}, skills: { tactics: { successes: 0, failures: 0 }, safety: { successes: 0, failures: 0 }, calculation: { successes: 0, failures: 0 }, endgame: { successes: 0, failures: 0 } }, reviews: [], highlights: [], calculations: [], coachAttempts: [], sessions: [], openings: {}, assessment: null, practical: null, practicalHistory: [], onboarded: false, feedback: [], pilotId: '', endgames: {}, endgameRun: null, lessons: {}, plans: {} };
+  return { version: 1, puzzles: [], schedules: {}, skills: { tactics: { successes: 0, failures: 0 }, safety: { successes: 0, failures: 0 }, calculation: { successes: 0, failures: 0 }, endgame: { successes: 0, failures: 0 } }, reviews: [], highlights: [], calculations: [], coachAttempts: [], games: [], sessions: [], openings: {}, assessment: null, practical: null, practicalHistory: [], onboarded: false, feedback: [], pilotId: '', endgames: {}, endgameRun: null, lessons: {}, plans: {} };
 }
 export function loadProgress(): Progress {
   try { return parseProgress(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')); }

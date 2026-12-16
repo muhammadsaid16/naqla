@@ -35,9 +35,7 @@ jobs:
       - name: Browser journeys with the real Stockfish engine
         run: npm run test:e2e
       - name: Production offline tests
-        # Signed downloads are generated locally, not committed to source control.
-        # Only the download-package test needs them; all offline behavior runs here.
-        run: npm run test:offline -- --grep-invert 'download controls'
+        run: npm run test:offline
       - name: Keep browser failure traces
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

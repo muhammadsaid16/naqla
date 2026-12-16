@@ -24,7 +24,12 @@ npm run preview
 
 مجلد `dist` موقع ثابت قابل للاستضافة. يجب تقديم ملفات `.wasm` بنوع `application/wasm`، وعدم إعادة كتابة طلبات المحرك إلى صفحة HTML. البناء المستخدم أحادي الخيط ولا يحتاج SharedArrayBuffer أو ترويسات العزل.
 
-## الموجود في النسخة التجريبية 0.6
+## الموجود في النسخة التجريبية 0.7
+
+- تقرير أسبوعي من قرارات اللعب المستقرة، ومقارنة نسب بأمثلة ومقامات واضحة.
+- افتتاحيات من مبارياتك، مع تدريب على أخطائك في البداية.
+- شرح المحرك خطوة بخطوة من زر «الشرح مش واضح».
+- معمل دفاع: أفضل مقاومة، إنقاذ تعادل باللونين، وتحويل فرصة لفوز فعلي.
 
 - مدرّب شخصي مركزي في «خطتك»، مع مدخل واضح من اللعب ودرس المباراة.
 - جلسة قصيرة تجمع موقفًا من أخطائك أو مهارتك الأضعف، ثم موقفًا مختلفًا من مكتبة التدريب؛ لا تُستخدم نماذج الاختبارات المحجوزة في الجلسة.
@@ -156,7 +161,7 @@ npm run test:e2e
 التطبيق جاهز **لتجربة محدودة** بعد إتاحة الرابط للمشاركين. الحسابات والمزامنة وأرشيف المباريات الكامل ليست ضمن النسخة. الوصول المستضاف يظل بنفس إعداداته الحالية؛ نشر تحديث الكود لا يفتح الرابط للجمهور تلقائيًا. راجع `RELEASE.md` للأدلة وحدود التحقق.
 
 
-## أندرويد والأوفلاين · الإصدار 0.6
+## أندرويد والأوفلاين · الإصدار 0.7
 
 مشروع Android Studio في `android/`، وتعليماته في `android/README.md`. ملف APK الموقّع ومشروع Android Studio وحزمة Stockfish مع NNUE وروابط SHA-256 تُجهّز عبر `npm run android:release`. مفتاح الإصدار يبقى في مجلد خاص خارج المشروع ويجب الاحتفاظ به لتحديثات نفس التطبيق؛ لا يوجد نشر على Google Play.
 
@@ -170,16 +175,16 @@ npm run test:e2e
 
 ## فحوصات GitHub والإصدارات
 
-كل push وpull request يشغّل `.github/workflows/ci.yml`: تثبيت npm من ملف القفل، اختبارات الوحدة، بناء الإنتاج، رحلات Chromium بمحرك Stockfish الحقيقي، وثلاثة اختبارات أوفلاين إنتاجية. اختبار ملفات التنزيل الموقعة يعمل محليًا بعد تجهيز الإصدار؛ هذه الملفات ومفتاح التوقيع لا تدخل Git. مهمة مستقلة تبني Debug APK بأدوات Android SDK 36 وJava 21 وتحفظه كـ artifact لمدة ٧ أيام؛ نسخة Debug ليست بديلًا للإصدار الموقّع ولا تُثبّت فوقه.
+كل push وpull request يشغّل `.github/workflows/ci.yml`: تثبيت npm من ملف القفل، اختبارات الوحدة، بناء الإنتاج، رحلات Chromium بمحرك Stockfish الحقيقي، واختبارات الأوفلاين الإنتاجية، بما فيها التحقق من ملفات التنزيل المرفقة للإصدار الحالي. مفتاح التوقيع لا يدخل Git. مهمة مستقلة تبني Debug APK بأدوات Android SDK 36 وJava 21 وتحفظه كـ artifact لمدة ٧ أيام؛ نسخة Debug ليست بديلًا للإصدار الموقّع ولا تُثبّت فوقه.
 
-الإصدارات الموقعة متاحة من [GitHub Releases](https://github.com/muhammadsaid16/naqla/releases). لإصدار جديد: حدّث نسختي npm وAndroid ورقم `versionCode`، وابنِ واختبر APK بنفس المفتاح المحفوظ، ثم شغّل `npm run release:verify`. يتحقق الأمر من أحجام وبصمات APK ومشروع Studio وحزمة Stockfish، ويولّد `public/downloads/SHA256SUMS.txt`. تحقّق أيضًا من التوقيع باستخدام `apksigner verify --verbose` وشغّل اختبارات الأوفلاين الستة بعد بناء الموقع بالتنزيلات.
+الإصدار الحالي الموقّع متاح من زر التحميل في الموقع. ويمكن نشر نسخة أخرى في [GitHub Releases](https://github.com/muhammadsaid16/naqla/releases). لإصدار جديد: حدّث نسختي npm وAndroid ورقم `versionCode`، وابنِ واختبر APK بنفس المفتاح المحفوظ، ثم شغّل `npm run release:verify`. يتحقق الأمر من أحجام وبصمات APK ومشروع Studio وحزمة Stockfish، ويولّد `public/downloads/SHA256SUMS.txt`. تحقّق أيضًا من التوقيع باستخدام `apksigner verify --verbose` وشغّل اختبارات الأوفلاين الثمانية بعد بناء الموقع بالتنزيلات.
 
-باستخدام GitHub CLI مسجّل الدخول وصلاحية Contents للكتابة، أنشئ إصدارًا كمسودة من commit الفحوصات الناجحة، ثم انشره بعد اكتمال الملفات. مثال 0.6.0:
+باستخدام GitHub CLI مسجّل الدخول وصلاحية Contents للكتابة، أنشئ إصدارًا كمسودة من commit الفحوصات الناجحة، ثم انشره بعد اكتمال الملفات. مثال 0.7.0:
 
 ```sh
-gh release create v0.6.0 --target main --title 'نقلة 0.6.0' --notes-file docs/releases/v0.6.0.md --draft
-gh release upload v0.6.0 public/downloads/naqlah-0.6.0.apk public/downloads/naqlah-android-studio-0.6.0.zip public/downloads/stockfish-19-lite-nnue.zip public/downloads/release.json public/downloads/SHA256SUMS.txt
-gh release edit v0.6.0 --draft=false
+gh release create v0.7.0 --target main --title 'نقلة 0.7.0' --notes-file docs/releases/v0.7.0.md --draft
+gh release upload v0.7.0 public/downloads/naqlah-0.7.0.apk public/downloads/naqlah-android-studio-0.7.0.zip public/downloads/stockfish-19-lite-nnue.zip public/downloads/release.json public/downloads/SHA256SUMS.txt
+gh release edit v0.7.0 --draft=false
 ```
 
 النشر لا يحتاج رفع مفتاح أندرويد إلى GitHub. لا تنشر إصدارًا ناقص الملفات، ولا تستبدل APK لإصدار منشور؛ استخدم رقم إصدار جديد عند تغيير التطبيق.
@@ -196,3 +201,5 @@ npm run social:generate
 ```
 
 عند تغيير نطاق الموقع، حدّث `canonical` و`og:url` وروابط الصورة في `index.html`. تحتاج منصات المشاركة وصولًا عامًا للصفحة والصورة؛ الوصول الخاص بالموقع يمنع قراءة الكارت حتى لو كانت البيانات والصورة سليمتين.
+
+ملفات إصدار 0.7.0 المراجعة في `public/downloads` مرفقة بالمستودع عشان ينشرها بناء Vercel من Git وتشتغل روابط التحميل. الإصدارات القديمة المحلية ومفاتيح التوقيع غير مرفقة. يتضمن CI اختبار بصمات وأحجام الملفات المنشورة. شغّل `node scripts/test-android-coach-insights.mjs` على محاكي الاختبار لتجربة الإضافات بوضع الطيران؛ الأمر يمسح بيانات نقلة في المحاكي.

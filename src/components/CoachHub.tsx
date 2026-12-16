@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import { Brain, CheckCircle, Lightbulb, Target } from '@phosphor-icons/react';
 import { Board } from './Board';
+import { CoachInsights } from './CoachInsights';
 import { CoachExplorer } from './CoachExplorer';
 import { engine } from '../lib/engine';
 import { detectMotif, lineToSan, playUci, sanFor } from '../lib/analysis';
 import { assessCoach, coachHint, coachProfile, coachSession, focusNames, gameLesson, independentCoach, type CoachTask } from '../lib/coach';
 import { skillNames, type CoachAttempt, type CoachFocus, type EngineLine, type Progress } from '../lib/types';
 
-export function CoachHub({ progress, ready, initialId, onSave, onHelp }: { onHelp: (id: string, level: number) => void; progress: Progress; ready: boolean; initialId?: string; onSave: (a: CoachAttempt) => void }) {
+export function CoachHub({ progress, ready, initialId, onSave, onHelp, onOpening, onDefense }: { onOpening: (id: string) => void; onDefense: (id: string) => void; onHelp: (id: string, level: number) => void; progress: Progress; ready: boolean; initialId?: string; onSave: (a: CoachAttempt) => void }) {
   const [tasks, setTasks] = useState<CoachTask[] | null>(() => initialId !== undefined ? coachSession(progress, initialId) : null);
   const [index, setIndex] = useState(0);
   const profile = coachProfile(progress);
@@ -19,6 +20,7 @@ export function CoachHub({ progress, ready, initialId, onSave, onHelp }: { onHel
     <div className="coach-overview"><div><span className="caption-2 muted">تركيزك الحالي</span><strong className="title-2">{skillNames[profile.skill]}</strong><p className="body-6 muted">{profile.observations < 3 ? 'لسه بنجمع أدلة. الاختيار مبدئي من اختبارك وسجل التدريب المتاح.' : 'الاختيار بيجمع نتائج اختباراتك ومحاولات التدريب، والمواقف المستحقة من لعبك لها الأولوية.'}</p></div><div><strong className="heading-5">{profile.independent}</strong><span className="body-6 muted">مواقف مختلفة اتحلت باستقلال في جلسات المدرب</span></div><div><strong className="heading-5"><bdi dir="ltr">{profile.helped} / {profile.recent}</bdi></strong><span className="body-6 muted">قرارات بمساعدة في آخر {profile.recent} محاولة مكتملة</span></div></div>
     <button type="button" className="button primary" disabled={!ready} onClick={() => { setTasks(coachSession(progress)); setIndex(0); }}><Target size={20} aria-hidden="true" />ابدأ جلستي مع المدرب</button>
     {lesson && <article className="coach-lesson"><span className="eyebrow">درس من آخر {lesson.total} نقلة محفوظة</span><h3 className="title-2">{lesson.title}</h3><p className="body-6 muted">الفكرة ظهرت كبديل أقوى في {lesson.count} مواقف مستقرة التحليل. {lesson.advice}</p><button type="button" className="text-button accent-text" onClick={() => { setTasks(coachSession(progress, lesson.puzzleId)); setIndex(0); }}>راجع قرارًا من لعبي</button></article>}
+    <CoachInsights progress={progress} ready={ready} onOpening={onOpening} onDefense={onDefense} onTrain={id=>{setTasks(coachSession(progress,id));setIndex(0);}} />
     <details className="coach-profile"><summary className="title-3">الأدلة وراء خطة مدرّبك</summary><p className="body-6 muted">في آخر {profile.recent} محاولة مكتملة: {profile.predicted} توقعًا لرد الخصم، منها {profile.missedReply} توقعًا كان أضعف من رد المحرك. ده وصف للإجابات، مش تشخيص لطريقة تفكيرك أو تصنيف Elo.</p><div className="coach-skill-list">{profile.evidence.map(e => <div key={e.skill}><strong className="title-4">{skillNames[e.skill]}</strong><span className="body-6 muted">تقدير تدريبي {e.estimate}٪ · {e.attempts} محاولة تطبيق مسجلة</span></div>)}</div><p className="caption-2 muted">التلميحات وإعادة نفس الموقف في نفس اليوم لا ترفع سجل الإتقان. كل البيانات والتحليل على جهازك.</p></details>
   </section>;
 }

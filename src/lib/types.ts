@@ -7,7 +7,8 @@ export type EngineLine = { move: string; pv: string[]; score: EngineScore; depth
 export type Grade = 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder';
 export type Motif = { kind: 'mate' | 'fork' | 'hanging' | 'capture' | 'promotion' | 'calculation'; skill: Skill; title: string; explanation: string; squares: string[] };
 export type Review = {
-  source?: 'import';
+  source?: 'import' | 'training';
+  gameId?: string;
   id: string;
   fen: string;
   played: string;
@@ -53,6 +54,7 @@ export type Feedback = { id: string; at: number; page: string; category: 'clarit
 export type EndgameRun = { id: string; drillId: string; pgn: string; assisted: boolean; finished: boolean };
 export type EndgameRecord = { attempts: number; wins: number; cleanWins: number; bestMoves: number | null; lastAt: number };
 export type CoachFocus = 'checks' | 'captures' | 'threats';
+export type GameEvidence = { id: string; color: Color; sans: string[]; at: number; source: 'play' | 'import' };
 export type CoachAttempt = {
   id: string; puzzleId: string; fen: string; skill: Skill; at: number;
   kind: 'review' | 'transfer'; sourceFen: string | null;
@@ -70,6 +72,7 @@ export type Progress = {
   highlights: Review[];
   calculations: CalculationResult[];
   coachAttempts: CoachAttempt[];
+  games: GameEvidence[];
   sessions: string[];
   openings: Record<string, OpeningRecord>;
   assessment: Assessment | null;

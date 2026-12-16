@@ -6,6 +6,7 @@ import { validateAssessment, validatePractical } from './learning';
 import { collectHighlights, isHighlight } from './highlights';
 import { validCalculation } from './calculation';
 import { validCoachAttempt } from './coach';
+import { validGameEvidence } from './coach-insights';
 import type { Progress, Puzzle, Review } from './types';
 
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -20,12 +21,16 @@ export function validPuzzle(v: Puzzle): boolean {
 }
 const validLine = (v: Review['best']) => !!v && move(v.move) && Array.isArray(v.pv) && v.pv.length <= 256 && v.pv.every(move) && v.score && ['cp','mate'].includes(v.score.kind) && Number.isFinite(v.score.value) && nonnegative(v.depth) && nonnegative(v.nodes);
 export function validReview(v: Review): boolean {
+  if (v?.source !== undefined && !['import','training'].includes(v.source)) return false;
+  if (v?.gameId !== undefined && (typeof v.gameId !== 'string' || !v.gameId.length || v.gameId.length > 150)) return false;
   return !!v && text(v.id) && validFen(v.fen) && move(v.played) && text(v.san) && ['w','b'].includes(v.color) && nonnegative(v.ply) && validLine(v.best) && validLine(v.actual) && nonnegative(v.loss) && ['best','good','inaccuracy','mistake','blunder'].includes(v.grade) && typeof v.stable === 'boolean' && nonnegative(v.createdAt) && !!v.motif && ['mate','fork','hanging','capture','promotion','calculation'].includes(v.motif.kind) && ['tactics','safety','calculation','endgame'].includes(v.motif.skill) && text(v.motif.title) && text(v.motif.explanation) && Array.isArray(v.motif.squares) && v.motif.squares.every(s => typeof s === 'string' && /^[a-h][1-8]$/.test(s));
 }
 export function parseProgress(value: unknown): Progress {
   if (!record(value) || value.version !== 1 || !Array.isArray(value.puzzles) || value.puzzles.length > 150 || !Array.isArray(value.reviews) || value.reviews.length > 500 || !Array.isArray(value.sessions) || value.sessions.length > 366 || !record(value.skills) || !record(value.schedules)) throw new Error('الملف مش نسخة تقدم صالحة من نقلة.');
   const base = freshProgress();
   const data = value as unknown as Progress;
+  if (data.games !== undefined && (!Array.isArray(data.games) || data.games.length > 100 || !data.games.every(validGameEvidence) || new Set(data.games.map(g => g.id + ':' + g.color)).size !== data.games.length)) throw new Error('سجل افتتاحيات المباريات غير صالح.');
+  base.games = data.games ?? [];
   if (!data.puzzles.every(validPuzzle) || !data.reviews.every(validReview) || !data.sessions.every(d => /^\d{4}-\d{2}-\d{2}$/.test(d))) throw new Error('فيه مواقف أو سجل غير صالح في الملف.');
   if (data.highlights !== undefined && (!Array.isArray(data.highlights) || data.highlights.length > 100 || !data.highlights.every(r => validReview(r) && isHighlight(r)))) throw new Error('معرض النقلات غير صالح.');
   base.highlights = collectHighlights(data.highlights ?? [], data.reviews);

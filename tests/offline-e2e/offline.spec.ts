@@ -40,9 +40,9 @@ test('download controls point to real signed APK and source/engine packages with
   for(const kind of ['apk','studio','stockfish']){const info=manifest[kind];const response=await request.get(info.url);expect(response.status()).toBe(200);const bytes=await response.body();expect(bytes.length).toBe(info.size);expect(createHash('sha256').update(bytes).digest('hex')).toBe(info.sha256);expect(bytes.subarray(0,2).toString()).toBe('PK');}
   await page.setViewportSize({width:320,height:812});await page.goto('/');
   const mainDownload=page.getByRole('link',{name:'حمّل تطبيق أندرويد',exact:true});await expect(mainDownload).toHaveAttribute('href',manifest.apk.url);
-  const mainFile=page.waitForEvent('download');await mainDownload.click();expect((await mainFile).suggestedFilename()).toBe('naqlah-0.6.0.apk');
+  const mainFile=page.waitForEvent('download');await mainDownload.click();expect((await mainFile).suggestedFilename()).toBe('naqlah-0.7.0.apk');
   await panel(page);await expect(page.getByRole('link',{name:'حمّل تطبيق أندرويد APK',exact:true})).toHaveAttribute('href',manifest.apk.url);
-  const download=page.waitForEvent('download');await page.getByRole('link',{name:'حمّل تطبيق أندرويد APK',exact:true}).click();expect((await download).suggestedFilename()).toBe('naqlah-0.6.0.apk');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'/tmp/naqlah-android-download-320.png'});
+  const download=page.waitForEvent('download');await page.getByRole('link',{name:'حمّل تطبيق أندرويد APK',exact:true}).click();expect((await download).suggestedFilename()).toBe('naqlah-0.7.0.apk');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'/tmp/naqlah-android-download-320.png'});
 });
 test('Brilliant is detected by the bundled engine after a cold offline reload', async ({page,context}) => {
   await page.goto('/');await prepare(page);
@@ -66,4 +66,18 @@ test('calculation, gallery sharing, goal games and saved clock work after a cold
   await page.getByRole('navigation').getByRole('button',{name:'تقدّمك',exact:true}).click();await page.locator('.highlight-item').first().click();await page.getByRole('button',{name:'جهّز صورة للمشاركة',exact:true}).click();await expect(page.locator('.share-preview img')).toBeVisible();const download=page.waitForEvent('download');await page.getByRole('button',{name:'نزّل الصورة',exact:true}).click();expect((await download).suggestedFilename()).toBe('naqlah-move.png');await page.getByRole('button',{name:'إغلاق',exact:true}).click();
   await page.getByRole('navigation').getByRole('button',{name:'العب واتعلّم',exact:true}).click();await page.getByRole('button',{name:'مباراة جديدة',exact:true}).click();await page.locator('#training-scenario').selectOption('save-draw');await page.locator('#decision-clock').selectOption('180000');await page.getByRole('button',{name:'ابدأ المباراة',exact:true}).click();await expect(page.getByRole('timer')).toBeVisible();await page.reload();await expect(page.locator('.scenario-goal')).toContainText('أنقذ التعادل');await expect(page.getByRole('timer')).toBeVisible();
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('naqlah:progress:v1')!));expect(saved.calculations).toHaveLength(1);expect(saved.highlights).toHaveLength(1);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+test('weekly report, personal openings, simple explanation and defense work with the network disabled',async({page,context})=>{
+  await page.goto('/');await prepare(page);await page.getByRole('button',{name:'إغلاق',exact:true}).click();
+  await context.setOffline(true);await page.reload();await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible();
+  await page.getByRole('navigation').getByRole('button',{name:'خطتك',exact:true}).click();
+  await expect(page.getByRole('region',{name:'تقرير المدرب الأسبوعي',exact:true})).toContainText('البيانات مش كفاية');
+  await expect(page.getByRole('region',{name:'افتتاحيات من مبارياتك',exact:true})).toBeVisible();
+  await page.getByRole('region',{name:'معمل الدفاع',exact:true}).getByRole('button',{name:'ابدأ: حوّل غلطة الخصم لفوز',exact:true}).click();
+  await expect(page.locator('#training-scenario')).toHaveValue('punish-rook');await page.getByRole('button',{name:'ابدأ المباراة',exact:true}).click();
+  await move(page,'f1','d1');await expect(page.locator('.history-move')).toHaveCount(2);
+  await page.getByRole('button',{name:'افهم النقلة',exact:true}).click();await page.getByRole('button',{name:'اسأل مدرّبك عن البدائل',exact:true}).click();await page.getByRole('button',{name:'الشرح مش واضح',exact:true}).click();await page.getByRole('button',{name:'ورّيني الخطوة الجاية',exact:true}).click();
+  await expect(page.getByRole('region',{name:'شرح خطوة بخطوة',exact:true})).toContainText('أخذ الرخ على d1');await page.getByRole('button',{name:'إغلاق',exact:true}).click();
+  const fen=await page.locator('.board').getAttribute('data-fen');await page.reload();await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible();await expect(page.locator('.board')).toHaveAttribute('data-fen',fen!);
+  await expect(page.locator('.scenario-goal')).toContainText('حوّل غلطة الخصم لفوز');
 });

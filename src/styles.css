@@ -370,3 +370,24 @@ select { width: 100%; background: var(--raised); color: var(--text); border: 1px
 @media (max-width: 430px) { .sidebar { gap: 12px; padding: 8px 12px; } .sidebar nav { gap: 4px; } .sidebar .nav-item { padding: 8px; gap: 4px; font-size: .75rem; } .sidebar .nav-item svg { width: 18px; height: 18px; } .brand-icon { width: 32px; height: 32px; } .brand-icon svg { width: 24px; height: 24px; } .breadcrumb .muted,.breadcrumb-slash { display: none; } .topbar-end { gap: 8px; } .game-topline .section-label .caption-2 { display: none; } .coordinate { font-size: .625rem; line-height: 1rem; } .coordinate.rank { left: 2px; } .board-toolbar { align-items: center; } .board-toolbar > .caption-2 { max-width: 58%; } .toolbar-actions { gap: 0; } .toolbar-actions .icon-button { width: 32px; } .difficulty-control { font-size: .75rem; padding: 8px; } .progress-panel { padding: 16px; } .skill-row > div:first-child { flex-wrap: wrap; gap: 8px; } .promotion-picker > div button { width: 56px; height: 56px; } .modal { padding: 16px; } .practice-heading { gap: 8px; } }
 @media (max-width: 760px) { .sidebar .nav-item > .nav-count { display: none; } }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } button:active:not(:disabled) { transform: none; } }
+/* Coach evidence stays readable as one column on narrow devices. */
+.coach-insights { display: grid; gap: 32px; margin-top: 32px; }
+.coach-insight { border-top: 1px solid var(--line); padding-top: 24px; min-width: 0; }
+.coach-insight h3, .coach-insight h4 { margin-bottom: 12px; }
+.weekly-comparison { display: grid; gap: 16px; margin-block: 24px; }
+.weekly-row { display: grid; grid-template-columns: minmax(135px, 1fr) minmax(80px, 2fr) minmax(100px, 1fr); gap: 16px; align-items: center; }
+.weekly-track { height: 12px; background: var(--raised); border-radius: 4px; overflow: hidden; }
+.weekly-track > span { display: block; height: 100%; background: var(--warning); }
+.weekly-row:nth-child(2) .weekly-track > span { background: var(--muted); }
+.coach-evidence { border-inline-start: 2px solid var(--line); padding-inline-start: 16px; margin-block: 16px; }
+.coach-week-focus, .personal-opening { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
+.defense-drills { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 24px; margin-block: 24px; }
+.defense-drills article { padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.defense-drills h4 { margin-top: 16px; }
+.simple-coach { padding: 20px; margin-block: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+@media (max-width: 600px) {
+  .defense-drills { grid-template-columns: 1fr; }
+  .weekly-row { grid-template-columns: 1fr; gap: 8px; }
+  .coach-evidence { padding-inline-start: 12px; }
+  .coach-insights .game-actions { align-items: stretch; }
+}
