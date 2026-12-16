@@ -1,0 +1,92 @@
+import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js';
+import { brilliantEvidence, playUci } from './analysis';
+import { coachLines, type CoachLineKind } from './coach-lines';
+import type { Review } from './types';
+
+export type CommentaryFrequency = 'chatty' | 'brief' | 'off';
+export type CoachComment = {
+  key: string; ply: number; kind: CoachLineKind; text: string; template: string;
+  square?: Square; piece?: PieceSymbol;
+};
+type CommentSpec = { kind: CoachLineKind; vars?: Record<string, string>; square?: Square; piece?: PieceSymbol };
+const names: Record<PieceSymbol, string> = { k:'الملك', q:'الوزير', r:'الرخ', b:'الفيل', n:'الحصان', p:'البيدق' };
+const values: Record<PieceSymbol, number> = { k:100, q:9, r:5, b:3, n:3, p:1 };
+const important = new Set<CoachLineKind>(['uncertain','mistake','blunder','check','threat','castle','promotion','escape-check','save-piece','brilliant','win','loss','draw','resign','timeout','undo','welcome']);
+const hash = (value:string) => { let n=2166136261; for(const char of value)n=Math.imul(n^char.charCodeAt(0),16777619); return n>>>0; };
+
+/** Bound and validate untrusted saved game data. React renders text without HTML. */
+export function loadComments(raw:unknown, maxPly:number):CoachComment[] {
+  if(!Array.isArray(raw))return [];
+  const keys=new Set<string>();
+  return raw.slice(-40).filter((c):c is CoachComment=>{
+    if(!c||typeof c!=='object'||typeof c.key!=='string'||!c.key||c.key.length>240||keys.has(c.key)||!Number.isInteger(c.ply)||c.ply<0||c.ply>maxPly||typeof c.kind!=='string'||!Object.hasOwn(coachLines,c.kind)||typeof c.text!=='string'||!c.text||c.text.length>700||typeof c.template!=='string'||c.template.length>60)return false;
+    if(c.square!==undefined&&(typeof c.square!=='string'||!/^[a-h][1-8]$/.test(c.square))||c.piece!==undefined&&!['p','n','b','r','q','k'].includes(c.piece))return false;
+    keys.add(c.key);return true;
+  });
+}
+
+export function addComment(feed:CoachComment[], event:string, ply:number, spec:CommentSpec, frequency:CommentaryFrequency):CoachComment[] {
+  if(frequency==='off'||frequency==='brief'&&!important.has(spec.kind))return feed;
+  const key=`${event}:${spec.kind}`;if(feed.some(c=>c.key===key))return feed;
+  const lines=coachLines[spec.kind],recentTemplates=feed.slice(-30).map(c=>c.template),recent=new Set(recentTemplates);
+  const start=hash(event+spec.kind)%lines.length;
+  let index=start,found=false;
+  for(let offset=0;offset<lines.length;offset++){const candidate=(start+offset)%lines.length;if(!recent.has(`${spec.kind}:${candidate}`)){index=candidate;found=true;break;}}
+  if(!found)for(let candidate=0;candidate<lines.length;candidate++)if(recentTemplates.lastIndexOf(`${spec.kind}:${candidate}`)<recentTemplates.lastIndexOf(`${spec.kind}:${index}`))index=candidate;
+  const text=lines[index].replace(/\{(\w+)\}/g,(_,token:string)=>spec.vars?.[token]??'');
+  return [...feed,{key,ply,kind:spec.kind,text,template:`${spec.kind}:${index}`,...(spec.square?{square:spec.square,piece:spec.piece}:{})}].slice(-40);
+}
+
+/** Hypothetical next-turn captures; legal generation excludes pinned attackers.
+ * Do not use during check: the king response is the only priority then.
+ * Clear en passant because changing the side must not invent a right to capture.
+ */
+export function capturablePieces(game:Chess, color:Color) {
+  if(game.isGameOver()||game.turn()===color&&game.isCheck())return [];
+  const fields=game.fen().split(' ');fields[1]=color==='w'?'b':'w';fields[3]='-';
+  const attacker=new Chess(fields.join(' '));
+  const captures=new Set(attacker.moves({verbose:true}).filter(m=>m.captured).map(m=>m.to));
+  return game.board().flat().filter(p=>p&&p.color===color&&p.type!=='k'&&captures.has(p.square)).sort((a,b)=>values[b!.type]-values[a!.type]) as {square:Square;type:PieceSymbol;color:Color}[];
+}
+
+export function playerComments(review:Review, previousMove:Move|undefined, feed:CoachComment[]):CommentSpec[] {
+  const before=new Chess(review.fen),after=new Chess(review.fen);const move=playUci(after,review.played);
+  const vars={move:move.san,piece:names[move.promotion??move.piece],captured:move.captured?names[move.captured]:'',square:move.to,from:move.from};
+  if(after.isGameOver())return []; // The terminal message is emitted exactly once by the game lifecycle.
+  const quality:CoachLineKind=!review.stable?'uncertain':brilliantEvidence(review)?'brilliant':review.loss<60?(review.best.move===review.played&&review.loss<=15?'best':'good'):review.loss<130?'inaccuracy':review.loss<250?'mistake':'blunder';
+  const result:CommentSpec[]=[{kind:quality,vars}];
+  // Never praise a tactical/positional cause on a move the search rejects.
+  if(!review.stable||review.loss>=60)return result;
+  const warning=feed.slice().reverse().find(c=>c.kind==='threat'&&c.ply===review.ply-1&&c.square===move.from&&c.piece===move.piece);
+  let kind:CoachLineKind|undefined;
+  if(before.isCheck())kind='escape-check';
+  else if(warning&&!capturablePieces(after,move.color).some(p=>p.square===move.to))kind='save-piece';
+  else if(move.promotion)kind='promotion';
+  else if(move.isKingsideCastle()||move.isQueensideCastle())kind='castle';
+  else if(after.isCheck())kind='give-check';
+  else if(move.captured)kind=previousMove?.captured&&previousMove.to===move.to?'recapture':'capture';
+  else if(['n','b'].includes(move.piece)&&move.from[1]===(move.color==='w'?'1':'8')&&before.moveNumber()<=10)kind='develop';
+  else if(move.piece==='p'&&['d4','e4','d5','e5'].includes(move.to)&&before.moveNumber()<=10)kind='center';
+  if(kind)result.push({kind,vars});
+  return result;
+}
+
+export function opponentComment(game:Chess,color:Color):CommentSpec|null {
+  if(game.isGameOver()||game.turn()!==color)return null;
+  if(game.isCheck())return {kind:'check'};
+  const threatened=capturablePieces(game,color).find(p=>p.type!=='p');
+  if(threatened)return {kind:'threat',vars:{piece:names[threatened.type],square:threatened.square},square:threatened.square,piece:threatened.type};
+  const history=game.history({verbose:true}),last=history.at(-1);if(!last)return null;
+  const vars={move:last.san,square:last.to,captured:last.captured?names[last.captured]:''};
+  if(last.isKingsideCastle()||last.isQueensideCastle())return {kind:'opponent-castle',vars};
+  if(last.captured)return {kind:'opponent-capture',vars};
+  const pieces=game.board().flat().filter(p=>p&&p.type!=='p'&&p.type!=='k');
+  if(history.length%4===0)return {kind:pieces.length<=4?'endgame':game.moveNumber()<=9?'opening':'middle'};
+  return {kind:'opponent-move',vars};
+}
+
+export function terminalComment(game:Chess,color:Color,resigned:boolean,timedOut:boolean):CoachLineKind|null {
+  if(timedOut)return 'timeout';if(resigned)return 'resign';
+  if(game.isCheckmate())return game.turn()===color?'loss':'win';
+  return game.isDraw()?'draw':null;
+}

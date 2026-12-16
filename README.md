@@ -181,14 +181,14 @@ npm run test:e2e
 
 كل push وpull request يشغّل `.github/workflows/ci.yml`: تثبيت npm من ملف القفل، اختبارات الوحدة، بناء الإنتاج، رحلات Chromium بمحرك Stockfish الحقيقي، واختبارات الأوفلاين الإنتاجية، بما فيها التحقق من ملفات التنزيل المرفقة للإصدار الحالي. مفتاح التوقيع لا يدخل Git. مهمة مستقلة تبني Debug APK بأدوات Android SDK 36 وJava 21 وتحفظه كـ artifact لمدة ٧ أيام؛ نسخة Debug ليست بديلًا للإصدار الموقّع ولا تُثبّت فوقه.
 
-الإصدار الحالي الموقّع متاح من زر التحميل في الموقع. ويمكن نشر نسخة أخرى في [GitHub Releases](https://github.com/muhammadsaid16/naqla/releases). لإصدار جديد: حدّث نسختي npm وAndroid ورقم `versionCode`، وابنِ واختبر APK بنفس المفتاح المحفوظ، ثم شغّل `npm run release:verify`. يتحقق الأمر من أحجام وبصمات APK ومشروع Studio وحزمة Stockfish، ويولّد `public/downloads/SHA256SUMS.txt`. تحقّق أيضًا من التوقيع باستخدام `apksigner verify --verbose` وشغّل اختبارات الأوفلاين التسعة بعد بناء الموقع بالتنزيلات.
+الإصدار الحالي الموقّع متاح من زر التحميل في الموقع. ويمكن نشر نسخة أخرى في [GitHub Releases](https://github.com/muhammadsaid16/naqla/releases). لإصدار جديد: حدّث نسختي npm وAndroid ورقم `versionCode`، وابنِ واختبر APK بنفس المفتاح المحفوظ، ثم شغّل `npm run release:verify`. يتحقق الأمر من أحجام وبصمات APK ومشروع Studio وحزمة Stockfish، ويولّد `public/downloads/SHA256SUMS.txt`. تحقّق أيضًا من التوقيع باستخدام `apksigner verify --verbose` وشغّل اختبارات الأوفلاين العشرة بعد بناء الموقع بالتنزيلات.
 
-باستخدام GitHub CLI مسجّل الدخول وصلاحية Contents للكتابة، أنشئ إصدارًا كمسودة من commit الفحوصات الناجحة، ثم انشره بعد اكتمال الملفات. مثال 0.8.0:
+باستخدام GitHub CLI مسجّل الدخول وصلاحية Contents للكتابة، أنشئ إصدارًا كمسودة من commit الفحوصات الناجحة، ثم انشره بعد اكتمال الملفات. مثال 0.8.1:
 
 ```sh
-gh release create v0.8.0 --target main --title 'نقلة 0.8.0' --notes-file docs/releases/v0.8.0.md --draft
-gh release upload v0.8.0 public/downloads/naqlah-0.8.0.apk public/downloads/naqlah-android-studio-0.8.0.zip public/downloads/stockfish-19-lite-nnue.zip public/downloads/release.json public/downloads/SHA256SUMS.txt
-gh release edit v0.8.0 --draft=false
+gh release create v0.8.1 --target main --title 'نقلة 0.8.1' --notes-file docs/releases/v0.8.1.md --draft
+gh release upload v0.8.1 public/downloads/naqlah-0.8.1.apk public/downloads/naqlah-android-studio-0.8.1.zip public/downloads/stockfish-19-lite-nnue.zip public/downloads/release.json public/downloads/SHA256SUMS.txt
+gh release edit v0.8.1 --draft=false
 ```
 
 النشر لا يحتاج رفع مفتاح أندرويد إلى GitHub. لا تنشر إصدارًا ناقص الملفات، ولا تستبدل APK لإصدار منشور؛ استخدم رقم إصدار جديد عند تغيير التطبيق.
@@ -206,10 +206,14 @@ npm run social:generate
 
 عند تغيير نطاق الموقع، حدّث `canonical` و`og:url` وروابط الصورة في `index.html`. تحتاج منصات المشاركة وصولًا عامًا للصفحة والصورة؛ الوصول الخاص بالموقع يمنع قراءة الكارت حتى لو كانت البيانات والصورة سليمتين.
 
-ملفات إصدار 0.8.0 المراجعة في `public/downloads` مرفقة بالمستودع عشان ينشرها بناء Vercel من Git وتشتغل روابط التحميل. نسخة 0.7 السابقة محفوظة أيضًا، والإصدارات المحلية الأقدم ومفاتيح التوقيع غير مرفقة. يتضمن CI اختبار بصمات وأحجام الملفات المنشورة. شغّل `node scripts/test-android-coach-insights.mjs` على محاكي الاختبار لتجربة الإضافات بوضع الطيران؛ الأمر يمسح بيانات نقلة في المحاكي.
+ملفات إصدار 0.8.1 المراجعة في `public/downloads` مرفقة بالمستودع عشان ينشرها بناء Vercel من Git وتشتغل روابط التحميل. نسخة 0.7 السابقة محفوظة أيضًا، والإصدارات المحلية الأقدم ومفاتيح التوقيع غير مرفقة. يتضمن CI اختبار بصمات وأحجام الملفات المنشورة. شغّل `node scripts/test-android-coach-insights.mjs` على محاكي الاختبار لتجربة الإضافات بوضع الطيران؛ الأمر يمسح بيانات نقلة في المحاكي.
 
 ## خدمة اللعب الأونلاين
 
 `npm run db:local` يجهز قاعدة التطوير، و`npm run dev:online` يشغل الخدمة على 8788. Vite يمرر `/api/chess` لها في التطوير، واختبارات Playwright تجهز الخدمتين تلقائيًا. `npm run build` يبني الموقع الثابت لـVercel وWorker لـSites. ملف `.openai/hosting.json` يطلب قاعدة D1 المسماة DB؛ النشر يطبق ترحيلات `drizzle` قبل الكود. لا تغيّر الترحيل بعد تطبيقه؛ أضف ملفًا جديدًا.
 
 في الإنتاج، واجهة Vercel وأندرويد تستخدمان خدمة اللعب المنشورة على Sites. يمكن ضبط `VITE_ONLINE_API` عند البناء. نقلات اللاعبين والهويات المجهولة محفوظة في D1، بينما تقدم التدريب محلي. مفتاح الهوية موجود في نسخ التقدم الاحتياطية؛ النسخ خاصة بصاحبها. التصنيف الودي ودرجات البوتات ليسا Elo رسميًا.
+
+### تعليقات المدرب أثناء المباراة
+
+Coach Mode يعرض ١٥٦ صياغة أصلية بحسب النقلة وتحليل Stockfish: تطوير وتبييت وأخذ وكش وتهديد قطعة، مع سجل محفوظ وكثافة قابلة للتغيير. التحليل واللغة يعملان على الجهاز أوفلاين. تنبيه القطع المهددة يسجّل مساعدة، ولا يظهر أثناء مباريات البشر. [تفاصيل وحدود التحقق](docs/releases/v0.8.1.md). اختبار أندرويد الجديد: `node scripts/test-android-commentary.mjs` (يمسح بيانات محاكي الاختبار).
