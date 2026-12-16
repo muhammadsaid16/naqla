@@ -8,5 +8,5 @@ export default defineConfig({
   workers: 1,
   reporter: 'list',
   use: { baseURL: 'http://127.0.0.1:5178', ...devices['Desktop Chrome'], launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE, args: ['--no-sandbox'] }, trace: 'retain-on-failure' },
-  webServer: { command: 'npm run dev -- --port 5178 --strictPort', url: 'http://127.0.0.1:5178', reuseExistingServer: !process.env.CI },
+  webServer: [{ command: 'npm run dev -- --port 5178 --strictPort', url: 'http://127.0.0.1:5178', reuseExistingServer: !process.env.CI }, { command: 'npm run db:local && npm run dev:online', url: 'http://127.0.0.1:8788/api/chess', reuseExistingServer: !process.env.CI }],
 });

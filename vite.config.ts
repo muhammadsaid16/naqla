@@ -3,5 +3,7 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
+  build: { outDir: 'dist/client' },
+  server: { proxy: { '/api/chess': 'http://127.0.0.1:8788' } },
   test: { include: ['tests/**/*.test.ts'] },
 });

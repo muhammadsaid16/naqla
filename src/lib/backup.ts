@@ -6,6 +6,8 @@ import { validateAssessment, validatePractical } from './learning';
 import { collectHighlights, isHighlight } from './highlights';
 import { validCalculation } from './calculation';
 import { validCoachAttempt } from './coach';
+import { validMatch, validCup } from './play-modes';
+import { botById } from './bots';
 import { validGameEvidence } from './coach-insights';
 import type { Progress, Puzzle, Review } from './types';
 
@@ -31,6 +33,14 @@ export function parseProgress(value: unknown): Progress {
   const data = value as unknown as Progress;
   if (data.games !== undefined && (!Array.isArray(data.games) || data.games.length > 100 || !data.games.every(validGameEvidence) || new Set(data.games.map(g => g.id + ':' + g.color)).size !== data.games.length)) throw new Error('سجل افتتاحيات المباريات غير صالح.');
   base.games = data.games ?? [];
+  if(data.matches!==undefined&&(!Array.isArray(data.matches)||data.matches.length>100||!data.matches.every(validMatch)||new Set(data.matches.map(m=>m.id)).size!==data.matches.length))throw new Error('سجل المباريات غير صالح.');
+  base.matches=data.matches??[];
+  if(data.onlineToken!==undefined&&(typeof data.onlineToken!=='string'||(data.onlineToken!==''&&!/^[a-f0-9]{64}$/.test(data.onlineToken))))throw new Error('مفتاح اللعب الأونلاين غير صالح.');
+  base.onlineToken=data.onlineToken??'';
+  if(data.favoriteBots!==undefined&&(!Array.isArray(data.favoriteBots)||data.favoriteBots.length>70||!data.favoriteBots.every(id=>!!botById(id))||new Set(data.favoriteBots).size!==data.favoriteBots.length))throw new Error('مفضلة البوتات غير صالحة.');
+  base.favoriteBots=data.favoriteBots??[];
+  if(data.botCup!=null&&!validCup(data.botCup))throw new Error('سجل الكأس غير صالح.');
+  base.botCup=data.botCup??null;
   if (!data.puzzles.every(validPuzzle) || !data.reviews.every(validReview) || !data.sessions.every(d => /^\d{4}-\d{2}-\d{2}$/.test(d))) throw new Error('فيه مواقف أو سجل غير صالح في الملف.');
   if (data.highlights !== undefined && (!Array.isArray(data.highlights) || data.highlights.length > 100 || !data.highlights.every(r => validReview(r) && isHighlight(r)))) throw new Error('معرض النقلات غير صالح.');
   base.highlights = collectHighlights(data.highlights ?? [], data.reviews);

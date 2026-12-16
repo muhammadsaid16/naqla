@@ -55,6 +55,10 @@ export type EndgameRun = { id: string; drillId: string; pgn: string; assisted: b
 export type EndgameRecord = { attempts: number; wins: number; cleanWins: number; bestMoves: number | null; lastAt: number };
 export type CoachFocus = 'checks' | 'captures' | 'threats';
 export type GameEvidence = { id: string; color: Color; sans: string[]; at: number; source: 'play' | 'import' };
+export type PlayMode = 'bots' | 'coach' | 'friend' | 'variant' | 'cup' | 'online';
+export type Variant = 'standard' | 'hill' | 'three-check';
+export type MatchRecord = { id:string; at:number; updatedAt:number; pgn:string; color:Color; mode:PlayMode; botId:string|null; botRank:number; result:'*'|'1-0'|'0-1'|'1/2-1/2'; assisted:boolean; variant:Variant; cupId?:string };
+export type BotCup = { id:string; opponents:string[]; round:number; assisted:boolean; failed:boolean };
 export type CoachAttempt = {
   id: string; puzzleId: string; fen: string; skill: Skill; at: number;
   kind: 'review' | 'transfer'; sourceFen: string | null;
@@ -73,6 +77,10 @@ export type Progress = {
   calculations: CalculationResult[];
   coachAttempts: CoachAttempt[];
   games: GameEvidence[];
+  onlineToken: string;
+  matches: MatchRecord[];
+  favoriteBots: string[];
+  botCup: BotCup | null;
   sessions: string[];
   openings: Record<string, OpeningRecord>;
   assessment: Assessment | null;

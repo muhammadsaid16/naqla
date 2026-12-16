@@ -1,6 +1,6 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-const root = new URL('../dist/', import.meta.url);
+const root = new URL('../dist/client/', import.meta.url);
 async function collect(path='') {
   const output=[];
   for(const entry of await readdir(new URL(path,root),{withFileTypes:true})) {

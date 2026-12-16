@@ -1,0 +1,3 @@
+export type OnlinePlayer={name:string;rating:number};
+export type OnlineRoom={id:string;pgn:string;players:{w:OnlinePlayer|null;b:OnlinePlayer|null};you:'w'|'b';state:'waiting'|'scheduled'|'active'|'finished';remaining:{w:number;b:number};time:number;activeAt:number|null;serverNow:number;result:'*'|'1-0'|'0-1'|'1/2-1/2';drawOffer:'w'|'b'|null;revision:number;tournamentId?:string;round?:number};
+export type OnlineTournament={id:string;name:string;status:'waiting'|'playing'|'finished';host:boolean;joined:boolean;round:number;players:(OnlinePlayer&{points:number;you:boolean})[];matches:{id:string;round:number;white:string;black:string;result:string;mine:boolean}[]};

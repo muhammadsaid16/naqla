@@ -40,9 +40,9 @@ test('download controls point to real signed APK and source/engine packages with
   for(const kind of ['apk','studio','stockfish']){const info=manifest[kind];const response=await request.get(info.url);expect(response.status()).toBe(200);const bytes=await response.body();expect(bytes.length).toBe(info.size);expect(createHash('sha256').update(bytes).digest('hex')).toBe(info.sha256);expect(bytes.subarray(0,2).toString()).toBe('PK');}
   await page.setViewportSize({width:320,height:812});await page.goto('/');
   const mainDownload=page.getByRole('link',{name:'حمّل تطبيق أندرويد',exact:true});await expect(mainDownload).toHaveAttribute('href',manifest.apk.url);
-  const mainFile=page.waitForEvent('download');await mainDownload.click();expect((await mainFile).suggestedFilename()).toBe('naqlah-0.7.0.apk');
+  const mainFile=page.waitForEvent('download');await mainDownload.click();expect((await mainFile).suggestedFilename()).toBe('naqlah-0.8.0.apk');
   await panel(page);await expect(page.getByRole('link',{name:'حمّل تطبيق أندرويد APK',exact:true})).toHaveAttribute('href',manifest.apk.url);
-  const download=page.waitForEvent('download');await page.getByRole('link',{name:'حمّل تطبيق أندرويد APK',exact:true}).click();expect((await download).suggestedFilename()).toBe('naqlah-0.7.0.apk');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'/tmp/naqlah-android-download-320.png'});
+  const download=page.waitForEvent('download');await page.getByRole('link',{name:'حمّل تطبيق أندرويد APK',exact:true}).click();expect((await download).suggestedFilename()).toBe('naqlah-0.8.0.apk');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'/tmp/naqlah-android-download-320.png'});
 });
 test('Brilliant is detected by the bundled engine after a cold offline reload', async ({page,context}) => {
   await page.goto('/');await prepare(page);
@@ -80,4 +80,11 @@ test('weekly report, personal openings, simple explanation and defense work with
   await expect(page.getByRole('region',{name:'شرح خطوة بخطوة',exact:true})).toContainText('أخذ الرخ على d1');await page.getByRole('button',{name:'إغلاق',exact:true}).click();
   const fen=await page.locator('.board').getAttribute('data-fen');await page.reload();await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible();await expect(page.locator('.board')).toHaveAttribute('data-fen',fen!);
   await expect(page.locator('.scenario-goal')).toContainText('حوّل غلطة الخصم لفوز');
+});
+test('all 70 portraits, a real named bot, coach assistance and local friend play survive cold offline loads',async({page,context})=>{
+ await page.goto('/');await prepare(page);await page.getByRole('button',{name:'إغلاق',exact:true}).click();await context.setOffline(true);await page.reload();await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'العب ضد بوت',exact:false}).click();await expect(page.locator('.bot-tile')).toHaveCount(70);expect(await page.evaluate(async()=>{const checks=await Promise.all(Array.from({length:70},async(_,i)=>{const r=await fetch('/bots/'+String(i+1).padStart(2,'0')+'.svg');return r.ok&&(await r.text()).includes('<svg');}));return checks.every(Boolean);})).toBe(true);
+ await page.getByRole('button',{name:'اختار آدم',exact:true}).click();await page.getByRole('button',{name:'Coach Mode',exact:true}).click();await page.getByRole('button',{name:'ابدأ اللعب',exact:true}).click();await page.getByRole('button',{name:'اسأل مدربي',exact:true}).click();await move(page,'e2','e4');await expect(page.locator('.history-move')).toHaveCount(2);await page.reload();await expect(page.locator('.history-move')).toHaveCount(2);
+ expect((await page.evaluate(()=>JSON.parse(localStorage.getItem('naqlah:progress:v1')!))).matches[0].assisted).toBe(true);
+ await page.getByRole('button',{name:'أوضاع اللعب',exact:true}).click();await page.getByRole('button',{name:'العب مع صديق',exact:false}).click();await page.getByRole('button',{name:'ابدأ مباراة على نفس الجهاز',exact:true}).click();await move(page,'e2','e4');await move(page,'e7','e5');await expect(page.locator('.history-move')).toHaveCount(2);await page.reload();await expect(page.locator('.history-move')).toHaveCount(2);expect((await page.evaluate(()=>JSON.parse(localStorage.getItem('naqlah:game:v1')!))).mode).toBe('friend');
 });

@@ -1,11 +1,11 @@
 {
   "name": "naqlah",
   "private": true,
-  "version": "0.7.0",
+  "version": "0.8.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "tsc -b && vite build && node scripts/build-offline.mjs",
+    "build": "tsc -b && node scripts/clean-build.mjs && vite build && node scripts/build-offline.mjs && node scripts/build-server.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "test": "vitest run",
     "test:e2e": "playwright test",
@@ -14,7 +14,9 @@
     "android:sync": "node scripts/sync-android.mjs",
     "android:release": "node scripts/build-android.mjs",
     "release:verify": "node scripts/verify-release.mjs",
-    "social:generate": "node scripts/generate-social.mjs"
+    "social:generate": "node scripts/generate-social.mjs",
+    "dev:online": "wrangler dev --config worker/wrangler.dev.json --port 8788",
+    "db:local": "wrangler d1 execute DB --local --config worker/wrangler.dev.json --file drizzle/0000_online.sql"
   },
   "dependencies": {
     "@fontsource-variable/noto-sans-arabic": "^5.2.0",
@@ -25,13 +27,16 @@
     "stockfish": "19.0.2"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261214.1",
     "@playwright/test": "^1.58.0",
     "@types/node": "^24.0.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.0.0",
+    "esbuild": "^0.28.2",
     "typescript": "~5.9.3",
     "vite": "^8.4.4",
-    "vitest": "^4.0.0"
+    "vitest": "^4.0.0",
+    "wrangler": "^4.175.0"
   }
 }

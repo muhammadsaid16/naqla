@@ -46,12 +46,17 @@ export class StockfishEngine {
   }
 
   search(fen: string, options: { nodes?: number; move?: string; skill?: number; signal?: AbortSignal } = {}): Promise<EngineLine> {
+    return this.searchMany(fen, { ...options, count: 1 }).then(lines => lines[0]);
+  }
+
+  searchMany(fen: string, options: { nodes?: number; move?: string; skill?: number; count?: number; signal?: AbortSignal } = {}): Promise<EngineLine[]> {
     const job = this.queue.catch(() => {}).then(async () => {
       await this.init();
       if (options.signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
       const worker = this.worker!;
-      return new Promise<EngineLine>((resolve, reject) => {
+      return new Promise<EngineLine[]>((resolve, reject) => {
         let latest: EngineLine | null = null;
+        const variations = new Map<number, EngineLine>();
         const cleanup = () => {
           clearTimeout(timer);
           worker.removeEventListener('message', onMessage);
@@ -64,11 +69,11 @@ export class StockfishEngine {
         const onMessage = (event: MessageEvent) => {
           const line = String(event.data);
           const parsed = parseInfo(line);
-          if (parsed && (!/\bmultipv\b/.test(line) || /\bmultipv 1\b/.test(line))) latest = parsed;
+          if (parsed) { const rank = Number(line.match(/\bmultipv (\d+)/)?.[1] ?? 1); variations.set(rank, parsed); if (rank === 1) latest = parsed; }
           if (line.startsWith('bestmove ')) {
             cleanup();
             if (options.signal?.aborted) reject(new DOMException('Cancelled', 'AbortError'));
-            else if (latest) resolve({ ...latest, move: line.split(' ')[1] });
+            else if (latest) { const best = line.split(' ')[1]; const lines = [...variations.entries()].sort((a,b)=>a[0]-b[0]).map(([,v])=>v); if ((options.count ?? 1) === 1) lines[0] = { ...latest, move: best }; resolve(lines); }
             else reject(new Error('لم يُرجع المحرك تحليلًا صالحًا لهذا الموقف.'));
           }
         };
@@ -76,7 +81,7 @@ export class StockfishEngine {
         worker.addEventListener('error', onError);
         options.signal?.addEventListener('abort', onAbort, { once: true });
         worker.postMessage('setoption name Skill Level value ' + (options.skill ?? 20));
-        worker.postMessage('setoption name MultiPV value 1');
+        worker.postMessage('setoption name MultiPV value ' + Math.max(1, Math.min(8, options.count ?? 1)));
         worker.postMessage('setoption name Clear Hash');
         worker.postMessage('position fen ' + fen);
         worker.postMessage('go nodes ' + (options.nodes ?? 60000) + (options.move ? ' searchmoves ' + options.move : ''));
