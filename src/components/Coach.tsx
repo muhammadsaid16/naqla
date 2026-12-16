@@ -3,11 +3,12 @@ import { Chess } from 'chess.js';
 import { Brain, CheckCircle, Lightbulb, MagnifyingGlass, Target } from '@phosphor-icons/react';
 import type { Review } from '../lib/types';
 import { gradeNames } from '../lib/types';
-import { displayScore, lineToSan, playUci, sanFor } from '../lib/analysis';
+import { brilliantEvidence, displayScore, lineToSan, playUci, sanFor } from '../lib/analysis';
 
 export function Coach({ review, busy, onExplore, onTrain }: { review: Review | null; busy: string; onExplore: (fen: string) => void; onTrain: () => void }) {
   const [revealed, setRevealed] = useState<string | null>(null);
   const [step, setStep] = useState(0);
+  const brilliant = review ? brilliantEvidence(review) : null;
   const visible = review && revealed === review.id;
   const line = review ? lineToSan(review.fen, review.best.pv, 6) : [];
   function explore(index: number) {
@@ -26,9 +27,9 @@ export function Coach({ review, busy, onExplore, onTrain }: { review: Review | n
         <p className="body-3 muted">العب نقلتك، وهنراجعها سوا. مش هنقولك الصح قبل ما تجرّب بنفسك.</p>
         <div className="thinking-prompt"><Lightbulb size={20} /><p className="body-6">قبل كل نقلة: خصمك بيهدد بإيه؟ وهل فيه كش أو أخذ أو تهديد عندك؟</p></div>
       </div> : <div className="review-content" key={review.id}>
-        <div className="review-grade"><span className={`grade-badge ${review.grade}`}><CheckCircle size={18} weight="fill" />{gradeNames[review.grade]}</span><span className="notation">{review.san}</span></div>
-        <h3 className="heading-5">{review.grade === 'best' ? 'لقيت نقلة قوية.' : review.grade === 'good' ? 'اختيار كويس. كمّل حسابك.' : 'فيه فرصة تتعلّم منها.'}</h3>
-        <p className="body-3 muted">{review.loss < 60 ? 'نقلتك قريبة من أفضل اختيار في البحث الحالي. راجع الفكرة، وبعدين ركّز على رد خصمك.' : 'التحليل لقى بديل أقوى. ارجع للموقف وفكّر في كش، أخذ، أو تهديد قبل ما تشوف الحل.'}</p>
+        <div className="review-grade"><span className={`grade-badge ${brilliant ? 'brilliant' : review.grade}`}>{brilliant ? <b dir="ltr">!!</b> : <CheckCircle size={18} weight="fill" />}{brilliant ? 'نقلة عبقرية' : gradeNames[review.grade]}</span><span className="notation">{review.san}</span></div>
+        <h3 className="heading-5">{brilliant ? 'تضحية قوية، وحساب أبعد.' : review.grade === 'best' ? 'لقيت نقلة قوية.' : review.grade === 'good' ? 'اختيار كويس. كمّل حسابك.' : 'فيه فرصة تتعلّم منها.'}</h3>
+        <p className="body-3 muted">{brilliant ? `الخط المحسوب يقبل التضحية بـ${brilliant.name} على ${brilliant.square}، ونقلتك فضلت الأفضل بعد بحث أعمق. Brilliant تقدير خاص بنقلة ضمن حدود التحليل.` : review.loss < 60 ? 'نقلتك قريبة من أفضل اختيار في البحث الحالي. راجع الفكرة، وبعدين ركّز على رد خصمك.' : 'التحليل لقى بديل أقوى. ارجع للموقف وفكّر في كش، أخذ، أو تهديد قبل ما تشوف الحل.'}</p>
         {!review.stable && <p className="inline-note body-6">التصنيف اتغيّر مع البحث الأعمق، فبنعتبره تقديرًا أوليًا.</p>}
         {!visible ? <button type="button" className="button secondary full" onClick={() => { setRevealed(review.id); setStep(0); }}><MagnifyingGlass size={18} />افهم النقلة</button> : <>
           <div className="explanation"><span className="eyebrow">الفكرة على الرقعة</span><h4 className="title-3">{review.motif.title}</h4><p className="body-6 muted">{review.motif.explanation}</p></div>

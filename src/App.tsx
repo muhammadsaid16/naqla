@@ -19,7 +19,7 @@ import { addReview, allPuzzles, freshProgress, recordAttempt, recordOpening, STO
 import type { Assessment, PlanItem, Progress, Puzzle, Review } from './lib/types';
 
 type Tab = 'learn' | 'play' | 'openings' | 'practice' | 'progress';
-const ANDROID_APK_URL = 'https://github.com/muhammadsaid16/naqla/releases/download/v0.4.0/naqlah-0.4.0.apk';
+const ANDROID_APK_URL = '/downloads/naqlah-0.4.0.apk';
 const nav = [
   { id: 'learn' as Tab, label: 'خطتك', icon: Brain },
   { id: 'play' as Tab, label: 'العب واتعلّم', short: 'العب', icon: Checkerboard },

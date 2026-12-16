@@ -72,9 +72,11 @@ export async function reviewMove(engine: StockfishEngine, fen: string, move: str
   let loss = Math.max(0, scoreValue(best.score) - scoreValue(actual.score));
   const initialGrade = classifyLoss(loss);
   let stable = true;
-  if (loss >= 60) {
-    best = await engine.search(fen, { nodes: 160000, signal });
-    actual = best.move === move ? best : await engine.search(fen, { nodes: 160000, move, signal });
+  const brilliantCandidate = best.move === move && loss <= 15 && !!sacrificeInLine(fen, move, actual.pv);
+  if (loss >= 60 || brilliantCandidate) {
+    const nodes = brilliantCandidate ? BRILLIANT_NODES : 160000;
+    best = await engine.search(fen, { nodes, signal });
+    actual = best.move === move ? best : await engine.search(fen, { nodes, move, signal });
     loss = Math.max(0, scoreValue(best.score) - scoreValue(actual.score));
     stable = classifyLoss(loss) === initialGrade;
   }
@@ -82,4 +84,38 @@ export async function reviewMove(engine: StockfishEngine, fen: string, move: str
     id: crypto.randomUUID(), fen, played: move, san: played.san, color: played.color, ply,
     best, actual, loss, grade: classifyLoss(loss), motif: detectMotif(fen, best.pv), stable, createdAt: Date.now(),
   };
+}
+
+export const BRILLIANT_NODES = 240000;
+
+/** A deliberately narrow heuristic: the moved piece is sacrificed in the actual PV.
+ * Unaccepted sacrifices and positional brilliancies are outside this detector. */
+export function sacrificeInLine(fen: string, move: string, pv: string[]) {
+  if (pv[0] !== move || pv.length < 3) return null;
+  try {
+    const game = new Chess(fen);
+    if (game.isCheck() || game.moves().length < 2) return null;
+    const offered = playUci(game, pv[0]);
+    if (offered.promotion || !['n', 'b', 'r', 'q'].includes(offered.piece)) return null;
+    const reply = playUci(game, pv[1]);
+    if (reply.to !== offered.to || reply.captured !== offered.piece ||
+      values[offered.piece] - (offered.captured ? values[offered.captured] : 0) < 2) return null;
+    // Reject ordinary exchanges that immediately recover the invested material.
+    const follow = playUci(game, pv[2]);
+    if ((follow.captured ? values[follow.captured] : 0) >= values[offered.piece] - (offered.captured ? values[offered.captured] : 0)) return null;
+    for (const next of pv.slice(3)) playUci(game, next);
+    return { square: offered.to, piece: offered.piece, name: pieceNames[offered.piece] };
+  } catch { return null; }
+}
+
+export function brilliantEvidence(review: Review) {
+  const { best, actual } = review;
+  // Stockfish can finish a forced mate before exhausting the node budget.
+  const searchedEnough = (line: Review['best']) => line.nodes >= BRILLIANT_NODES ||
+    (line.depth >= 20 && line.score.kind === 'mate' && line.score.value > 0);
+  if (!review.stable || review.grade !== 'best' || review.loss > 15 ||
+    best.move !== review.played || actual.move !== review.played ||
+    !searchedEnough(best) || !searchedEnough(actual) || best.depth < 12 || actual.depth < 12 ||
+    (actual.score.kind === 'cp' ? actual.score.value < 0 : actual.score.value <= 0)) return null;
+  return sacrificeInLine(review.fen, review.played, actual.pv);
 }

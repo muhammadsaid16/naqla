@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
 import { ArrowsClockwise, CaretLeft, CaretRight } from '@phosphor-icons/react';
+import { BrilliantMoment } from './BrilliantMoment';
+import { brilliantEvidence } from '../lib/analysis';
+import type { Review } from '../lib/types';
 
 const names: Record<PieceSymbol, string> = { p: 'بيدق', n: 'حصان', b: 'فيل', r: 'رخ', q: 'وزير', k: 'ملك' };
 type Props = {
@@ -10,6 +13,8 @@ type Props = {
   onMove: (move: string) => void;
   lastMove?: string;
   hint?: string;
+  brilliantReview?: Review | null;
+  celebrateBrilliant?: boolean;
   onFlip?: () => void;
   onPrevious?: () => void;
   onNext?: () => void;
@@ -18,7 +23,7 @@ type Props = {
   children?: React.ReactNode;
 };
 
-export function Board({ fen, disabled, orientation, onMove, lastMove, hint, onFlip, onPrevious, onNext, canPrevious, canNext, children }: Props) {
+export function Board({ fen, disabled, orientation, onMove, lastMove, hint, brilliantReview, celebrateBrilliant = false, onFlip, onPrevious, onNext, canPrevious, canNext, children }: Props) {
   const game = new Chess(fen);
   const [selected, setSelected] = useState<Square | null>(null);
   const [promotion, setPromotion] = useState<{ from: Square; to: Square } | null>(null);
@@ -30,6 +35,7 @@ export function Board({ fen, disabled, orientation, onMove, lastMove, hint, onFl
   const moves = selected ? game.moves({ square: selected, verbose: true }) : [];
   const destinations = new Set(moves.map(m => m.to));
   const checkedKing = game.isCheck() ? game.board().flat().find(p => p?.color === game.turn() && p.type === 'k')?.square : null;
+  const brilliant = brilliantReview ? brilliantEvidence(brilliantReview) : null;
 
   useEffect(() => { setSelected(null); setPromotion(null); }, [fen, orientation]);
   useEffect(() => { if (promotion) buttons.current.find(b => b?.dataset.square === promotion.to)?.blur(); }, [promotion]);
@@ -80,6 +86,7 @@ export function Board({ fen, disabled, orientation, onMove, lastMove, hint, onFl
           }}
         >
           {piece && <img draggable={!disabled && piece.color === game.turn()} src={`/pieces/${piece.color}${piece.type.toUpperCase()}.svg`} alt="" className="piece" />}
+          {brilliant && brilliantReview && brilliant.square === square && <BrilliantMoment key={brilliantReview.id} review={brilliantReview} celebrate={celebrateBrilliant} showMark={piece?.color === brilliantReview.color} />}
           {destinations.has(square) && <span className={piece ? 'capture-ring' : 'move-dot'} />}
           {index % 8 === 0 && <span className="coordinate rank">{square[1]}</span>}
           {index >= 56 && <span className="coordinate file">{square[0]}</span>}
@@ -99,7 +106,7 @@ export function Board({ fen, disabled, orientation, onMove, lastMove, hint, onFl
       </div>}
     </div>
     <div className="board-toolbar" dir="rtl">
-      <span className="caption-2">{children ?? 'اختار القطعة وبعدين مربع الوصول'}</span>
+      <span className="caption-2"><span className="board-instruction">{children ?? 'اختار القطعة وبعدين مربع الوصول'}</span>{brilliant && brilliantReview && <BrilliantMoment key={brilliantReview.id} review={brilliantReview} celebrate={celebrateBrilliant} caption />}</span>
       <div className="toolbar-actions">
         {onPrevious && <button type="button" className="icon-button" aria-label="النقلة السابقة" onClick={onPrevious} disabled={!canPrevious}><CaretRight size={20} /></button>}
         {onNext && <button type="button" className="icon-button" aria-label="النقلة التالية" onClick={onNext} disabled={!canNext}><CaretLeft size={20} /></button>}

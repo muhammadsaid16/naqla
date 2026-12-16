@@ -23,6 +23,21 @@ test('removing downloaded files requires confirmation and preserves learner prog
 test('download controls point to real signed APK and source/engine packages with matching checksums on a small phone',async({page,request})=>{
   const {createHash}=await import('node:crypto');const manifest=await(await request.get('/downloads/release.json')).json();
   for(const kind of ['apk','studio','stockfish']){const info=manifest[kind];const response=await request.get(info.url);expect(response.status()).toBe(200);const bytes=await response.body();expect(bytes.length).toBe(info.size);expect(createHash('sha256').update(bytes).digest('hex')).toBe(info.sha256);expect(bytes.subarray(0,2).toString()).toBe('PK');}
-  await page.setViewportSize({width:320,height:812});await page.goto('/');await panel(page);await expect(page.getByRole('link',{name:'حمّل تطبيق أندرويد APK',exact:true})).toHaveAttribute('href',manifest.apk.url);
+  await page.setViewportSize({width:320,height:812});await page.goto('/');
+  const mainDownload=page.getByRole('link',{name:'حمّل تطبيق أندرويد',exact:true});await expect(mainDownload).toHaveAttribute('href',manifest.apk.url);
+  const mainFile=page.waitForEvent('download');await mainDownload.click();expect((await mainFile).suggestedFilename()).toBe('naqlah-0.4.0.apk');
+  await panel(page);await expect(page.getByRole('link',{name:'حمّل تطبيق أندرويد APK',exact:true})).toHaveAttribute('href',manifest.apk.url);
   const download=page.waitForEvent('download');await page.getByRole('link',{name:'حمّل تطبيق أندرويد APK',exact:true}).click();expect((await download).suggestedFilename()).toBe('naqlah-0.4.0.apk');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'/tmp/naqlah-android-download-320.png'});
+});
+test('Brilliant is detected by the bundled engine after a cold offline reload', async ({page,context}) => {
+  await page.goto('/');await prepare(page);
+  await page.evaluate(() => localStorage.setItem('naqlah:game:v1', JSON.stringify({
+    pgn: '[SetUp "1"]\n[FEN "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 16"]\n\n*',
+    color: 'w', level: 0, reviews: [],
+  })));
+  await context.setOffline(true);await page.reload();
+  await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible();
+  await move(page,'b3','b8');
+  await expect(page.locator('.grade-badge.brilliant')).toHaveText('!!نقلة عبقرية');
+  await expect(page.locator('.history-move')).toHaveCount(2);
 });
