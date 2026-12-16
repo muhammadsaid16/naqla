@@ -325,7 +325,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,su
 .coach-focus > p { grid-column:1 / -1; }
 .coach-focus label { min-height:44px; gap:8px; }
 .coach-candidates { gap:8px; }
-.coach-candidates > div { padding:8px 12px; }
+.coach-candidates > div { padding:8px 12px; flex-wrap:wrap; }
 .coach-explorer > .game-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
 .coach-explorer > .game-actions .button { padding:8px; font-size:.875rem; line-height:1.25rem; }
 .pgn-review { display:grid; gap:8px; }

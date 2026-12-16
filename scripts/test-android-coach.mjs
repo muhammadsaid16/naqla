@@ -15,12 +15,12 @@ try {
   await page.getByRole('navigation').getByRole('button', { name: 'خطتك', exact: true }).click();
   await page.getByRole('button', { name: 'ابدأ جلستي مع المدرب', exact: true }).click();
   await taskDetails(page);await page.getByLabel('تهديد الخصم وردّه', { exact: true }).check();
-  await taskBoard(page);for (const uci of ['e1e7', 'e1e8']) { await page.locator(`[data-square=${uci.slice(0, 2)}]`).click(); await page.locator(`[data-square=${uci.slice(2, 4)}]`).click(); }
-  await taskDetails(page);await page.getByRole('button', { name: 'اختار المرشح 2', exact: true }).click();
+  await taskBoard(page);for (const uci of ['e1e8']) { await page.locator(`[data-square=${uci.slice(0, 2)}]`).click(); await page.locator(`[data-square=${uci.slice(2, 4)}]`).click(); }
+  await taskDetails(page);await page.getByRole('button', { name: 'اختار المرشح 1', exact: true }).click();
   await page.getByRole('button', { name: 'راجع قراري وتوقّعي', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'قرار وحساب مستقلّان.', exact: true })).toBeVisible({ timeout: 60000 });
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('naqlah:progress:v1')));
-  expect(saved.coachAttempts).toHaveLength(1); expect(saved.coachAttempts[0].prediction).toBeNull();
+  expect(saved.coachAttempts).toHaveLength(1); expect(saved.coachAttempts[0].candidates).toEqual(['e1e8']); expect(saved.coachAttempts[0].prediction).toBeNull();
   await device.shell('am force-stop org.naqlah.chess'); await device.shell('am start -n org.naqlah.chess/.MainActivity');
   page = await (await device.webView({ pkg: 'org.naqlah.chess' })).page(); page.on('pageerror', e => errors.push(e.message));
   await expect(page.getByText('المحرك جاهز', { exact: true })).toBeVisible({ timeout: 60000 });

@@ -20,7 +20,7 @@ export function CoachHub({ progress, ready, initialId, onSave, onHelp, onOpening
   if (tasks) return <section className="coach-hub" aria-label="جلسة المدرب"><header className="learning-section-heading"><div><span className="eyebrow">مدرّبك الشخصي</span><h2 className="heading-5">{index < tasks.length ? <>جلسة المدرب · <bdi dir="ltr">{index + 1} / {tasks.length}</bdi></> : 'خلصت جلسة المدرب'}</h2></div><button type="button" className="text-button" onClick={() => { setTasks(null); setIndex(0); }}>ارجع لملف المدرب</button></header>{index < tasks.length ? <CoachExercise key={`${index}-${tasks[index].puzzle.id}`} task={tasks[index]} ready={ready} onHelp={onHelp} onSave={onSave} onNext={() => setIndex(i => i + 1)} /> : <div className="coach-finish"><CheckCircle size={32} aria-hidden="true" /><p className="body-3">قراراتك اتحفظت في ملفك. الحل بمساعدة يفضل مراجعة، والحل المستقل في موقف مختلف دليل إضافي على الفهم.</p><button type="button" className="button primary" onClick={() => { setTasks(null); setIndex(0); }}>شوف ملفي بعد الجلسة</button></div>}</section>;
   return <section className="coach-hub" aria-label="ملف المدرب الشخصي">
     <SectionNav label="أقسام مدربي" value={section} onChange={setSection} items={[{id:'profile',label:'جلستي'},{id:'weekly',label:'تقرير الأسبوع'},{id:'openings',label:'افتتاحياتي'},{id:'defense',label:'معمل الدفاع'}]}/>
-    {section==='profile'?<>    <header className="coach-home-heading"><div className="icon-tile accent"><Brain size={28} aria-hidden="true" /></div><div><span className="eyebrow">خطوتك الجاية مع مدرّبك</span><h2 className="heading-4">نفهم قرارك، ونبني عليه.</h2><p className="body-3 muted">جلسة من موقف وموقف مشابه، حوالي ١٠ دقايق حسب تفكيرك. تختار بديلين وتتوقع الرد، وبعدها نراجع الحساب سوا.</p></div></header>
+    {section==='profile'?<>    <header className="coach-home-heading"><div className="icon-tile accent"><Brain size={28} aria-hidden="true" /></div><div><span className="eyebrow">خطوتك الجاية مع مدرّبك</span><h2 className="heading-4">نفهم قرارك، ونبني عليه.</h2><p className="body-3 muted">جلسة من موقف وموقف مشابه، حوالي ١٠ دقايق حسب تفكيرك. تختار نقلة وتتوقع الرد، ولو حابب تضيف بديل نقارنهم سوا.</p></div></header>
     <button type="button" className="button primary" disabled={!ready} onClick={() => { setTasks(coachSession(progress)); setIndex(0); }}><Target size={20} aria-hidden="true" />ابدأ جلستي مع المدرب</button>
     <div className="coach-overview"><div><span className="caption-2 muted">تركيزك الحالي</span><strong className="title-2">{skillNames[profile.skill]}</strong><p className="body-6 muted">{profile.observations < 3 ? 'لسه بنجمع أدلة. الاختيار مبدئي من اختبارك وسجل التدريب المتاح.' : 'الاختيار بيجمع نتائج اختباراتك ومحاولات التدريب، والمواقف المستحقة من لعبك لها الأولوية.'}</p></div><div><strong className="heading-5">{profile.independent}</strong><span className="body-6 muted">مواقف مختلفة اتحلت باستقلال في جلسات المدرب</span></div><div><strong className="heading-5"><bdi dir="ltr">{profile.helped} / {profile.recent}</bdi></strong><span className="body-6 muted">قرارات بمساعدة في آخر {profile.recent} محاولة مكتملة</span></div></div>
 
@@ -33,6 +33,8 @@ export function CoachHub({ progress, ready, initialId, onSave, onHelp, onOpening
 function CoachExercise({ task, ready, onSave, onNext, onHelp }: { onHelp: (id: string, level: number) => void; task: CoachTask; ready: boolean; onSave: (a: CoachAttempt) => void; onNext: () => void }) {
   const root = task.puzzle.fen;
   const [candidates, setCandidates] = useState<string[]>([]);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [boardRequest, setBoardRequest] = useState(0);
   const [focus, setFocus] = useState<CoachFocus | ''>('');
   const [played, setPlayed] = useState<string | null>(null);
   const [prediction, setPrediction] = useState<string | null>(null);
@@ -50,8 +52,15 @@ function CoachExercise({ task, ready, onSave, onNext, onHelp }: { onHelp: (id: s
   useEffect(() => () => controller.current?.abort(), []);
   const after = new Chess(root); if (played) playUci(after, played);
   const finished = !!played && after.isGameOver();
-  const enough = candidates.length >= Math.min(2, new Chess(root).moves().length);
-  const fen = outcome ? view : played ? after.fen() : root;
+  const candidateLimit = Math.min(2, new Chess(root).moves().length);
+  const candidatePosition = new Chess(root); if (preview) playUci(candidatePosition, preview);
+  const fen = outcome ? view : played ? after.fen() : candidatePosition.fen();
+  function addCandidate() {
+    setPreview(null); setError(''); setBoardRequest(value => value + 1);
+  }
+  function commitCandidate(move: string) {
+    setPlayed(move); setPrediction(null); setError(''); setBoardRequest(value => value + 1);
+  }
   async function help(reveal = false) {
     if (running.current || outcome) return;
     const level = reveal ? 4 : Math.min(3, hintLevel + 1);
@@ -80,16 +89,34 @@ function CoachExercise({ task, ready, onSave, onNext, onHelp }: { onHelp: (id: s
   const minimumHint = hintLevel === 4;
   return <div className="coach-exercise">
     <div className="coach-task-heading"><span className="skill-chip">{task.kind === 'transfer' ? 'اختبار فهم في موقف مختلف' : task.puzzle.source === 'game' ? 'راجع قرارًا من لعبك' : 'تدريب موجّه'}</span></div>
-    <TaskWorkspace className="coach-exercise-grid" label="قرارك ورد الخصم" attention={!!outcome} focusKey={task.puzzle.id}><section>
-      <Board fen={fen} orientation={new Chess(root).turn()} hint={!played && !outcome ? hint?.move : undefined} disabled={!ready || busy || !!outcome || finished || (!!played && !!prediction)} onMove={move => {
+    <TaskWorkspace className="coach-exercise-grid" label="قرارك ورد الخصم" attention={!!outcome || finished || (!played && !!preview)} focusKey={`${task.puzzle.id}:${boardRequest}`}><section>
+      <Board fen={fen} orientation={new Chess(root).turn()} hint={!played && !preview && !outcome ? hint?.move : undefined} disabled={!ready || busy || !!outcome || finished || (!!played ? !!prediction : !!preview)} onMove={move => {
         if (played) setPrediction(move);
-        else setCandidates(old => old.includes(move) ? old : [...old.slice(-1), move]);
-      }}>{outcome ? 'راجع البديل ورد الخصم على الرقعة.' : played ? finished ? 'النقلة أنهت الموقف؛ تقدر تراجع قرارك.' : 'دور الخصم: العب الرد اللي تتوقعه، قبل ما تشوف المحرك.' : 'اختار نقلتين مرشحتين على الرقعة؛ كل اختيار بيتسجل من نفس الموقف.'}</Board>
+        else if (candidates.includes(move)) setError('النقلة دي موجودة بالفعل. اختار نقلة مختلفة، أو كمّل بالمرشح المحفوظ.');
+        else if (candidates.length < candidateLimit) { setCandidates(old => [...old, move]); setPreview(move); setError(''); }
+      }}>{outcome ? 'راجع البديل ورد الخصم على الرقعة.' : played ? finished ? 'النقلة أنهت الموقف؛ تقدر تراجع قرارك.' : 'دور الخصم: العب الرد اللي تتوقعه، قبل ما تشوف المحرك.' : preview ? 'دي نقلتك المرشحة. كمّل بيها، أو اضغط إضافة نقلة لتجربة بديل من البداية.' : 'اختار نقلة من الموقف الأصلي. نقلة واحدة كفاية، وإضافة بديل اختيارية.'}</Board>
       {outcome && <div className="variation" dir="ltr">{lineToSan(root, outcome.best.pv, 6).map((san, i) => <button type="button" key={i} onClick={() => { const game = new Chess(root); outcome.best.pv.slice(0, i + 1).forEach(m => playUci(game, m)); setView(game.fen()); }}>{san}</button>)}</div>}
     </section><section className="coach-dialogue">
       {!outcome ? <>
         <fieldset className="coach-focus"><legend className="title-3">إيه أول حاجة فحصتها؟</legend><p className="caption-2 muted">اختيارك وصف منك؛ مش إجابة صح أو غلط.</p>{(Object.entries(focusNames) as [CoachFocus, string][]).map(([value, label]) => <label key={value}><input type="radio" name="coach-focus" value={value} checked={focus === value} onChange={() => setFocus(value)} disabled={busy} />{label}</label>)}</fieldset>
-        {!played ? <><h3 className="title-2">إيه النقلتين اللي بتفكّر فيهم؟</h3><div className="coach-candidates">{candidates.map((move, i) => <div key={move}><span className="notation">{sanFor(root, move)}</span><button type="button" className="button secondary" disabled={!focus || !enough || busy} onClick={() => { setPlayed(move); setPrediction(null); }}>اختار المرشح {i + 1}</button></div>)}</div><p className="body-6 muted">{enough ? 'اختار النقلة اللي ترجّحها، وبعدها توقّع أقوى رد للخصم.' : 'العب اختيارين مختلفين من نفس الموقف. مش هنكشف تقييمهما دلوقتي.'}</p></> : <><h3 className="title-2">تتوقّع الخصم يرد بإيه؟</h3><p className="body-3">نقلتك: <bdi>{sanFor(root, played)}</bdi>{prediction && <> · توقعك: <bdi>{sanFor(after.fen(), prediction)}</bdi></>}</p><button type="button" className="text-button" disabled={busy} onClick={() => { if (prediction) setPrediction(null); else if (!minimumHint) setPlayed(null); }}>غيّر {prediction ? 'توقع الرد' : 'اختيارك'}</button><button type="button" className="button primary" disabled={!ready || busy || !focus || (!prediction && !finished)} onClick={() => void submit()}>راجع قراري وتوقّعي</button></>}
+        {!played ? <>
+          <h3 className="title-2">إيه النقلة اللي بتفكّر فيها؟</h3>
+          <div className="coach-candidates">{candidates.map((move, i) => <div key={move}>
+            <span className="notation">{sanFor(root, move)}</span>
+            <button type="button" className="button secondary" disabled={!focus || busy} onClick={() => commitCandidate(move)}>اختار المرشح {i + 1}</button>
+            <button type="button" className="text-button" aria-label={`حذف المرشح ${i + 1}`} disabled={busy} onClick={() => {
+              const remaining = candidates.filter(candidate => candidate !== move); setCandidates(remaining);
+              if (preview === move) setPreview(remaining.at(-1) ?? null);
+              setError('');
+            }}>حذف</button>
+          </div>)}</div>
+          <div className="game-actions">
+            {!!preview && candidates.length < candidateLimit && <button type="button" className="button secondary" disabled={!ready || busy} onClick={addCandidate}>إضافة نقلة</button>}
+            {!preview && candidates.length > 0 && <button type="button" className="text-button" disabled={busy} onClick={() => {setPreview(candidates[candidates.length - 1]);setError('');}}>إلغاء إضافة النقلة</button>}
+          </div>
+          <p className="body-6 muted" role="status">{candidates.length ? 'نقلة واحدة كفاية. اختار مرشحك وكمّل لتوقّع رد الخصم. تقدر تقارن بين نقلتين كحد أقصى، أو تحذف مرشحًا لتجربة غيره.' : 'العب نقلة على الرقعة. لو حابب تقارن ببديل، اضغط إضافة نقلة بعد اختيارك الأول.'}</p>
+        </> : <><h3 className="title-2">تتوقّع الخصم يرد بإيه؟</h3><p className="body-3">نقلتك: <bdi>{sanFor(root, played)}</bdi>{prediction && <> · توقعك: <bdi>{sanFor(after.fen(), prediction)}</bdi></>}</p><button type="button" className="text-button" disabled={busy || (!prediction && minimumHint)} onClick={() => { if (prediction) {setPrediction(null);setBoardRequest(value => value + 1);} else if (!minimumHint) {setPlayed(null);setPreview(played);} }}>غيّر {prediction ? 'توقع الرد' : 'اختيارك'}</button><button type="button" className="button primary" disabled={!ready || busy || !focus || (!prediction && !finished)} onClick={() => void submit()}>راجع قراري وتوقّعي</button></>}
+
         {!played && <div className="game-actions"><button type="button" className="button secondary" disabled={!ready || busy || hintLevel >= 3} onClick={() => void help()}><Lightbulb size={18} aria-hidden="true" />{hintLevel ? 'التلميح التالي' : 'ساعدني بسؤال'}</button><button type="button" className="text-button" disabled={!ready || busy || !focus} onClick={() => void help(true)}>اكشف النقلة وسجّل مساعدة</button></div>}
         {hint && <p className="inline-note body-6" aria-live="polite">تلميح {hintLevel} / ٤: {hint.text}</p>}
         {busy && <p className="body-6 muted" role="status">بنراجع الاختيارات محليًا بنفس ميزانية البحث…</p>}

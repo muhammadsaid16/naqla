@@ -1,18 +1,18 @@
 {
-  "version": "0.9.0",
+  "version": "0.9.1",
   "apk": {
-    "url": "/downloads/naqlah-0.9.0.apk",
-    "size": 3589767,
-    "sha256": "2340becee229a83be1391e2037235cc5f22d8aed1399e5badeb9112deac1e3d7"
+    "url": "/downloads/naqlah-0.9.1.apk",
+    "size": 3590099,
+    "sha256": "65cef4a983eb00403cb9e8c00224984a369e96e1cbba446793fb35553f517392"
   },
   "studio": {
-    "url": "/downloads/naqlah-android-studio-0.9.0.zip",
-    "size": 3660967,
-    "sha256": "f6ce4af17753507b9220bf7056f2067894f0dc5512a6174f4d1207ee503b745a"
+    "url": "/downloads/naqlah-android-studio-0.9.1.zip",
+    "size": 3664026,
+    "sha256": "0b21734b112ed288b5fb2e974d42a1904861083b01f082b7665743381e60299f"
   },
   "stockfish": {
     "url": "/downloads/stockfish-19-lite-nnue.zip",
     "size": 1227660,
-    "sha256": "549f478b0041ea9473a9ede3498453a7820f905265f787f0f4538057ba8888bf"
+    "sha256": "b9917157c5cd7690cc8cb6eace27cd77ab753cce34ad7311e6d727aa00c381ce"
   }
 }
