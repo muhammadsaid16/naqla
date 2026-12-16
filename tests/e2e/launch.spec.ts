@@ -1,9 +1,10 @@
+import {learningSection,progressSection,taskDetails} from './navigation';
 import { test, expect } from '@playwright/test';
 const key='naqlah:progress:v1';
 test('corrupt storage is preserved through training and reload, and explicit recovery replaces it safely',async({page})=>{
   await page.addInitScript(({key})=>{if(!sessionStorage.getItem('seeded')){localStorage.setItem(key,'{original-corrupt');sessionStorage.setItem('seeded','yes');}},{key});
   await page.goto('/#learn');await expect(page.getByText('سجلّك المحفوظ محتاج استرجاع.',{exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'ابدأ الاختبار العملي',exact:true}).click();await page.getByRole('button',{name:'مش عارف، تخطّى الموقف'}).click();await page.getByRole('button',{name:'الموقف اللي بعده',exact:true}).click();expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe('{original-corrupt');
+  await learningSection(page,'الاختبارات');await page.getByRole('button',{name:'ابدأ الاختبار العملي',exact:true}).click();await taskDetails(page);await page.getByRole('button',{name:'مش عارف، تخطّى الموقف'}).click();await page.getByRole('button',{name:'الموقف اللي بعده',exact:true}).click();expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe('{original-corrupt');
   const downloaded=page.waitForEvent('download');await page.getByRole('button',{name:'نزّل السجل الأصلي للاسترجاع',exact:true}).click();expect((await downloaded).suggestedFilename()).toBe('naqlah-recovery-original.json');
   await page.reload();await expect(page.getByText('سجلّك المحفوظ محتاج استرجاع.',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'النسخ والاسترجاع',exact:true}).click();const backup=await page.evaluate(async()=>{const path='/src/lib/';return(await import(path+'progress.ts')).freshProgress();});
@@ -20,13 +21,13 @@ test('another tab changing progress pauses writes until the user reloads the new
 test('alternative forms rotate and completed history survives a reload',async({page})=>{
   await page.goto('/#learn');
   for(const form of ['A','B','C']){
-    await expect(page.getByLabel('نموذج الاختبار',{exact:true})).toHaveValue(form);
+    await learningSection(page,'الاختبارات');await expect(page.getByLabel('نموذج الاختبار',{exact:true})).toHaveValue(form);
     await page.getByRole('button',{name:form==='A'?'ابدأ الاختبار العملي':'أعد الاختبار العملي',exact:true}).click();
-    for(let i=0;i<8;i++){await page.getByRole('button',{name:'مش عارف، تخطّى الموقف'}).click();await page.getByRole('button',{name:i===7?'احفظ نتيجتي وشوف الخطة':'الموقف اللي بعده',exact:true}).click();}
+    for(let i=0;i<8;i++){await taskDetails(page);await page.getByRole('button',{name:'مش عارف، تخطّى الموقف'}).click();await page.getByRole('button',{name:i===7?'احفظ نتيجتي وشوف الخطة':'الموقف اللي بعده',exact:true}).click();}
     await page.reload();
   }
   const stored=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)!).practicalHistory,key);expect(stored.map((r:any)=>r.form)).toEqual(['A','B','C']);expect(new Set(stored.flatMap((r:any)=>r.answers.map((a:any)=>a.taskId))).size).toBe(24);
-  await page.getByRole('navigation',{name:'التنقل الرئيسي'}).getByRole('button',{name:'تقدّمك',exact:true}).click();await expect(page.getByRole('heading',{name:'راجع قراراتك مع الوقت.',exact:true})).toBeVisible();
+  await page.getByRole('navigation',{name:'التنقل الرئيسي'}).getByRole('button',{name:'تقدّمك',exact:true}).click();await progressSection(page,'الاختبارات');await expect(page.getByRole('heading',{name:'راجع قراراتك مع الوقت.',exact:true})).toBeVisible();
 });
 
 test('trial notes stay local, exports omit free text by default, and organizer imports are deduplicated',async({page})=>{

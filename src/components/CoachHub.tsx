@@ -1,7 +1,9 @@
+import {TaskWorkspace} from './TaskWorkspace';
 import { useEffect, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import { Brain, CheckCircle, Lightbulb, Target } from '@phosphor-icons/react';
 import { Board } from './Board';
+import {SectionNav} from './SectionNav';
 import { CoachInsights } from './CoachInsights';
 import { CoachExplorer } from './CoachExplorer';
 import { engine } from '../lib/engine';
@@ -10,18 +12,21 @@ import { assessCoach, coachHint, coachProfile, coachSession, focusNames, gameLes
 import { skillNames, type CoachAttempt, type CoachFocus, type EngineLine, type Progress } from '../lib/types';
 
 export function CoachHub({ progress, ready, initialId, onSave, onHelp, onOpening, onDefense }: { onOpening: (id: string) => void; onDefense: (id: string) => void; onHelp: (id: string, level: number) => void; progress: Progress; ready: boolean; initialId?: string; onSave: (a: CoachAttempt) => void }) {
+  const [section,setSection]=useState<'profile'|'weekly'|'openings'|'defense'>('profile');
   const [tasks, setTasks] = useState<CoachTask[] | null>(() => initialId !== undefined ? coachSession(progress, initialId) : null);
   const [index, setIndex] = useState(0);
   const profile = coachProfile(progress);
   const lesson = gameLesson(progress.reviews.slice(-30));
-  if (tasks) return <section className="coach-hub" aria-label="جلسة المدرب"><p className="caption-2 muted">القرارات المكتملة محفوظة. التلميحات تفضل مسجلة لليوم حتى لو خرجت، والمسودة غير المؤكدة لا تدخل الإتقان.</p><header className="learning-section-heading"><div><span className="eyebrow">مدرّبك الشخصي</span><h2 className="heading-5">{index < tasks.length ? <>نفكّر، نراجع، ونختبر الفهم · <bdi dir="ltr">{index + 1} / {tasks.length}</bdi></> : 'خلصت جلسة المدرب'}</h2></div><button type="button" className="text-button" onClick={() => { setTasks(null); setIndex(0); }}>ارجع لملف المدرب</button></header>{index < tasks.length ? <CoachExercise key={`${index}-${tasks[index].puzzle.id}`} task={tasks[index]} ready={ready} onHelp={onHelp} onSave={onSave} onNext={() => setIndex(i => i + 1)} /> : <div className="coach-finish"><CheckCircle size={32} aria-hidden="true" /><p className="body-3">قراراتك اتحفظت في ملفك. الحل بمساعدة يفضل مراجعة، والحل المستقل في موقف مختلف دليل إضافي على الفهم.</p><button type="button" className="button primary" onClick={() => { setTasks(null); setIndex(0); }}>شوف ملفي بعد الجلسة</button></div>}</section>;
+  if (tasks) return <section className="coach-hub" aria-label="جلسة المدرب"><header className="learning-section-heading"><div><span className="eyebrow">مدرّبك الشخصي</span><h2 className="heading-5">{index < tasks.length ? <>جلسة المدرب · <bdi dir="ltr">{index + 1} / {tasks.length}</bdi></> : 'خلصت جلسة المدرب'}</h2></div><button type="button" className="text-button" onClick={() => { setTasks(null); setIndex(0); }}>ارجع لملف المدرب</button></header>{index < tasks.length ? <CoachExercise key={`${index}-${tasks[index].puzzle.id}`} task={tasks[index]} ready={ready} onHelp={onHelp} onSave={onSave} onNext={() => setIndex(i => i + 1)} /> : <div className="coach-finish"><CheckCircle size={32} aria-hidden="true" /><p className="body-3">قراراتك اتحفظت في ملفك. الحل بمساعدة يفضل مراجعة، والحل المستقل في موقف مختلف دليل إضافي على الفهم.</p><button type="button" className="button primary" onClick={() => { setTasks(null); setIndex(0); }}>شوف ملفي بعد الجلسة</button></div>}</section>;
   return <section className="coach-hub" aria-label="ملف المدرب الشخصي">
-    <header className="coach-home-heading"><div className="icon-tile accent"><Brain size={28} aria-hidden="true" /></div><div><span className="eyebrow">خطوتك الجاية مع مدرّبك</span><h2 className="heading-4">نفهم قرارك، ونبني عليه.</h2><p className="body-3 muted">جلسة من موقف وموقف مشابه، حوالي ١٠ دقايق حسب تفكيرك. تختار بديلين وتتوقع الرد، وبعدها نراجع الحساب سوا.</p></div></header>
-    <div className="coach-overview"><div><span className="caption-2 muted">تركيزك الحالي</span><strong className="title-2">{skillNames[profile.skill]}</strong><p className="body-6 muted">{profile.observations < 3 ? 'لسه بنجمع أدلة. الاختيار مبدئي من اختبارك وسجل التدريب المتاح.' : 'الاختيار بيجمع نتائج اختباراتك ومحاولات التدريب، والمواقف المستحقة من لعبك لها الأولوية.'}</p></div><div><strong className="heading-5">{profile.independent}</strong><span className="body-6 muted">مواقف مختلفة اتحلت باستقلال في جلسات المدرب</span></div><div><strong className="heading-5"><bdi dir="ltr">{profile.helped} / {profile.recent}</bdi></strong><span className="body-6 muted">قرارات بمساعدة في آخر {profile.recent} محاولة مكتملة</span></div></div>
+    <SectionNav label="أقسام مدربي" value={section} onChange={setSection} items={[{id:'profile',label:'جلستي'},{id:'weekly',label:'تقرير الأسبوع'},{id:'openings',label:'افتتاحياتي'},{id:'defense',label:'معمل الدفاع'}]}/>
+    {section==='profile'?<>    <header className="coach-home-heading"><div className="icon-tile accent"><Brain size={28} aria-hidden="true" /></div><div><span className="eyebrow">خطوتك الجاية مع مدرّبك</span><h2 className="heading-4">نفهم قرارك، ونبني عليه.</h2><p className="body-3 muted">جلسة من موقف وموقف مشابه، حوالي ١٠ دقايق حسب تفكيرك. تختار بديلين وتتوقع الرد، وبعدها نراجع الحساب سوا.</p></div></header>
     <button type="button" className="button primary" disabled={!ready} onClick={() => { setTasks(coachSession(progress)); setIndex(0); }}><Target size={20} aria-hidden="true" />ابدأ جلستي مع المدرب</button>
+    <div className="coach-overview"><div><span className="caption-2 muted">تركيزك الحالي</span><strong className="title-2">{skillNames[profile.skill]}</strong><p className="body-6 muted">{profile.observations < 3 ? 'لسه بنجمع أدلة. الاختيار مبدئي من اختبارك وسجل التدريب المتاح.' : 'الاختيار بيجمع نتائج اختباراتك ومحاولات التدريب، والمواقف المستحقة من لعبك لها الأولوية.'}</p></div><div><strong className="heading-5">{profile.independent}</strong><span className="body-6 muted">مواقف مختلفة اتحلت باستقلال في جلسات المدرب</span></div><div><strong className="heading-5"><bdi dir="ltr">{profile.helped} / {profile.recent}</bdi></strong><span className="body-6 muted">قرارات بمساعدة في آخر {profile.recent} محاولة مكتملة</span></div></div>
+
     {lesson && <article className="coach-lesson"><span className="eyebrow">درس من آخر {lesson.total} نقلة محفوظة</span><h3 className="title-2">{lesson.title}</h3><p className="body-6 muted">الفكرة ظهرت كبديل أقوى في {lesson.count} مواقف مستقرة التحليل. {lesson.advice}</p><button type="button" className="text-button accent-text" onClick={() => { setTasks(coachSession(progress, lesson.puzzleId)); setIndex(0); }}>راجع قرارًا من لعبي</button></article>}
-    <CoachInsights progress={progress} ready={ready} onOpening={onOpening} onDefense={onDefense} onTrain={id=>{setTasks(coachSession(progress,id));setIndex(0);}} />
-    <details className="coach-profile"><summary className="title-3">الأدلة وراء خطة مدرّبك</summary><p className="body-6 muted">في آخر {profile.recent} محاولة مكتملة: {profile.predicted} توقعًا لرد الخصم، منها {profile.missedReply} توقعًا كان أضعف من رد المحرك. ده وصف للإجابات، مش تشخيص لطريقة تفكيرك أو تصنيف Elo.</p><div className="coach-skill-list">{profile.evidence.map(e => <div key={e.skill}><strong className="title-4">{skillNames[e.skill]}</strong><span className="body-6 muted">تقدير تدريبي {e.estimate}٪ · {e.attempts} محاولة تطبيق مسجلة</span></div>)}</div><p className="caption-2 muted">التلميحات وإعادة نفس الموقف في نفس اليوم لا ترفع سجل الإتقان. كل البيانات والتحليل على جهازك.</p></details>
+
+    <details className="coach-profile"><summary className="title-3">الأدلة وراء خطة مدرّبك</summary><p className="body-6 muted">في آخر {profile.recent} محاولة مكتملة: {profile.predicted} توقعًا لرد الخصم، منها {profile.missedReply} توقعًا كان أضعف من رد المحرك. ده وصف للإجابات، مش تشخيص لطريقة تفكيرك أو تصنيف Elo.</p><div className="coach-skill-list">{profile.evidence.map(e => <div key={e.skill}><strong className="title-4">{skillNames[e.skill]}</strong><span className="body-6 muted">تقدير تدريبي {e.estimate}٪ · {e.attempts} محاولة تطبيق مسجلة</span></div>)}</div><p className="caption-2 muted">التلميحات وإعادة نفس الموقف في نفس اليوم لا ترفع سجل الإتقان. كل البيانات والتحليل على جهازك.</p></details></>:<>    <CoachInsights section={section} progress={progress} ready={ready} onOpening={onOpening} onDefense={onDefense} onTrain={id=>{setTasks(coachSession(progress,id));setIndex(0);}} /></>}
   </section>;
 }
 
@@ -74,8 +79,8 @@ function CoachExercise({ task, ready, onSave, onNext, onHelp }: { onHelp: (id: s
   }
   const minimumHint = hintLevel === 4;
   return <div className="coach-exercise">
-    <div className="coach-task-heading"><span className="skill-chip">{task.kind === 'transfer' ? 'اختبار فهم في موقف مختلف' : task.puzzle.source === 'game' ? 'راجع قرارًا من لعبك' : 'تدريب موجّه'}</span><p className="body-6 muted">{task.reason}</p></div>
-    <div className="coach-exercise-grid"><section>
+    <div className="coach-task-heading"><span className="skill-chip">{task.kind === 'transfer' ? 'اختبار فهم في موقف مختلف' : task.puzzle.source === 'game' ? 'راجع قرارًا من لعبك' : 'تدريب موجّه'}</span></div>
+    <TaskWorkspace className="coach-exercise-grid" label="قرارك ورد الخصم" attention={!!outcome} focusKey={task.puzzle.id}><section>
       <Board fen={fen} orientation={new Chess(root).turn()} hint={!played && !outcome ? hint?.move : undefined} disabled={!ready || busy || !!outcome || finished || (!!played && !!prediction)} onMove={move => {
         if (played) setPrediction(move);
         else setCandidates(old => old.includes(move) ? old : [...old.slice(-1), move]);
@@ -94,8 +99,8 @@ function CoachExercise({ task, ready, onSave, onNext, onHelp }: { onHelp: (id: s
         <div className="coach-candidates">{outcome.result.candidates.map((move,i)=><div key={move}><bdi>{sanFor(root,move)}</bdi><span className="body-6 muted">{outcome.result.candidateLosses[i]<=30 ? 'اختيار قوي في البحث' : 'أضعف من البديل المحسوب'}</span></div>)}</div><p className="body-6 muted">{detectMotif(root, outcome.best.pv).explanation}</p><p className="inline-note body-6">{hintLevel > 0 ? 'اتسجلت محاولة بمساعدة؛ المراجعة ترجع قريب، والحل ده مش إتقان مستقل.' : 'أول محاولة للموقف في اليوم تدخل سجل التدريب. تكراره اليوم لا يرفع الإتقان.'}</p>
         <button type="button" className="button secondary" onClick={() => setExploring(true)}>اسأل عن نقلتي والبدائل</button><button type="button" className="button primary" onClick={onNext}>{task.kind === 'review' ? 'اختبر الفهم في موقف مختلف' : 'أنهِ جلسة المدرب'}</button>
       </>}
-      {error && <p className="error-message" role="alert">{error}</p>}
-    </section></div>
+      {error && <p className="error-message" role="alert">{error}</p>}<p className="body-6 muted">{task.reason}</p><p className="caption-2 muted">القرارات المكتملة محفوظة. التلميحات تفضل مسجلة لليوم حتى لو خرجت، والمسودة غير المؤكدة لا تدخل الإتقان.</p>
+    </section></TaskWorkspace>
     {exploring && outcome && <CoachExplorer fen={root} best={outcome.best} actual={outcome.actual} onClose={() => setExploring(false)} />}
   </div>;
 }

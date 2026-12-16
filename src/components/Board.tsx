@@ -4,9 +4,11 @@ import { ArrowsClockwise, CaretLeft, CaretRight } from '@phosphor-icons/react';
 import { BrilliantMoment } from './BrilliantMoment';
 import { brilliantEvidence } from '../lib/analysis';
 import type { Review } from '../lib/types';
+import {useBoardFit} from './useBoardFit';
 
 const names: Record<PieceSymbol, string> = { p: 'بيدق', n: 'حصان', b: 'فيل', r: 'رخ', q: 'وزير', k: 'ملك' };
 type Props = {
+  reserve?: number;
   fen: string;
   disabled?: boolean;
   orientation: Color;
@@ -23,7 +25,8 @@ type Props = {
   children?: React.ReactNode;
 };
 
-export function Board({ fen, disabled, orientation, onMove, lastMove, hint, brilliantReview, celebrateBrilliant = false, onFlip, onPrevious, onNext, canPrevious, canNext, children }: Props) {
+export function Board({ reserve=112, fen, disabled, orientation, onMove, lastMove, hint, brilliantReview, celebrateBrilliant = false, onFlip, onPrevious, onNext, canPrevious, canNext, children }: Props) {
+  const shell=useBoardFit(reserve);
   const game = new Chess(fen);
   const [selected, setSelected] = useState<Square | null>(null);
   const [promotion, setPromotion] = useState<{ from: Square; to: Square } | null>(null);
@@ -59,7 +62,7 @@ export function Board({ fen, disabled, orientation, onMove, lastMove, hint, bril
     if (event.key === 'Escape') setSelected(null);
   }
 
-  return <div className="board-shell">
+  return <div className="board-shell" ref={shell}>
     <div className="board" data-fen={fen} dir="ltr" role="group" aria-label="رقعة الشطرنج. استخدم الأسهم للتنقل واضغط مسافة أو إدخال لاختيار القطعة والمربع.">
       {squares.map((square, index) => {
         const piece = game.get(square);

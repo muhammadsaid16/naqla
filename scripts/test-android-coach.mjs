@@ -1,3 +1,4 @@
+import {taskDetails,taskBoard} from './workspace-navigation.mjs';
 import { _android, expect } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 const device = (await _android.devices()).find(d => d.serial() === (process.env.NAQLAH_ANDROID_SERIAL || 'emulator-5554'));
@@ -13,9 +14,9 @@ try {
   await expect(page.getByText('المحرك جاهز', { exact: true })).toBeVisible({ timeout: 60000 });
   await page.getByRole('navigation').getByRole('button', { name: 'خطتك', exact: true }).click();
   await page.getByRole('button', { name: 'ابدأ جلستي مع المدرب', exact: true }).click();
-  await page.getByLabel('تهديد الخصم وردّه', { exact: true }).check();
-  for (const uci of ['e1e7', 'e1e8']) { await page.locator(`[data-square=${uci.slice(0, 2)}]`).click(); await page.locator(`[data-square=${uci.slice(2, 4)}]`).click(); }
-  await page.getByRole('button', { name: 'اختار المرشح 2', exact: true }).click();
+  await taskDetails(page);await page.getByLabel('تهديد الخصم وردّه', { exact: true }).check();
+  await taskBoard(page);for (const uci of ['e1e7', 'e1e8']) { await page.locator(`[data-square=${uci.slice(0, 2)}]`).click(); await page.locator(`[data-square=${uci.slice(2, 4)}]`).click(); }
+  await taskDetails(page);await page.getByRole('button', { name: 'اختار المرشح 2', exact: true }).click();
   await page.getByRole('button', { name: 'راجع قراري وتوقّعي', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'قرار وحساب مستقلّان.', exact: true })).toBeVisible({ timeout: 60000 });
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('naqlah:progress:v1')));

@@ -33,7 +33,7 @@ test('mate feedback is terminal, survives reload once, and is removed when takin
 });
 test('320px coach conversation stays readable and offers its mobile board shortcut',async({page})=>{
  await page.setViewportSize({width:320,height:812});await seed(page,'4k3/8/5p2/3p4/2N5/8/8/4K3 w - - 0 12');
- await expect(page.locator('.coach-mobile-peek')).toBeVisible();await page.getByRole('button',{name:'تعليقات مدربي',exact:true}).click();await expect(page.getByLabel('تعليقات المدرب',{exact:true})).toBeInViewport();
- await page.getByLabel('تعليقات المدرب',{exact:true}).selectOption('brief');await page.reload();await ready(page);await expect(page.getByLabel('تعليقات المدرب',{exact:true})).toHaveValue('brief');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await expect(page.getByRole('navigation',{name:'لوحة المباراة',exact:true})).toBeVisible();await page.getByRole('button',{name:'تعليقات مدربي',exact:true}).click();await expect(page.getByLabel('تعليقات المدرب',{exact:true})).toBeInViewport();
+ await page.getByLabel('تعليقات المدرب',{exact:true}).selectOption('brief');await page.reload();await ready(page);await page.getByRole('button',{name:'تعليقات مدربي',exact:true}).click();await expect(page.getByLabel('تعليقات المدرب',{exact:true})).toHaveValue('brief');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.emulateMedia({reducedMotion:'reduce'});await expect(page.locator('.coach-bubble').last()).toHaveCSS('animation-name','none');
 });

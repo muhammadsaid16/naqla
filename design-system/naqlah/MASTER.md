@@ -1,0 +1,26 @@
+# Naqlah workspace design
+
+Task: make the whole board, current task, feedback and primary controls available on entry. This is an Arabic chess application, not a marketing page. Preserve existing learning and offline functions.
+
+## Direction
+
+Compact graphite workspaces, olive accent and existing original chess assets. Density 8, motion 2, variance 3. Keep the self-hosted Noto Sans Arabic face: its Arabic coverage and offline availability are essential. Use weight and grouping rather than oversized titles.
+
+- Base backgrounds: #181818, #1f1f1f, #272727. Text #f3f3ed, secondary #b9bab2. Accent #c2e88b with dark foreground.
+- Body 16/24, compact labels 14/20, page titles 24/32, panel titles 18/28. No letter spacing on connected Arabic script.
+- Spacing 4, 8, 12, 16, 24, 32px. Controls at least 44px. Panel radius 12px, control radius 8px, chessboard radius 4px.
+- Desktop: compact navigation rail, 52px top toolbar, board and bounded companion panel. Let available width and height determine the board size. No promotional banner above an active board.
+- Every board shows all eight ranks on entry, with its main actions immediately below. Lists and secondary evidence scroll within clearly bounded panels when necessary. Never hide overflow to make a layout test pass.
+- Mobile: board and immediate controls first, then the current coaching/task panel. Secondary modes and long libraries use direct section navigation. Keep the five existing bottom destinations and respect safe areas.
+- Learning: explicit destinations for coaching, today's plan, lessons, assessments and other drills. Progress: summary first, then tests, highlights and activity. Main actions belong at the start of their own view.
+- Keep errors, timeout, current threat and required next action adjacent to the board. Preserve every existing route and saved-data format.
+
+## Interaction
+
+Apply apple-design's predictability and instant press feedback. No new gesture or spring dependency is needed for this task. Functional floating toolbars may use a single translucent material; support reduced transparency, increased contrast and reduced motion with solid/static equivalents. Do not obscure keyboard focus with fixed navigation. Use a consistent focus ring and explicit accessible control labels.
+
+The skill database's generic marketing pattern and non-Arabic font suggestions did not fit this application and were not adopted. Product layout is grounded in the user's screenshots; focus visibility guidance was verified through the UI/UX skill's accessibility results.
+
+## Verification
+
+Measure board and action bounds at 1366×768, 1440×900, 1920×1080, 1024×768, 390×844 and 320×667. Check fresh entry, a saved Coach Mode match, intervention and long comment states, openings, exercises and assessments. Exercise each section navigation, keyboard focus and reduced-motion state. Preserve offline web and identical Android bundles.

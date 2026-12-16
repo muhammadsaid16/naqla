@@ -21,13 +21,16 @@ for (const reduced of [false, true]) {
     });
     await page.locator('[data-square=b3]').click(); await page.locator('[data-square=b8]').click();
     await expect(page.locator('.grade-badge.brilliant')).toHaveText('!!نقلة عبقرية');
+    if(reduced)await page.getByRole('button',{name:'تحليل نقلتي',exact:true}).click();
     await expect(page.getByRole('heading', { name: 'تضحية قوية، وحساب أبعد.' })).toBeVisible();
     const observed = await page.evaluate(() => (window as unknown as { brilliantObserved: { found: boolean; animation: string; square: string } }).brilliantObserved);
     expect(observed).toMatchObject({ found: true, square: 'b8', animation: reduced ? 'none' : 'brilliant-caption' });
     await expect(page.locator('.brilliant-caption')).toContainText('Qb8+');
+    if(reduced)await page.getByRole('button',{name:'الرقعة',exact:true}).click();
     await expect(page.locator('[data-square=b8] img')).toHaveAttribute('src', '/pieces/bN.svg');
     await expect(page.locator('[data-square=b8] .brilliant-mark')).toHaveCount(0);
     await expect(page.locator('.brilliant-moment, .brilliant-caption')).toHaveCount(0);
+    if(reduced)await page.getByRole('button',{name:'تحليل نقلتي',exact:true}).click();
     await page.getByRole('button', {name:'افهم النقلة',exact:true}).click();
     await page.locator('.variation button').first().click();
     await page.getByRole('button', {name:'ارجع للمباراة'}).click();
@@ -35,7 +38,9 @@ for (const reduced of [false, true]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.reload();
     await expect(page.getByText('المحرك جاهز', { exact: true })).toBeVisible();
+    if(reduced)await page.getByRole('button',{name:'تحليل نقلتي',exact:true}).click();
     await expect(page.locator('.grade-badge.brilliant')).toBeVisible();
+    if(reduced)await page.getByRole('button',{name:'الرقعة',exact:true}).click();
     await expect(page.locator('.brilliant-moment')).toHaveCount(0);
     await page.getByRole('button', { name: 'مباراة جديدة', exact: true }).click();
     await page.getByRole('button', { name: 'ابدأ المباراة', exact: true }).click();

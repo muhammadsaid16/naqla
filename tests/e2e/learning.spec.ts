@@ -1,27 +1,28 @@
+import {learningSection,taskDetails,taskBoard} from './navigation';
 import { test, expect, type Page } from '@playwright/test';
 async function ready(page:Page,hash='learn'){await page.goto('/#'+hash);await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible();}
 async function move(page:Page,uci:string){await page.locator(`[data-square=${uci.slice(0,2)}]`).click();await page.locator(`[data-square=${uci.slice(2,4)}]`).click();if(uci[4])await page.getByRole('button',{name:uci[4]==='q'?'ترقية إلى وزير':'ترقية إلى حصان',exact:true}).click();}
 test('diagnostic produces a skill profile, personalizes an unstarted plan, and survives reload',async({page})=>{
-  await ready(page);await page.getByRole('button',{name:'ابدأ اختبار المستوى'}).click();
+  await ready(page);await learningSection(page,'الاختبارات');await page.getByRole('button',{name:'ابدأ اختبار المستوى'}).click();
   // Intentionally miss both safety questions; answer the other six correctly.
   const answers=[1,1,2,1,1,2,0,1];
   for(let i=0;i<8;i++){await page.locator('.diagnostic-panel .quiz-choice').nth(answers[i]).click();await page.getByRole('button',{name:'ثبّت الإجابة'}).click();await page.getByRole('button',{name:i===7?'شوف نتيجتك وخطتك':'السؤال اللي بعده'}).click();}
   await expect(page.getByText(/نركّز حاليًا على حماية القطع/)).toBeVisible();
-  await expect(page.locator('.daily-task').first()).toContainText('روتين التفكير قبل النقلة');
+  await learningSection(page,'خطة اليوم');await expect(page.locator('.daily-task').first()).toContainText('روتين التفكير قبل النقلة');
   const p=await page.evaluate(()=>JSON.parse(localStorage.getItem('naqlah:progress:v1')!));expect(p.assessment.answers.filter((a:{correct:boolean})=>a.correct)).toHaveLength(6);expect(p.skills.safety).toEqual({successes:0,failures:0});
-  await page.reload();await expect(page.getByRole('button',{name:'أعد اختبار المستوى'})).toBeVisible();await expect(page.locator('.daily-task')).toHaveCount(6);
+  await page.reload();await learningSection(page,'الاختبارات');await expect(page.getByRole('button',{name:'أعد اختبار المستوى'})).toBeVisible();await learningSection(page,'خطة اليوم');await expect(page.locator('.daily-task')).toHaveCount(6);
 });
 
 test('endgame lesson checks understanding separately from real board practice on a small phone',async({page})=>{
   await page.setViewportSize({width:320,height:800});await ready(page);
-  await page.getByRole('button',{name:'النهايات',exact:true}).click();
+  await learningSection(page,'الدروس');await page.getByRole('button',{name:'النهايات',exact:true}).click();
   const card=page.locator('.course-card').filter({has:page.getByRole('heading',{name:'مات بالملك والرخ',exact:true})});await card.getByRole('button',{name:'افتح الدرس'}).click();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.getByRole('button',{name:'النقلة الجاية',exact:true}).click();
-  await page.getByRole('button',{name:'عشان يغطي مربعات الهروب ويساند الحصار',exact:true}).click();await page.getByRole('button',{name:'راجع إجابتي'}).click();
+  await taskDetails(page);await page.getByRole('button',{name:'عشان يغطي مربعات الهروب ويساند الحصار',exact:true}).click();await page.getByRole('button',{name:'راجع إجابتي'}).click();
   await expect(page.getByText(/صحيح\. الملك قطعة نشيطة/)).toBeVisible();
   let p=await page.evaluate(()=>JSON.parse(localStorage.getItem('naqlah:progress:v1')!));expect(p.lessons['rook-ending'].passedAt).toBeGreaterThan(0);expect(p.skills.endgame.successes).toBe(0);
-  await page.getByRole('button',{name:'طبّق على الرقعة'}).click();await move(page,'a1a8');await expect(page.getByText(/نقلة قوية\. المراجعة الجاية/)).toBeVisible();
+  await taskBoard(page);await page.getByRole('button',{name:'طبّق على الرقعة'}).click();await move(page,'a1a8');await expect(page.getByText(/نقلة قوية\. المراجعة الجاية/)).toBeVisible();
   p=await page.evaluate(()=>JSON.parse(localStorage.getItem('naqlah:progress:v1')!));expect(p.schedules['course-rook'].successes).toBe(1);expect(p.skills.endgame.successes).toBe(1);
 });
 
@@ -77,9 +78,9 @@ test('new course moves are legal and accepted by the real Stockfish comparison',
 });
 
 test('daily tasks open the assigned exercise and record completion automatically',async({page})=>{
-  await ready(page);const tasks=page.locator('.daily-task[data-kind=puzzle]');const first=tasks.first();await expect(first).toContainText('الصف الأخير');await first.click();await move(page,'e1e8');await expect(page.getByText(/نقلة قوية\. المراجعة الجاية/)).toBeVisible();
-  await page.getByRole('navigation',{name:'التنقل الرئيسي'}).getByRole('button',{name:'خطتك',exact:true}).click();await expect(page.locator('.daily-task[data-kind=puzzle]').first()).toContainText('اكتمل');
-  await page.reload();await expect(page.locator('.daily-task[data-kind=puzzle]').first()).toContainText('اكتمل');
+  await ready(page);await learningSection(page,'خطة اليوم');const tasks=page.locator('.daily-task[data-kind=puzzle]');const first=tasks.first();await expect(first).toContainText('الصف الأخير');await first.click();await move(page,'e1e8');await expect(page.getByText(/نقلة قوية\. المراجعة الجاية/)).toBeVisible();
+  await page.getByRole('navigation',{name:'التنقل الرئيسي'}).getByRole('button',{name:'خطتك',exact:true}).click();await learningSection(page,'خطة اليوم');await expect(page.locator('.daily-task[data-kind=puzzle]').first()).toContainText('اكتمل');
+  await page.reload();await learningSection(page,'خطة اليوم');await expect(page.locator('.daily-task[data-kind=puzzle]').first()).toContainText('اكتمل');
 });
 
 test('PGN analysis can stop with partial results and navigation cancels outstanding work',async({page})=>{

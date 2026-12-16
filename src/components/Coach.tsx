@@ -6,7 +6,7 @@ import type { Review } from '../lib/types';
 import { gradeNames } from '../lib/types';
 import { brilliantEvidence, displayScore, lineToSan, playUci, sanFor } from '../lib/analysis';
 
-export function Coach({ review, busy, onExplore, onTrain, onPauseChange }: { onPauseChange?: (paused: boolean) => void; review: Review | null; busy: string; onExplore: (fen: string) => void; onTrain: () => void }) {
+export function Coach({ review, busy, onExplore, onTrain, onPauseChange, compact = false }: { compact?: boolean; onPauseChange?: (paused: boolean) => void; review: Review | null; busy: string; onExplore: (fen: string) => void; onTrain: () => void }) {
   const [exploring, setExploring] = useState(false);
   useEffect(() => { onPauseChange?.(exploring); return () => onPauseChange?.(false); }, [exploring, onPauseChange]);
   useEffect(() => setExploring(false), [review?.id]);
@@ -21,7 +21,7 @@ export function Coach({ review, busy, onExplore, onTrain, onPauseChange }: { onP
     for (const move of review.best.pv.slice(0, index + 1)) { try { playUci(game, move); } catch { break; } }
     setStep(index); onExplore(game.fen());
   }
-  return <aside className="coach-column" aria-label="المدرّب">
+  return <aside className={`coach-column ${compact?'compact':''}`} aria-label="المدرّب">
     <section className="coach-card">
       <header className="card-heading"><div className="icon-tile accent"><Brain size={24} weight="duotone" /></div><div><h2 className="title-2">مدرّبك الشخصي</h2><span className="caption-2 muted">يفهم الموقف، ويشرح لك الفكرة</span></div></header>
       {busy && <div className="analysis-loading" role="status"><div className="skeleton short" /><div className="skeleton" /><p className="body-6">{busy}</p></div>}
@@ -33,7 +33,7 @@ export function Coach({ review, busy, onExplore, onTrain, onPauseChange }: { onP
       </div> : <div className="review-content" key={review.id}>
         <div className="review-grade"><span className={`grade-badge ${brilliant ? 'brilliant' : review.grade}`}>{brilliant ? <b dir="ltr">!!</b> : <CheckCircle size={18} weight="fill" />}{brilliant ? 'نقلة عبقرية' : gradeNames[review.grade]}</span><span className="notation">{review.san}</span></div>
         <h3 className="heading-5">{brilliant ? 'تضحية قوية، وحساب أبعد.' : review.grade === 'best' ? 'لقيت نقلة قوية.' : review.grade === 'good' ? 'اختيار كويس. كمّل حسابك.' : 'فيه فرصة تتعلّم منها.'}</h3>
-        <p className="body-3 muted">{brilliant ? `الخط المحسوب يقبل التضحية بـ${brilliant.name} على ${brilliant.square}، ونقلتك فضلت الأفضل بعد بحث أعمق. Brilliant تقدير خاص بنقلة ضمن حدود التحليل.` : review.loss < 60 ? 'نقلتك قريبة من أفضل اختيار في البحث الحالي. راجع الفكرة، وبعدين ركّز على رد خصمك.' : 'التحليل لقى بديل أقوى. ارجع للموقف وفكّر في كش، أخذ، أو تهديد قبل ما تشوف الحل.'}</p>
+        {(!compact||visible)&&<p className="body-3 muted">{brilliant ? `الخط المحسوب يقبل التضحية بـ${brilliant.name} على ${brilliant.square}، ونقلتك فضلت الأفضل بعد بحث أعمق. Brilliant تقدير خاص بنقلة ضمن حدود التحليل.` : review.loss < 60 ? 'نقلتك قريبة من أفضل اختيار في البحث الحالي. راجع الفكرة، وبعدين ركّز على رد خصمك.' : 'التحليل لقى بديل أقوى. ارجع للموقف وفكّر في كش، أخذ، أو تهديد قبل ما تشوف الحل.'}</p>}
         {!review.stable && <p className="inline-note body-6">التصنيف اتغيّر مع البحث الأعمق، فبنعتبره تقديرًا أوليًا.</p>}
         {!visible ? <button type="button" className="button secondary full" onClick={() => { setRevealed(review.id); setStep(0); }}><MagnifyingGlass size={18} />افهم النقلة</button> : <>
           <div className="explanation"><span className="eyebrow">الفكرة على الرقعة</span><h4 className="title-3">{review.motif.title}</h4><p className="body-6 muted">{review.motif.explanation}</p></div>
@@ -46,7 +46,7 @@ export function Coach({ review, busy, onExplore, onTrain, onPauseChange }: { onP
       </div>}
       <footer className="coach-footer"><span className="engine-dot" />تحليل Stockfish 19 داخل جهازك</footer>
     </section>
-    <section className="small-tip"><span className="eyebrow">عادة صغيرة، فرق كبير</span><p className="title-3">افهم غلطة واحدة.<br />أحسن من إنك تعدّي على عشرة.</p><span className="caption-2 muted">تمارينك الجاية هتتبني من المواقف اللي محتاج تراجعها.</span></section>
+    {!compact&&<section className="small-tip"><span className="eyebrow">عادة صغيرة، فرق كبير</span><p className="title-3">افهم غلطة واحدة.<br />أحسن من إنك تعدّي على عشرة.</p><span className="caption-2 muted">تمارينك الجاية هتتبني من المواقف اللي محتاج تراجعها.</span></section>}
     {exploring && review && <CoachExplorer fen={review.fen} best={review.best} actual={review.actual} onClose={() => setExploring(false)} />}
   </aside>;
 }

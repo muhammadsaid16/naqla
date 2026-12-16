@@ -1,3 +1,4 @@
+import {playBoard,learningSection} from './workspace-navigation.mjs';
 import {_android} from 'playwright';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {expect} from '@playwright/test';
@@ -16,10 +17,10 @@ try {
   let page=await(await device.webView({pkg:'org.naqlah.chess'})).page();page.on('pageerror',error=>errors.push(error.message));
   await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible({timeout:60000});
   expect(await page.evaluate(()=>location.origin)).toBe('https://appassets.androidplatform.net');
-  await page.locator('[data-square=e2]').click();await page.locator('[data-square=e4]').click();await expect(page.locator('.history-move')).toHaveCount(2,{timeout:60000});
+  await playBoard(page);await page.locator('[data-square=e2]').click();await page.locator('[data-square=e4]').click();await expect(page.locator('.history-move')).toHaveCount(2,{timeout:60000});
   await page.getByRole('navigation',{name:'التنقل الرئيسي'}).getByRole('button',{name:'الافتتاحيات',exact:true}).click();await expect(page.locator('.opening-card').first()).toBeVisible();
-  await page.getByRole('navigation',{name:'التنقل الرئيسي'}).getByRole('button',{name:'خطتك',exact:true}).click();await page.getByRole('button',{name:'ابدأ الاختبار العملي',exact:true}).click();await page.locator('[data-square=f5]').click();await page.locator('[data-square=d6]').click();await expect(page.getByText('قرار قوي.',{exact:true})).toBeVisible({timeout:60000});
-  await page.getByRole('button',{name:'ارجع لخطتك',exact:true}).click();await page.locator('#practical-form').selectOption('D');await page.getByRole('button',{name:'ابدأ الاختبار العملي',exact:true}).click();await expect(page.getByRole('heading',{name:'كمّل السلسلة ضد Stockfish',exact:true})).toBeVisible();await expect(page.locator('.sequence-status')).toContainText('0 / 3');await device.screenshot({path:'artifacts/android-advanced-assessment.png'});await page.getByRole('button',{name:'ارجع لخطتك',exact:true}).click();
+  await page.getByRole('navigation',{name:'التنقل الرئيسي'}).getByRole('button',{name:'خطتك',exact:true}).click();await learningSection(page,'الاختبارات');await page.getByRole('button',{name:'ابدأ الاختبار العملي',exact:true}).click();await page.locator('[data-square=f5]').click();await page.locator('[data-square=d6]').click();await expect(page.getByText('قرار قوي.',{exact:true})).toBeVisible({timeout:60000});
+  await page.getByRole('button',{name:'ارجع لخطتك',exact:true}).click();await page.locator('#practical-form').selectOption('D');await learningSection(page,'الاختبارات');await page.getByRole('button',{name:'ابدأ الاختبار العملي',exact:true}).click();await expect(page.getByRole('heading',{name:'كمّل السلسلة ضد Stockfish',exact:true})).toBeVisible();await expect(page.locator('.sequence-status')).toContainText('0 / 3');await device.screenshot({path:'artifacts/android-advanced-assessment.png'});await page.getByRole('button',{name:'ارجع لخطتك',exact:true}).click();
   await page.getByRole('button',{name:'التطبيق والتعلم أوفلاين',exact:true}).click();await expect(page.getByText('المحتوى والمحرك مرفقين بالتطبيق',{exact:true})).toBeVisible();await page.getByRole('button',{name:'افحص Stockfish على الجهاز',exact:true}).click();await expect(page.getByText('الفحص نجح: المحرك حلّل موقفًا على جهازك.',{exact:true})).toBeVisible({timeout:60000});await page.getByRole('button',{name:'إغلاق',exact:true}).click();
   const progress=await page.evaluate(()=>localStorage.getItem('naqlah:progress:v1'));
   await device.screenshot({path:'artifacts/android-airplane-mode.png'});

@@ -1,3 +1,4 @@
+import {coachSection} from './navigation';
 import { test, expect } from '@playwright/test';
 
 test('a real imported game creates a personal opening once, even when PGN headers change',async({page})=>{
@@ -6,7 +7,7 @@ test('a real imported game creates a personal opening once, even when PGN header
   await page.getByRole('button',{name:'حلّل مباراة PGN',exact:true}).click();
   const pgn='1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. d3';
   for(const prefix of ['', '[Event "Another export"]\n[Date "2026.01.01"]\n\n']){
-    await page.locator('#pgn-input').fill(prefix+pgn);await page.getByRole('button',{name:'افتح المباراة',exact:true}).click();
+    if(prefix)await page.locator('.pgn-source > summary').click();await page.locator('#pgn-input').fill(prefix+pgn);await page.getByRole('button',{name:'افتح المباراة',exact:true}).click();
     await page.getByRole('button',{name:'ابدأ تحليل 4 نقلة',exact:true}).click();
     await expect(page.getByRole('button',{name:'أضف التحليل والتمارين لتقدمي',exact:true})).toBeEnabled();
     await page.getByRole('button',{name:'أضف التحليل والتمارين لتقدمي',exact:true}).click();
@@ -14,10 +15,10 @@ test('a real imported game creates a personal opening once, even when PGN header
     expect(saved.games).toHaveLength(1);expect(saved.games[0].source).toBe('import');expect(saved.reviews).toHaveLength(4);expect(saved.reviews.every((r:any)=>r.gameId===saved.games[0].id)).toBe(true);
   }
   await page.getByRole('navigation').getByRole('button',{name:'خطتك',exact:true}).click();
-  const openings=page.getByRole('region',{name:'افتتاحيات من مبارياتك',exact:true});
+  await coachSection(page,'افتتاحياتي');const openings=page.getByRole('region',{name:'افتتاحيات من مبارياتك',exact:true});
   await expect(openings).toContainText('الافتتاح الإيطالي');await expect(openings).toContainText('1 مباريات مختلفة محفوظة، منها 1 مستوردة');
-  await expect(page.getByRole('region',{name:'تقرير المدرب الأسبوعي',exact:true})).toContainText('البيانات مش كفاية للمقارنة');
-  await openings.getByRole('button',{name:'راجع خطة الافتتاح',exact:true}).click();await expect(page.getByRole('heading',{name:'الافتتاح الإيطالي',exact:true})).toBeVisible();
+  await coachSection(page,'تقرير الأسبوع');await expect(page.getByRole('region',{name:'تقرير المدرب الأسبوعي',exact:true})).toContainText('البيانات مش كفاية للمقارنة');
+  await coachSection(page,'افتتاحياتي');await openings.getByRole('button',{name:'راجع خطة الافتتاح',exact:true}).click();await expect(page.getByRole('heading',{name:'الافتتاح الإيطالي',exact:true})).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -33,7 +34,7 @@ test('weekly evidence opens a legal step-by-step explanation and keeps progress 
     }
     localStorage.setItem('naqlah:progress:v1',JSON.stringify(p));
   });
-  await page.reload();const report=page.getByRole('region',{name:'تقرير المدرب الأسبوعي',exact:true});
+  await page.reload();await coachSection(page,'تقرير الأسبوع');const report=page.getByRole('region',{name:'تقرير المدرب الأسبوعي',exact:true});
   await expect(report.getByRole('img')).toHaveAttribute('aria-label',/الحالية 3 من 10، السابقة 0 من 10/);
   await report.getByRole('button',{name:'شوف الموقف والبديل',exact:true}).first().click();
   const board=page.locator('.coach-explorer .board');const initial=await board.getAttribute('data-fen');
@@ -54,7 +55,7 @@ test('defense setup preserves the current game until start, analyzes a real deci
   await page.locator('[data-square=e2]').click();await page.locator('[data-square=e4]').click();await expect(page.locator('.history-move')).toHaveCount(2);
   await page.getByRole('navigation').getByRole('button',{name:'خطتك',exact:true}).click();
   const prior=await page.evaluate(()=>JSON.parse(localStorage.getItem('naqlah:game:v1')!));
-  await page.getByRole('region',{name:'معمل الدفاع',exact:true}).getByRole('button',{name:'ابدأ: أفضل مقاومة وأنت ناقص رخ',exact:true}).click();
+  await coachSection(page,'معمل الدفاع');await page.getByRole('region',{name:'معمل الدفاع',exact:true}).getByRole('button',{name:'ابدأ: أفضل مقاومة وأنت ناقص رخ',exact:true}).click();
   await expect(page.locator('#training-scenario')).toHaveValue('resist-rook');const untouched=await page.evaluate(()=>JSON.parse(localStorage.getItem('naqlah:game:v1')!));expect(untouched.pgn).toBe(prior.pgn);expect(untouched.id).toBe(prior.id);expect(untouched.reviews).toEqual(prior.reviews);
   await page.getByRole('button',{name:'ابدأ المباراة',exact:true}).click();
   const before=await page.locator('.board').getAttribute('data-fen');
@@ -68,7 +69,7 @@ test('defense setup preserves the current game until start, analyzes a real deci
 
 test('coach additions fit a 320px screen with visible controls',async({page})=>{
   await page.setViewportSize({width:320,height:812});await page.goto('/#learn');await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible();
-  for(const name of ['تقرير المدرب الأسبوعي','افتتاحيات من مبارياتك','معمل الدفاع'])await expect(page.getByRole('region',{name,exact:true})).toBeVisible();
+  for(const [tab,name] of [['تقرير الأسبوع','تقرير المدرب الأسبوعي'],['افتتاحياتي','افتتاحيات من مبارياتك'],['معمل الدفاع','معمل الدفاع']]){await coachSection(page,tab);await expect(page.getByRole('region',{name,exact:true})).toBeVisible();}
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   const sizes=await page.locator('.defense-drills button').evaluateAll(buttons=>buttons.map(b=>b.getBoundingClientRect().height));expect(sizes.every(h=>h>=48)).toBe(true);
 });

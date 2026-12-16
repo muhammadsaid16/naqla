@@ -1,6 +1,8 @@
+import {taskDetails,taskBoard} from './navigation';
 import { test, expect, type Page } from '@playwright/test';
 
 async function move(page: Page, uci: string, modal = false) {
+  if(!modal)await taskBoard(page);
   const region = modal ? page.locator('.coach-explorer') : page.locator('.coach-exercise');
   await region.locator(`[data-square=${uci.slice(0, 2)}]`).click();
   await region.locator(`[data-square=${uci.slice(2, 4)}]`).click();
@@ -9,7 +11,7 @@ async function move(page: Page, uci: string, modal = false) {
 async function start(page: Page) {
   await page.goto('/#learn'); await expect(page.getByText('المحرك جاهز', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'ابدأ جلستي مع المدرب', exact: true }).click();
-  await page.getByLabel('تهديد الخصم وردّه', { exact: true }).check();
+  await taskDetails(page);await page.getByLabel('تهديد الخصم وردّه', { exact: true }).check();
 }
 async function options(page: Page, modal = false) {
   const fen = await page.locator(modal ? '.coach-explorer .board' : '.coach-exercise .board').getAttribute('data-fen');
@@ -23,10 +25,10 @@ async function options(page: Page, modal = false) {
 }
 async function solve(page: Page) {
   const choice = await options(page); await move(page, choice.other); await move(page, choice.best);
-  await page.getByRole('button', { name: 'اختار المرشح 2', exact: true }).click();
+  await taskDetails(page);await page.getByRole('button', { name: 'اختار المرشح 2', exact: true }).click();
   const needsReply = await page.getByText('النقلة أنهت الموقف؛ تقدر تراجع قرارك.', { exact: true }).count() === 0;
   if (needsReply) await move(page, (await options(page)).best);
-  await page.getByRole('button', { name: 'راجع قراري وتوقّعي', exact: true }).click();
+  await taskDetails(page);await page.getByRole('button', { name: 'راجع قراري وتوقّعي', exact: true }).click();
   await expect(page.locator('.coach-dialogue .eyebrow')).toHaveText('مراجعة مدرّبك');
 }
 test('coach requires a committed prediction, compares candidates, checks transfer and preserves evidence on reload', async ({ page }) => {
@@ -37,7 +39,7 @@ test('coach requires a committed prediction, compares candidates, checks transfe
   let saved = await page.evaluate(() => JSON.parse(localStorage.getItem('naqlah:progress:v1')!));
   expect(saved.coachAttempts).toHaveLength(1); expect(saved.coachAttempts[0].prediction).toBeNull(); expect(saved.coachAttempts[0].candidateLosses).toHaveLength(2); expect(saved.practical).toBeNull();
   await page.getByRole('button', { name: 'اختبر الفهم في موقف مختلف', exact: true }).click();
-  await page.getByLabel('تهديد الخصم وردّه', { exact: true }).check(); await solve(page);
+  await taskDetails(page);await page.getByLabel('تهديد الخصم وردّه', { exact: true }).check(); await solve(page);
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem('naqlah:progress:v1')!));
   expect(saved.coachAttempts).toHaveLength(2); expect(saved.coachAttempts[1].kind).toBe('transfer');
   expect(saved.coachAttempts[1].fen.split(' ').slice(0, 4)).not.toEqual(saved.coachAttempts[0].fen.split(' ').slice(0, 4));
@@ -56,7 +58,7 @@ test('coach hints progress from a question to a piece and full reveal without aw
   await expect(page.locator('.coach-exercise .inline-note')).toContainText('تلميح 3 / ٤');
   await page.getByRole('button', { name: 'اكشف النقلة وسجّل مساعدة', exact: true }).click();
   if (!(await page.getByText('النقلة أنهت الموقف؛ تقدر تراجع قرارك.', { exact: true }).count())) await move(page, (await options(page)).best);
-  await page.getByRole('button', { name: 'راجع قراري وتوقّعي', exact: true }).click();
+  await taskDetails(page);await page.getByRole('button', { name: 'راجع قراري وتوقّعي', exact: true }).click();
   await expect(page.locator('.coach-dialogue .eyebrow')).toHaveText('مراجعة مدرّبك');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('naqlah:progress:v1')!));
   expect(saved.coachAttempts[0].hintLevel).toBe(4); expect(saved.skills[saved.coachAttempts[0].skill].successes).toBe(0);
@@ -79,7 +81,7 @@ test('revealing and leaving a draft cannot turn the same answer into independent
   await page.getByRole('button',{name:'ارجع لملف المدرب',exact:true}).click();await page.reload();
   await page.getByRole('button',{name:'ابدأ جلستي مع المدرب',exact:true}).click();
   await expect(page.locator('.coach-exercise .inline-note')).toContainText('سبق استخدمت مساعدة');
-  await page.getByLabel('تهديد الخصم وردّه',{exact:true}).check();await solve(page);
+  await taskDetails(page);await page.getByLabel('تهديد الخصم وردّه',{exact:true}).check();await solve(page);
   const progress=await page.evaluate(()=>JSON.parse(localStorage.getItem('naqlah:progress:v1')!));
   expect(progress.coachAttempts).toHaveLength(1);expect(progress.coachAttempts[0].hintLevel).toBe(4);expect(progress.skills.tactics.successes).toBe(0);
 });

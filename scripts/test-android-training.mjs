@@ -1,3 +1,4 @@
+import {learningSection,progressSection,playReview} from './workspace-navigation.mjs';
 import { _android, expect } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 const device=(await _android.devices()).find(d=>d.serial()===(process.env.NAQLAH_ANDROID_SERIAL||'emulator-5554'));
@@ -10,12 +11,12 @@ try {
   await device.shell('am start -n org.naqlah.chess/.MainActivity');
   let page=await(await device.webView({pkg:'org.naqlah.chess'})).page();page.on('pageerror',e=>errors.push(e.message));
   await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible({timeout:60000});
-  await page.getByRole('navigation').getByRole('button',{name:'خطتك',exact:true}).click();await page.getByRole('button',{name:'افتح تحدّي الحساب',exact:true}).click();
+  await page.getByRole('navigation').getByRole('button',{name:'خطتك',exact:true}).click();await learningSection(page,'تدريبات إضافية');await page.getByRole('button',{name:'افتح تحدّي الحساب',exact:true}).click();
   for(const move of ['b3b8','d7b8','d1d8']){await page.locator(`[data-square=${move.slice(0,2)}]`).click();await page.locator(`[data-square=${move.slice(2,4)}]`).click();}
   await page.getByRole('button',{name:'أكد حسابي',exact:true}).click();await expect(page.getByRole('heading',{name:'حسبت الخط كويس.',exact:true})).toBeVisible({timeout:60000});
   await page.evaluate(()=>{localStorage.setItem('naqlah:game:v1',JSON.stringify({pgn:'[SetUp "1"]\n[FEN "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 16"]\n\n*',color:'w',level:0,reviews:[]}));location.hash='play';});await page.reload();await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible({timeout:60000});
-  await page.locator('[data-square=b3]').click();await page.locator('[data-square=b8]').click();await expect(page.locator('.grade-badge.brilliant')).toBeVisible({timeout:60000});
-  await page.getByRole('navigation').getByRole('button',{name:'تقدّمك',exact:true}).click();await page.locator('#highlight-filter').selectOption('brilliant');await page.locator('.highlight-item').first().click();
+  await page.locator('[data-square=b3]').click();await page.locator('[data-square=b8]').click();await playReview(page);await expect(page.locator('.grade-badge.brilliant')).toBeVisible({timeout:60000});
+  await page.getByRole('navigation').getByRole('button',{name:'تقدّمك',exact:true}).click();await progressSection(page,'أفضل نقلاتي');await page.locator('#highlight-filter').selectOption('brilliant');await page.locator('.highlight-item').first().click();
   await page.getByRole('button',{name:'جهّز صورة للمشاركة',exact:true}).click();await expect(page.locator('.share-preview img')).toBeVisible();await page.getByRole('button',{name:'نزّل الصورة',exact:true}).click();await device.tap({res:'android:id/button1'});
   await expect.poll(async()=>(await device.shell('cat /sdcard/Download/naqlah-move.png')).subarray(0,8).toString('hex')).toBe('89504e470d0a1a0a');
   await expect(page.getByRole('button',{name:'جهّز فيديو للمشاركة',exact:true})).toBeEnabled();await page.getByRole('button',{name:'جهّز فيديو للمشاركة',exact:true}).click();await expect(page.locator('.share-preview video')).toBeVisible({timeout:60000});

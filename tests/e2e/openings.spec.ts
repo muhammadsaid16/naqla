@@ -1,3 +1,4 @@
+import {progressSection} from './navigation';
 import { test, expect, type Page } from '@playwright/test';
 
 async function library(page: Page) { await page.goto('/#openings'); await expect(page.getByRole('heading', { name: 'افهم البداية. وابني عليها.' })).toBeVisible(); }
@@ -47,7 +48,7 @@ test('white-side training hides future moves, responds automatically and records
   await page.getByRole('button', { name: 'اقلب الرقعة' }).click();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('naqlah:progress:v1')!).openings.italian.attempts)).toBe(1);
   await page.getByRole('navigation', { name: 'التنقل الرئيسي' }).getByRole('button', { name: 'تقدّمك', exact: true }).click();
-  await expect(page.getByText(/ولعبت 1 خطوط من غير مساعدة/)).toBeVisible();
+  await progressSection(page,'نشاطي ومساري');await expect(page.getByText(/ولعبت 1 خطوط من غير مساعدة/)).toBeVisible();
 });
 
 test('legal deviations can be engine-evaluated and hints never count as independent training', async ({ page }) => {

@@ -1,9 +1,10 @@
+import {learningSection,taskDetails} from './navigation';
 import { test, expect, type Page } from '@playwright/test';
 
 async function start(page: Page, form: 'D'|'E') {
   await page.goto('/#learn');
   await expect(page.getByText('المحرك جاهز', {exact:true})).toBeVisible();
-  await page.locator('#practical-form').selectOption(form);
+  await learningSection(page,'الاختبارات');await page.locator('#practical-form').selectOption(form);
   await page.getByRole('button', {name:/^(ابدأ|أعد) الاختبار العملي$/}).click();
   await expect(page.getByRole('heading', {name:'كمّل السلسلة ضد Stockfish',exact:true})).toBeVisible();
 }
@@ -22,7 +23,7 @@ async function bestMove(page: Page, form: 'D'|'E') {
 }
 async function saveAfterFirst(page: Page) {
   for (let index=0;index<8;index++) {
-    if(index)await page.getByRole('button',{name:'مش عارف، تخطّى الموقف',exact:true}).click();
+    if(index){await taskDetails(page);await page.getByRole('button',{name:'مش عارف، تخطّى الموقف',exact:true}).click();}
     await page.getByRole('button',{name:index===7?'احفظ نتيجتي وشوف الخطة':'الموقف اللي بعده',exact:true}).click();
   }
   await expect(page.getByText(/آخر تحدي:/)).toBeVisible();
@@ -52,7 +53,7 @@ test('advanced assessment needs three real decisions, persists the full line and
   expect(progress.practicalHistory.at(-1).answers[0]).toMatchObject({correct:true,loss:0});
   expect(progress.practicalHistory.at(-1).answers[0].steps).toHaveLength(3);
   expect(progress.practicalHistory.at(-1).answers.filter((a:any)=>a.correct)).toHaveLength(1);
-  await page.reload();await expect(page.getByText(/آخر تحدي: D · متقدم · 1 من ٨/)).toBeVisible();
+  await page.reload();await learningSection(page,'الاختبارات');await expect(page.getByText(/آخر تحدي: D · متقدم · 1 من ٨/)).toBeVisible();
   await expect(page.locator('.storage-notice')).toHaveCount(0);
 });
 
@@ -81,13 +82,13 @@ test('expert tests fit a small phone, and skipping after a correct decision save
   await page.setViewportSize({width:320,height:812});await start(page,'E');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await move(page,await bestMove(page,'E'));await expect(page.locator('.sequence-status')).toContainText('1 / 3');
-  await page.getByRole('button',{name:'مش عارف، تخطّى الموقف',exact:true}).click();
+  await taskDetails(page);await page.getByRole('button',{name:'مش عارف، تخطّى الموقف',exact:true}).click();
   await expect(page.getByText('السلسلة دي محتاجة مراجعة.',{exact:true})).toBeVisible();
   await saveAfterFirst(page);
   const progress=await page.evaluate(()=>JSON.parse(localStorage.getItem('naqlah:progress:v1')!));
   expect(progress.practical).toBeNull();expect(progress.practicalHistory.at(-1).form).toBe('E');
   expect(progress.practicalHistory.at(-1).answers[0]).toMatchObject({correct:false,skipped:true,loss:0});
   expect(progress.practicalHistory.at(-1).answers[0].steps).toHaveLength(1);
-  await page.reload();await expect(page.getByText(/آخر تحدي: E · خبير · 0 من ٨/)).toBeVisible();
+  await page.reload();await learningSection(page,'الاختبارات');await expect(page.getByText(/آخر تحدي: E · خبير · 0 من ٨/)).toBeVisible();
   await expect(page.locator('.storage-notice')).toHaveCount(0);
 });

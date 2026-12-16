@@ -2,7 +2,7 @@ import { isAndroidApp } from './platform';
 export type OfflineStatus={ready:boolean;size:number;version:string;at:number};
 const empty:OfflineStatus={ready:false,size:0,version:'',at:0};
 export async function offlineStatus():Promise<OfflineStatus> {
-  if(isAndroidApp())return{ready:true,size:0,version:'0.8.1',at:0};
+  if(isAndroidApp())return{ready:true,size:0,version:'0.9.0',at:0};
   if(!('caches'in window)||!('serviceWorker'in navigator)||!(await navigator.serviceWorker.getRegistration('/'))?.active)return empty;
   for(const name of (await caches.keys()).filter(n=>n.startsWith('naqlah-offline-')).reverse()){
     const cache=await caches.open(name);const marker=await cache.match('/__naqlah_offline_ready__');

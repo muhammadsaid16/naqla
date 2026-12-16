@@ -1,3 +1,4 @@
+import {TaskWorkspace} from './TaskWorkspace';
 import { useEffect, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import { Board } from './Board';
@@ -70,7 +71,7 @@ export function PracticalTest({ form, ready, onBack, onFinish }: Props) {
       <h2 className="heading-4">{advanced ? 'كمّل السلسلة ضد Stockfish' : 'اختار أقوى نقلة على الرقعة'}</h2>
       <p className="body-3 muted">{advanced ? 'ثلاثة قرارات صحيحة لكل موقف، أو مات مبكر. الغلط في أي قرار ينهي الموقف بدون نقطة. من غير تلميحات أو تراجع.' : 'أول إجابة بس هي اللي بتتحسب. احسب رد الخصم قبل ما تلعب.'}</p>
     </div><span className="skill-chip">{skillNames[task.skill]}</span></header>
-    <div className="lesson-layout"><section>
+    <TaskWorkspace className="lesson-layout" label="النتيجة والخيارات" attention={!!result} focusKey={task.id}><section>
       {advanced && <div className="sequence-status" role="status"><span>قرارات الموقف · {steps.length} / {required}</span><span>{result ? 'انتهى الموقف' : busy ? 'Stockfish بيحلّل…' : 'احسب رد الخصم قبل ما تلعب'}</span></div>}
       <Board fen={fen} lastMove={played.at(-1)} orientation={new Chess(task.fen).turn()} onMove={move => void attempt(move)} disabled={!ready || busy || !!result}>
         {result ? 'اتسجّلت المحاولة؛ راجع النتيجة أو كمّل.' : busy ? 'بنتحقق من قرارك ورد الخصم…' : advanced ? `دورك · القرار ${steps.length + 1} من ${required}` : `${new Chess(task.fen).turn() === 'w' ? 'الأبيض' : 'الأسود'} يلعب. الاختبار من غير تلميحات.`}
@@ -88,6 +89,6 @@ export function PracticalTest({ form, ready, onBack, onFinish }: Props) {
       {result && <button type="button" className="button primary" onClick={next}>{answers.length === tasks.length - 1 ? 'احفظ نتيجتي وشوف الخطة' : 'الموقف اللي بعده'}</button>}
       {error && <p className="error-message" role="alert">{error} جرّب نفس القرار تاني.</p>}
       <p className="body-6 muted">{advanced ? '٨ مواقف، موقفان لكل مهارة. نتائج المتقدم والخبير محفوظة في سجلّك، ولا تستبدل قياس الأساسيات أو تغيّر خطتك اليومية. الصعوبة مختارة من بيانات ألغاز Lichess؛ النتيجة ليست تصنيف Elo.' : 'النتيجة تقدير تدريبي من موقفين لكل مهارة، وليست Elo. الخروج قبل إكمال الاختبار يحتفظ بالنتيجة السابقة، عند الإعادة بنقترح نموذجًا مختلفًا. النماذج غير معايرة إحصائيًا، وتذكّر المواقف ممكن يأثر على النتيجة.'}</p>
-    </aside></div>
+    </aside></TaskWorkspace>
   </section>;
 }
