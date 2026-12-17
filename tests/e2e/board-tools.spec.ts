@@ -8,7 +8,7 @@ async function settings(page:Page){await page.getByRole('button',{name:'إعدا
 
 test('desktop drag animates legal moves, drawings never move pieces, and preferences persist',async({page})=>{
  await friend(page);const before=await page.locator('.board').getAttribute('data-fen');let a=await center(page,'e2'),b=await center(page,'e4');
- await page.mouse.move(a.x,a.y);await page.mouse.down({button:'right'});await page.mouse.move(b.x,b.y,{steps:8});await page.mouse.up({button:'right'});await expect(page.locator('.board-arrows line')).toHaveAttribute('data-from','e2');await expect(page.locator('.board')).toHaveAttribute('data-fen',before!);
+ await page.mouse.move(a.x,a.y);await page.mouse.down({button:'right'});await page.mouse.move(b.x,b.y,{steps:8});await page.mouse.up({button:'right'});await expect(page.locator('.board-arrows .board-arrow')).toHaveAttribute('data-from','e2');await expect(page.locator('.board')).toHaveAttribute('data-fen',before!);
  await page.locator('[data-square=a1]').click({button:'right'});await expect(page.locator('[data-square=a1]')).toHaveClass(/user-marked/);await page.getByRole('button',{name:'امسح الرسومات',exact:true}).click();await expect(page.locator('.board-arrows')).toHaveCount(0);
  const modal=await settings(page);await modal.getByLabel('ألوان الرقعة',{exact:true}).selectOption('wood');await modal.getByLabel('شكل القطع',{exact:true}).selectOption('minimal');await modal.getByLabel('أصوات النقل والأخذ والكش',{exact:true}).check();await modal.getByRole('button',{name:'تم',exact:true}).click();
  await expect(page.locator('.board-shell')).toHaveAttribute('data-board-theme','wood');await expect(page.locator('[data-square=e2] .piece')).toHaveAttribute('src','/pieces/minimal/wP.svg');
@@ -22,6 +22,22 @@ test('captured pieces and material track the viewed position without inferring m
  await page.getByRole('button',{name:'النقلة السابقة',exact:true}).click();await expect(page.getByLabel('مكاسب الأبيض',{exact:true}).locator('img')).toHaveCount(0);await expect(page.locator('.material-balance')).toHaveCount(0);await page.getByRole('button',{name:'ارجع للمباراة',exact:false}).click();await move(page,'d8d5');await expect(page.getByLabel('مكاسب الأسود',{exact:true}).locator('img')).toHaveCount(1);await expect(page.locator('.material-balance')).toHaveCount(0);
 });
 
+test('left click clears every drawing on empty, enemy and friendly squares without consuming the move',async({page})=>{
+ await page.setViewportSize({width:1440,height:960});await friend(page);const board=page.locator('.game-column .board'),before=await board.getAttribute('data-fen');
+ async function draw(from:string,to:string){const a=await center(page,from),b=await center(page,to);await page.mouse.move(a.x,a.y);await page.mouse.down({button:'right'});await page.mouse.move(b.x,b.y,{steps:5});await page.mouse.up({button:'right'});}
+ for(const square of ['d4','e7','e2']){
+  await draw('e2','e4');await draw('c2','c5');await draw('c2','b4');await page.locator('[data-square=a1]').click({button:'right'});
+  await expect(board.locator('.board-arrow')).toHaveCount(3);await expect(board.locator('.user-marked')).toHaveCount(1);
+  if(square==='d4')await page.screenshot({path:'artifacts/board-arrows-updated.png'});
+  // Dismiss on press, including empty/opponent squares, before any move or mouse release.
+  const p=await center(page,square);await page.mouse.move(p.x,p.y);await page.mouse.down();await expect(board.locator('.board-arrows')).toHaveCount(0);await expect(board.locator('.user-marked')).toHaveCount(0);await page.mouse.up();
+  await expect(board).toHaveAttribute('data-fen',before!);
+ }
+ await expect(board.locator('[data-square=e2]')).toHaveAttribute('aria-pressed','true');await board.locator('[data-square=e4]').click();await expect(board.locator('[data-square=e4] .piece')).toBeVisible();
+ // Dragging also dismisses drawings and still completes the intended move.
+ await draw('e7','e5');const a=await center(page,'e7'),b=await center(page,'e5');await page.mouse.move(a.x,a.y);await page.mouse.down();await expect(board.locator('.board-arrows')).toHaveCount(0);await page.mouse.move(b.x,b.y,{steps:5});await page.mouse.up();await expect(board.locator('[data-square=e5] .piece')).toBeVisible();
+});
+
 test('sandbox plays both sides and a real engine response, then restores the saved match exactly',async({page})=>{
  await ready(page);const before=await page.locator('.game-column .board').getAttribute('data-fen'),saved=await page.evaluate(()=>localStorage.getItem('naqlah:game:v1'));
  await page.getByRole('button',{name:'جرّب نقلات من الموقف',exact:true}).click();const lab=page.getByRole('dialog',{name:'جرّب الفكرة وارجع',exact:true});await move(page,'e2e4','.variation-lab');await lab.getByRole('button',{name:'رد Stockfish',exact:true}).click();await expect(lab.locator('.variation span')).toHaveCount(2);await expect(lab.getByRole('status')).toContainText('من منظور الأبيض');
@@ -31,11 +47,14 @@ test('sandbox plays both sides and a real engine response, then restores the sav
 
 test('coach draws a concrete threat and an explicitly revealed fork on the matching position',async({page})=>{
  await page.addInitScript(()=>{if(!localStorage.getItem('naqlah:game:v1'))localStorage.setItem('naqlah:game:v1',JSON.stringify({mode:'coach',started:true,pgn:'[SetUp "1"]\n[FEN "4k3/8/5p2/3p4/2N5/8/8/4K3 w - - 0 12"]\n\n*',color:'w',level:0,reviews:[]}));});await ready(page);await expect(page.locator('.arrow-red')).toHaveAttribute('data-to','c4');await expect(page.locator('.diagram-caption')).toContainText('c4');
+ const before=await page.locator('.board').getAttribute('data-fen');await page.locator('[data-square=a1]').click();await expect(page.locator('.board-arrows')).toHaveCount(0);await expect(page.locator('.coach-marked')).toHaveCount(0);await expect(page.locator('.diagram-caption')).toHaveCount(0);await expect(page.locator('.board')).toHaveAttribute('data-fen',before!);
+ // Parent rerenders must not resurrect a dismissed automatic diagram.
+ await page.getByLabel('تعليقات المدرب',{exact:true}).selectOption('brief');await expect(page.locator('.board-arrows')).toHaveCount(0);
  await page.getByLabel('تعليقات المدرب',{exact:true}).selectOption('off');await expect(page.locator('.board-arrows')).toHaveCount(0);
  // A reviewed, legal fork supplied by the same local analysis contract.
  const fen='2r1k3/8/8/5N2/8/8/8/4K3 w - - 0 1',g=new Chess(fen);g.move('Nd6+');
  await page.evaluate(({fen,pgn})=>{const line={move:'f5d6',pv:['f5d6','e8d7','d6c8'],score:{kind:'cp',value:500},nodes:160000,depth:16};localStorage.setItem('naqlah:game:v1',JSON.stringify({started:true,mode:'coach',pgn,color:'w',level:0,reviews:[{id:'fork',fen,played:'f5d6',san:'Nd6+',color:'w',ply:1,best:line,actual:line,loss:0,grade:'best',stable:true,createdAt:Date.now(),motif:{kind:'fork',skill:'tactics',title:'شوكة بالحصان مع كش',explanation:'الحصان يهاجم الملك والرخ.',squares:['e8','c8']}}],resigned:true}));},{fen,pgn:g.pgn()});
- await page.reload();await page.getByRole('button',{name:'افهم النقلة',exact:true}).click();await page.getByRole('button',{name:'ورّيني الفكرة على الرقعة',exact:true}).click();await expect(page.locator('.board-arrows .arrow-orange')).toHaveCount(2);await expect(page.locator('.board-arrows line[data-to=e8]')).toBeVisible();await page.getByRole('button',{name:'ارجع للمباراة',exact:false}).click();await expect(page.locator('.board-arrows')).toHaveCount(0);
+ await page.reload();await page.getByRole('button',{name:'افهم النقلة',exact:true}).click();await page.getByRole('button',{name:'ورّيني الفكرة على الرقعة',exact:true}).click();await expect(page.locator('.board-arrows .arrow-orange')).toHaveCount(2);await expect(page.locator('.board-arrows .board-arrow[data-to=e8]')).toBeVisible();await page.getByRole('button',{name:'ارجع للمباراة',exact:false}).click();await expect(page.locator('.board-arrows')).toHaveCount(0);
 });
 
 test('online premove executes once if legal and cancels when a speculative pawn capture stays empty',async({browser})=>{

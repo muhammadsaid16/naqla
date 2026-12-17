@@ -7,8 +7,9 @@
 .board .piece-drag-source{opacity:.25}
 .dragged-piece{position:absolute;top:0;left:0;width:12.5%;height:12.5%;z-index:15;pointer-events:none;object-fit:contain;filter:drop-shadow(0 8px 4px #0005);will-change:transform}
 .board-arrows{position:absolute;inset:0;width:100%;height:100%;z-index:10;pointer-events:none;overflow:visible}
-.board-arrows line{stroke-width:14;stroke-linecap:round;opacity:.85}
-.arrow-green{stroke:#309351}.arrow-red{stroke:#d33b3b}.arrow-blue{stroke:#3978d3}.arrow-orange{stroke:#e58d22}
+.board-arrow{fill:currentColor;opacity:.8}
+.board-drawing-ring{fill:none;stroke:currentColor;stroke-width:8;opacity:.8}
+.arrow-green{color:#309351}.arrow-red{color:#d33b3b}.arrow-blue{color:#3978d3}.arrow-orange{color:#ed9b27}
 .square.coach-marked{box-shadow:inset 0 0 0 4px #e49b26}
 .square.user-marked:before{content:'';position:absolute;inset:8%;border:4px solid #e58d22;border-radius:50%;z-index:7;pointer-events:none}
 .square.premoved{box-shadow:inset 0 0 0 4px #ac526f;background:#d69ba6}
@@ -30,6 +31,6 @@
 .variation-lab>.game-actions{flex-wrap:wrap}
 @media(max-width:760px),(pointer:coarse){.desktop-drawing-help,.clear-board-drawing{display:none!important}}
 @media(max-width:430px){.board-toolbar .board-instruction{font-size:.75rem;line-height:1rem}.board-toolbar .icon-button{width:32px;min-width:32px}.board-toolbar>.caption-2{max-width:none}.board-material{height:20px}.captured-pieces img{width:16px;height:16px}}
-@media(prefers-contrast:more){.board-arrows line{opacity:1;stroke-width:18}.square.coach-marked{box-shadow:inset 0 0 0 5px #6d3900}}
+@media(prefers-contrast:more){.board-arrow,.board-drawing-ring{opacity:1}.square.coach-marked{box-shadow:inset 0 0 0 5px #6d3900}}
 
 @media(max-width:760px){.diagram-caption{display:none}}
