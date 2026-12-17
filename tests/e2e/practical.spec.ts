@@ -4,7 +4,13 @@ async function ready(page:Page){await page.goto('/#learn');await expect(page.get
 async function move(page:Page,uci:string){await page.locator(`[data-square=${uci.slice(0,2)}]`).click();await page.locator(`[data-square=${uci.slice(2,4)}]`).click();if(uci[4])await page.getByRole('button',{name:uci[4]==='q'?'ترقية إلى وزير':'ترقية إلى رخ',exact:true}).click();}
 async function library(page:Page){await ready(page);await learningSection(page,'الاختبارات');await page.getByRole('button',{name:'تدرّب على نهاية كاملة',exact:true}).click();}
 async function start(page:Page,name:string){await page.locator('.course-card').filter({has:page.getByRole('heading',{name,exact:true})}).getByRole('button',{name:'ابدأ النهاية',exact:true}).click();}
-async function waitTurn(page:Page){await expect.poll(async()=>await page.getByRole('heading',{name:'حققت المات.',exact:true}).isVisible()||!await page.getByRole('button',{name:'تلميح من المحرك',exact:true}).isDisabled()).toBe(true);}
+async function waitTurn(page:Page){
+  const mate=page.getByRole('heading',{name:'حققت المات.',exact:true});
+  const playerTurn=page.getByRole('button',{name:'تلميح من المحرك',exact:true,disabled:false});
+  // On mobile, mate hides the board pane and its hint button. Resolve both states
+  // together so that transition cannot strand a separate isDisabled() lookup.
+  await expect(mate.or(playerTurn)).toBeVisible();
+}
 async function engineMove(page:Page){const fen=await page.locator('.board').getAttribute('data-fen');return page.evaluate(async fen=>{const path='/src/lib/';const{engine}=await import(path+'engine.ts');return(await engine.search(fen,{nodes:160000})).move;},fen);}
 async function finishWithEngine(page:Page){for(let i=0;i<35;i++){await waitTurn(page);if(await page.getByRole('heading',{name:'حققت المات.',exact:true}).isVisible())return;await move(page,await engineMove(page));}throw new Error('No mate reached');}
 
