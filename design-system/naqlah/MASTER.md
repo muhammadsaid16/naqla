@@ -26,3 +26,13 @@ The skill database's generic marketing pattern and non-Arabic font suggestions d
 ## Verification
 
 Measure board and action bounds at 1366×768, 1440×900, 1920×1080, 1024×768, 390×844 and 320×667. Check fresh entry, a saved Coach Mode match, intervention and long comment states, openings, exercises and assessments. Exercise each section navigation, keyboard focus and reduced-motion state. Preserve offline web and identical Android bundles.
+
+## Board interaction, version 0.11
+
+- Preserve the original classic set as default. Offer an original simplified SVG set, and green, wood and slate palettes. Coordinates, legal move indicators, sound, movement speed and premoves are local, shared settings. Sound starts off; respect reduced motion.
+- Mouse right drag draws arrows, right click marks a square, Escape clears annotations. Drawing is unavailable on phones and coarse pointers; no mobile drawing button. Coach evidence arrows remain available in training.
+- Use Pointer Events for touch/mouse drag with a movement threshold, pointer capture, cancellation and tap/keyboard alternatives. Animate only one legal position transition, including the rook when castling.
+- Show captured pieces from actual PGN captures. Compute material balance from the displayed board, including promotions. Reserve compact rows so the board never jumps after a capture.
+- Coach overlays describe replayable legal moves or capture threats. A fork is drawn on the resulting position. Reveal alternative-move diagrams explicitly. No analysis or sandbox in a live human game.
+- Sandbox roots are snapshots; playing either side or requesting Stockfish changes only the branch. Close returns to the original position. Opening a branch during a local training match counts as assistance and pauses its decision clock.
+- One optional premove per player against bots or online. Queue geometric intent during the opponent turn, revalidate against the next legal position and submit once. Cancel on illegal moves, unrelated position changes, game/room changes, orientation changes or disabling premoves.

@@ -92,7 +92,7 @@ function CoachExercise({ task, ready, onSave, onNext, onHelp }: { onHelp: (id: s
   return <div className="coach-exercise">
     <div className="coach-task-heading"><span className="skill-chip">{task.kind === 'transfer' ? 'اختبار فهم في موقف مختلف' : task.puzzle.source === 'game' ? 'راجع قرارًا من لعبك' : 'تدريب موجّه'}</span></div>
     <TaskWorkspace className="coach-exercise-grid" label="قرارك ورد الخصم" attention={!!outcome || finished || (!played && !!preview)} focusKey={`${task.puzzle.id}:${boardRequest}`}><section>
-      <Board fen={fen} orientation={new Chess(root).turn()} hint={!played && !preview && !outcome ? hint?.move : undefined} disabled={!ready || busy || !!outcome || finished || (!!played ? !!prediction : !!preview)} onMove={move => {
+      <Board allowExplore={!!outcome||finished} exploreReady={ready} fen={fen} orientation={new Chess(root).turn()} hint={!played && !preview && !outcome ? hint?.move : undefined} disabled={!ready || busy || !!outcome || finished || (!!played ? !!prediction : !!preview)} onMove={move => {
         if (played) setPrediction(move);
         else if (candidates.includes(move)) setError('النقلة دي موجودة بالفعل. اختار نقلة مختلفة، أو كمّل بالمرشح المحفوظ.');
         else if (candidates.length < candidateLimit) { setCandidates(old => [...old, move]); setPreview(move); setError(''); }

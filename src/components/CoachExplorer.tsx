@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import { Board } from './Board';
+import {moveDiagram} from '../lib/board-tools';
 import { Modal } from './Modal';
 import { engine } from '../lib/engine';
 import { detectMotif, displayScore, lineToSan, playUci, sanFor } from '../lib/analysis';
@@ -44,7 +45,7 @@ export function CoachExplorer({ fen, best, actual, onClose }: { fen: string; bes
       <div className="game-actions"><button type="button" className="button secondary" onClick={() => show(actual, 'إيه اللي حصل بعد نقلتي؟')}>ليه نقلتي؟</button><button type="button" className="button secondary" onClick={() => show(best, 'ليه النقلة دي أقوى؟')}>ليه البديل أقوى؟</button><button type="button" className="button secondary" disabled={busy || new Chess(position).isGameOver()} onClick={() => { setChoosing(true); setError(''); }}>ولو لعبنا نقلة تانية؟</button></div>
       <h3 className="title-2">{label}</h3>
       <button type="button" className="text-button accent-text" aria-pressed={simple} disabled={busy} onClick={() => { setSimple(v => !v); setChoosing(false); setPosition(lineRoot); setStep(0); }}>{simple ? 'ارجع للشرح الكامل' : 'الشرح مش واضح'}</button>
-      <Board fen={simple && !choosing ? steps[step].fen : position} lastMove={simple && !choosing ? steps[step].move : undefined} orientation={new Chess(fen).turn()} onMove={move => void alternative(move)} disabled={!choosing || busy}>{busy ? 'بنحسب البديل محليًا…' : choosing ? 'العب أي نقلة قانونية من الموقف المعروض.' : simple ? 'كل خطوة بتعرض نقلة واحدة وتظلّل المربعات اللي اتغيرت.' : 'استعرض الخط، وبعدها جرّب بديلًا من أي موقف فيه.'}</Board>
+      <Board allowExplore={!busy} exploreReady diagram={!choosing?moveDiagram(lineRoot,line.move):null} fen={simple && !choosing ? steps[step].fen : position} lastMove={simple && !choosing ? steps[step].move : undefined} orientation={new Chess(fen).turn()} onMove={move => void alternative(move)} disabled={!choosing || busy}>{busy ? 'بنحسب البديل محليًا…' : choosing ? 'العب أي نقلة قانونية من الموقف المعروض.' : simple ? 'كل خطوة بتعرض نقلة واحدة وتظلّل المربعات اللي اتغيرت.' : 'استعرض الخط، وبعدها جرّب بديلًا من أي موقف فيه.'}</Board>
       {simple && !choosing && !busy && <section className="simple-coach" aria-label="شرح خطوة بخطوة"><p className="body-3" aria-live="polite">{steps[step].text}</p><p className="caption-2 muted">{step} / {steps.length - 1} · <bdi>{steps[step].san}</bdi></p><div className="game-actions"><button type="button" className="button secondary" disabled={step === 0} onClick={()=>{setStep(s=>s-1);setPosition(steps[step-1].fen);}}>الخطوة السابقة</button><button type="button" className="button primary" disabled={step === steps.length-1} onClick={()=>{setStep(s=>s+1);setPosition(steps[step+1].fen);}}>ورّيني الخطوة الجاية</button></div><p className="caption-2 muted">ده خط محسوب من ردود الطرفين. تقدر تبدّل بين نقلتك والبديل الأقوى أو تجرّب ردًا مختلفًا.</p></section>}
       {busy && <p role="status" className="body-6 muted">Stockfish بيحسب ردود الطرفين…</p>}
       {error && <p className="error-message" role="alert">{error}</p>}

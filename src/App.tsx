@@ -25,7 +25,7 @@ import { allPuzzles, freshProgress, recordAttempt, recordOpening, STORAGE_KEY } 
 import type { Assessment, PlanItem, Progress, Puzzle, Review } from './lib/types';
 
 type Tab = 'learn' | 'play' | 'openings' | 'practice' | 'progress';
-const ANDROID_APK_URL = '/downloads/naqlah-0.10.4.apk';
+const ANDROID_APK_URL = '/downloads/naqlah-0.11.0.apk';
 const nav = [
   { id: 'play' as Tab, label: 'العب واتعلّم', short: 'العب', icon: Checkerboard },
   { id: 'learn' as Tab, label: 'خطتك', short: 'مدرّبي', icon: Brain },
