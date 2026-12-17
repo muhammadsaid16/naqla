@@ -94,6 +94,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,su
 .live-coach,.coach-intervention { padding:12px; gap:8px; border-radius:12px; }
 .coach-intervention .title-2 { font-size:1rem; line-height:1.5rem; }
 .coach-intervention p { font-size:.875rem; line-height:1.25rem; }
+.coach-intervention-actions { display:grid; gap:8px; }
 .coach-conversation.compact { grid-template-columns:minmax(0,1fr) auto; }
 .compact .conversation-heading img { width:36px; height:36px; flex-basis:36px; }
 .compact .conversation-heading .title-2 { font-size:1rem; line-height:1.5rem; }
