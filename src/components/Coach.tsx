@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { positionAdvice, movePurpose } from '../lib/position-coach';
 import { Chess } from 'chess.js';
 import { Brain, CheckCircle, Lightbulb, MagnifyingGlass, Target } from '@phosphor-icons/react';
 import {moveDiagram,type BoardDiagram} from '../lib/board-tools';
@@ -7,12 +8,13 @@ import type { Review } from '../lib/types';
 import { gradeNames } from '../lib/types';
 import { brilliantEvidence, displayScore, lineToSan, playUci, sanFor } from '../lib/analysis';
 
-export function Coach({ review, busy, onExplore, onTrain, onPauseChange, onIllustrate, compact = false }: { onIllustrate?:(diagram:BoardDiagram)=>void; compact?: boolean; onPauseChange?: (paused: boolean) => void; review: Review | null; busy: string; onExplore: (fen: string) => void; onTrain: () => void }) {
+export function Coach({ positionFen, review, busy, onExplore, onTrain, onPauseChange, onIllustrate, compact = false }: { positionFen?:string; onIllustrate?:(diagram:BoardDiagram)=>void; compact?: boolean; onPauseChange?: (paused: boolean) => void; review: Review | null; busy: string; onExplore: (fen: string) => void; onTrain: () => void }) {
   const [exploring, setExploring] = useState(false);
   useEffect(() => { onPauseChange?.(exploring); return () => onPauseChange?.(false); }, [exploring, onPauseChange]);
   useEffect(() => setExploring(false), [review?.id]);
   const [revealed, setRevealed] = useState<string | null>(null);
   const [step, setStep] = useState(0);
+  const intro=useMemo(()=>{const advice=positionAdvice(new Chess(positionFen));return advice.kind==='opening'||advice.kind==='check'?advice.text:'خد وقتك في قراءة الموقف. اطلب تلميحًا لو محتاج، أو العب نقلتك عشان نراجعها سوا.';},[positionFen]);
   const brilliant = review ? brilliantEvidence(review) : null;
   const visible = review && revealed === review.id;
   const line = review ? lineToSan(review.fen, review.best.pv, 6) : [];
@@ -30,14 +32,14 @@ export function Coach({ review, busy, onExplore, onTrain, onPauseChange, onIllus
         <div className="coach-illustration" aria-hidden="true"><img src="/pieces/wN.svg" alt="" /><span className="mini-target"><Target size={24} /></span></div>
         <h3 className="heading-5">خد وقتك في التفكير.</h3>
         <p className="body-3 muted">العب نقلتك، وهنراجعها سوا. مش هنقولك الصح قبل ما تجرّب بنفسك.</p>
-        <div className="thinking-prompt"><Lightbulb size={20} /><p className="body-6">قبل كل نقلة: خصمك بيهدد بإيه؟ وهل فيه كش أو أخذ أو تهديد عندك؟</p></div>
+        <div className="thinking-prompt"><Lightbulb size={20} /><p className="body-6">{intro}</p></div>
       </div> : <div className="review-content" key={review.id}>
         <div className="review-grade"><span className={`grade-badge ${brilliant ? 'brilliant' : review.grade}`}>{brilliant ? <b dir="ltr">!!</b> : <CheckCircle size={18} weight="fill" />}{brilliant ? 'نقلة عبقرية' : gradeNames[review.grade]}</span><span className="notation">{review.san}</span></div>
         <h3 className="heading-5">{brilliant ? 'تضحية قوية، وحساب أبعد.' : review.grade === 'best' ? 'لقيت نقلة قوية.' : review.grade === 'good' ? 'اختيار كويس. كمّل حسابك.' : 'فيه فرصة تتعلّم منها.'}</h3>
-        {(!compact||visible)&&<p className="body-3 muted">{brilliant ? `الخط المحسوب يقبل التضحية بـ${brilliant.name} على ${brilliant.square}، ونقلتك فضلت الأفضل بعد بحث أعمق. Brilliant تقدير خاص بنقلة ضمن حدود التحليل.` : review.loss < 60 ? 'نقلتك قريبة من أفضل اختيار في البحث الحالي. راجع الفكرة، وبعدين ركّز على رد خصمك.' : 'التحليل لقى بديل أقوى. ارجع للموقف وفكّر في كش، أخذ، أو تهديد قبل ما تشوف الحل.'}</p>}
-        {!review.stable && <p className="inline-note body-6">التصنيف اتغيّر مع البحث الأعمق، فبنعتبره تقديرًا أوليًا.</p>}
+        {(!compact||visible)&&<p className="body-3 muted">{brilliant ? `الخط المحسوب يقبل التضحية بـ${brilliant.name} على ${brilliant.square}، ونقلتك فضلت الأفضل بعد بحث أعمق. Brilliant تقدير خاص بنقلة ضمن حدود التحليل.` : review.loss < 60 ? 'نقلتك قريبة من أفضل اختيار في البحث الحالي. راجع الفكرة، وبعدين ركّز على رد خصمك.' : 'التحليل لقى بديل أقوى. ارجع للموقف وقارن فكرتك برد الخصم قبل ما تشوف الحل.'}</p>}
+        {!review.stable && <p className="inline-note body-6">عمق البحث أو ثبات التصنيف مش كفاية لحكم قاطع؛ التقدير هنا أولي.</p>}
         {!visible ? <button type="button" className="button secondary full" onClick={() => { setRevealed(review.id); setStep(0); }}><MagnifyingGlass size={18} />افهم النقلة</button> : <>
-          <div className="explanation"><span className="eyebrow">الفكرة على الرقعة</span><h4 className="title-3">{review.motif.title}</h4><p className="body-6 muted">{review.motif.explanation}</p></div>
+          <div className="explanation"><span className="eyebrow">الفكرة على الرقعة</span><h4 className="title-3">{review.motif.title}</h4><p className="body-6 muted">{review.motif.kind==='calculation'?(movePurpose(review.fen,review.best.move)??review.motif.explanation):review.motif.explanation}</p></div>
           {onIllustrate&&<button type="button" className="button secondary full" disabled={!!busy} onClick={()=>{const diagram=moveDiagram(review.fen,review.best.move);if(diagram)onIllustrate(diagram);}}>ورّيني الفكرة على الرقعة</button>}
           <div className="move-comparison"><div><span className="caption-2 muted">نقلتك</span><strong className="notation">{review.san}</strong><span className="caption-2 notation">{displayScore(review.actual.score, review.color)}</span></div><div><span className="caption-2 muted">اختيار المحرك</span><strong className="notation accent-text">{sanFor(review.fen, review.best.move)}</strong><span className="caption-2 notation">{displayScore(review.best.score, review.color)}</span></div></div>
           <button type="button" className="button secondary full" disabled={!!busy} onClick={() => setExploring(true)}>اسأل مدرّبك عن البدائل</button><span className="caption-2 muted">جرّب الخط المحسوب</span>

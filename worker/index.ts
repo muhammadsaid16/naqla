@@ -121,7 +121,7 @@ export default {async fetch(request:Request,env:Env):Promise<Response>{
  const url=new URL(request.url);if(!url.pathname.startsWith('/api/chess')){
   const asset=await env.ASSETS.fetch(request);
   // Older Android archives stay on the primary host without inflating each Sites upload.
-  if(asset.status===404&&/^\/downloads\/naqlah-(?:android-studio-)?\d+\.\d+\.\d+\.(?:apk|zip)$/.test(url.pathname))return Response.redirect('https://naqla-beta.vercel.app'+url.pathname,302);
+  if(asset.status===404&&(url.pathname==='/downloads/stockfish-19-full.wasm'||/^\/downloads\/naqlah-(?:android-studio-)?\d+\.\d+\.\d+\.(?:apk|zip)$/.test(url.pathname)))return Response.redirect('https://naqla-beta.vercel.app'+url.pathname,302);
   return asset;
  }
  const origin=request.headers.get('Origin'),allowed=!origin||origin===url.origin||['https://naqla-beta.vercel.app','https://appassets.androidplatform.net'].includes(origin)||(['localhost','127.0.0.1'].includes(url.hostname)&&/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin));

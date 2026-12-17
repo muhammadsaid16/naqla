@@ -67,18 +67,18 @@ export function detectMotif(fen: string, line: string[]): Motif {
 export async function reviewMove(engine: StockfishEngine, fen: string, move: string, ply: number, signal?: AbortSignal): Promise<Review> {
   const game = new Chess(fen);
   const played = playUci(game, move);
-  let best = await engine.search(fen, { nodes: 60000, signal });
-  let actual = best.move === move ? best : await engine.search(fen, { nodes: 60000, move, signal });
+  let best = await engine.search(fen, { nodes: 240000, signal });
+  let actual = best.move === move ? best : await engine.search(fen, { nodes: 240000, move, signal });
   let loss = Math.max(0, scoreValue(best.score) - scoreValue(actual.score));
   const initialGrade = classifyLoss(loss);
-  let stable = true;
+  let stable = best.depth >= 12 && actual.depth >= 12;
   const brilliantCandidate = best.move === move && loss <= 15 && !!sacrificeInLine(fen, move, actual.pv);
   if (loss >= 60 || brilliantCandidate) {
-    const nodes = brilliantCandidate ? BRILLIANT_NODES : 160000;
+    const nodes = brilliantCandidate ? BRILLIANT_NODES : 800000;
     best = await engine.search(fen, { nodes, signal });
     actual = best.move === move ? best : await engine.search(fen, { nodes, move, signal });
     loss = Math.max(0, scoreValue(best.score) - scoreValue(actual.score));
-    stable = classifyLoss(loss) === initialGrade;
+    stable = best.depth >= 12 && actual.depth >= 12 && classifyLoss(loss) === initialGrade;
   }
   return {
     id: crypto.randomUUID(), fen, played: move, san: played.san, color: played.color, ply,
@@ -86,7 +86,7 @@ export async function reviewMove(engine: StockfishEngine, fen: string, move: str
   };
 }
 
-export const BRILLIANT_NODES = 240000;
+export const BRILLIANT_NODES = 1000000;
 
 /** A deliberately narrow heuristic: the moved piece is sacrificed in the actual PV.
  * Unaccepted sacrifices and positional brilliancies are outside this detector. */

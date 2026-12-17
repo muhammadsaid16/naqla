@@ -89,12 +89,16 @@ public class MainActivity extends ComponentActivity {
         webView.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 WebResourceResponse response = loader.shouldInterceptRequest(request.getUrl());
-                // Only the chess API may use the network; all app assets stay bundled.
+                // App assets stay bundled. Only the chess API and pinned optional engine use the network.
                 Uri uri = request.getUrl();
                 if (response == null && !request.isForMainFrame()
                         && "https".equals(uri.getScheme())
                         && "naqlah-chess-lab.mohamed-2673.chatgpt.site".equals(uri.getHost())
                         && "/api/chess".equals(uri.getPath())) return null;
+                if (response == null && !request.isForMainFrame()
+                        && "https".equals(uri.getScheme())
+                        && "naqla-beta.vercel.app".equals(uri.getHost())
+                        && "/downloads/stockfish-19-full.wasm".equals(uri.getPath())) return null;
                 // The embedded renderer never falls back to a remote website for missing files.
                 return response != null ? response : missingResponse();
             }

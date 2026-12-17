@@ -1,0 +1,2 @@
+# The optional 95 MiB engine is served by Vercel; the Sites Worker redirects it.
+/downloads/stockfish-19-full.wasm

@@ -4,6 +4,7 @@ import { Modal } from './Modal';
 import { isAndroidApp } from '../lib/platform';
 import { offlineStatus, prepareOffline, removeOffline, type OfflineStatus } from '../lib/offline';
 import { engine } from '../lib/engine';
+import { EngineSettings } from './EngineSettings';
 type FileInfo={url:string;size:number;sha256:string};
 type Release={version:string;apk:FileInfo;studio:FileInfo;stockfish:FileInfo};
 const size=(bytes:number)=>(bytes/1048576).toFixed(1)+' ميجابايت';
@@ -27,6 +28,7 @@ export function OfflinePanel({onClose}:{onClose:()=>void}) {
   async function verify(){setTest('بنفحص المحرك من ملفات الجهاز…');try{const result=await engine.search('6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1',{nodes:10000});setTest(result.move?'الفحص نجح: المحرك حلّل موقفًا على جهازك.':'تعذّر الفحص.');}catch(e){setTest('تعذّر الفحص: '+(e as Error).message);}}
   return <Modal title="التطبيق والتعلّم أوفلاين" onClose={onClose}>
     {!native&&<section className="download-card"><span className="eyebrow">نقلة على أندرويد</span><h3 className="heading-5">اتعلّم حتى في وضع الطيران.</h3><p className="body-3 muted">التطبيق فيه الدروس والافتتاحيات والتمارين ومحرك Stockfish وشبكة NNUE مرفقين. يشتغل من أول فتح من غير إنترنت. أندرويد ٨ أو أحدث، مع Android System WebView مُحدّث.</p>{release?<><a className="button primary" href={release.apk.url} download><DownloadSimple size={20}/>حمّل تطبيق أندرويد APK</a><p className="body-6 muted">الإصدار {release.version} · {size(release.apk.size)} · تثبيت مباشر خارج Google Play. قد يطلب أندرويد السماح بالتثبيت من المتصفح؛ اسم التطبيق «نقلة».</p><details><summary>بصمة ملف APK للتحقق</summary><code className="file-checksum" dir="ltr">SHA-256: {release.apk.sha256}</code></details></>:<p className="body-6 muted" role="status">{downloadError||'بنجهّز روابط التنزيل…'}</p>}</section>}
+    <EngineSettings/>
     <section className="download-card"><Cpu size={24}/><h3 className="title-2">{native?'مكتبتك ومحركك على الجهاز':'جهّز المتصفح من غير إنترنت'}</h3><p className="body-3 muted">{native?'كل المحتوى الأساسي والمحرك موجودين داخل التطبيق. لا تنزيل إضافي مطلوب، والبحث والتحليل بيشتغلوا على جهازك.':'نزّل كل الدروس والافتتاحيات والتمارين والخطوط والقطع وStockfish مرة واحدة. بنفحص الملفات قبل إعلان اكتمال التنزيل. افتح نفس عنوان الموقع ونفس المتصفح بعد قطع الإنترنت.'}</p>
     <p className={`body-6 ${status?.ready?'accent-text':'muted'}`} role="status">{status?.ready?<><CheckCircle size={18}/> {native?'المحتوى والمحرك مرفقين بالتطبيق':`نسخة أوفلاين كاملة محفوظة · ${size(status.size)}`}</>:status?'لسه مفيش نسخة أوفلاين كاملة.':'بنفحص الملفات المحفوظة…'}</p>
     {!native&&<button type="button" className="button primary" disabled={busy||removing} onClick={()=>void prepare()}>{busy?'جاري تنزيل الدروس والمحرك…':status?.ready?'حدّث نسخة الأوفلاين':'نزّل الدروس وStockfish للأوفلاين'}</button>}

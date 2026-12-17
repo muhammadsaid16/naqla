@@ -1,3 +1,4 @@
+import { positionAdvice, movePurpose } from './position-coach';
 import { Chess } from 'chess.js';
 import { detectMotif, playUci, scoreValue } from './analysis';
 import type { StockfishEngine } from './engine';
@@ -76,10 +77,14 @@ export function gameLesson(reviews: Review[]) {
     puzzleId: `game-${evidence[0].id}`, advice: evidence[0].motif.explanation };
 }
 export function coachHint(fen: string, best: EngineLine, level: number): { text: string; move?: string } {
-  if (level <= 1) return { text: 'افحص الكش، ثم الأخذ، ثم تهديد الخصم. بعد كل نقلة مرشحة، اسأل: أقوى رد عنده إيه؟' };
+  if (level <= 1) {
+    const advice=positionAdvice(new Chess(fen));
+    // Assessments reveal neither the answer piece nor its square at step one.
+    return {text:advice.kind==='threat'?'فيه أخذ قانوني على واحدة من قطعك. احسب نتيجة التبادل، وقارن الدفاع باللعب النشط؛ الهجوم وحده مش خسارة مؤكدة.':advice.kind==='opening'?'إحنا في الافتتاح. قارن تأثير نقلتك على الوسط وتطوير القطع وأمان الملك.':advice.kind==='endgame'?'إحنا في نهاية لعب. قارن نشاط الملك ومسارات البيادق قبل ما تختار.':advice.text};
+  }
   if (level === 2) {
     const motif = detectMotif(fen, best.pv);
-    return { text: motif.kind === 'calculation' ? 'قارن نقلتين، واحسب رد الخصم على كل واحدة قبل الاختيار.' : motif.explanation };
+    return { text: motif.kind === 'calculation' ? movePurpose(fen,best.move) ?? positionAdvice(new Chess(fen)).text : motif.explanation };
   }
   return { text: 'القطعة المظللة عندها اختيار قوي. حدّد مربع الوصول واحسب الرد بنفسك.', move: best.move };
 }

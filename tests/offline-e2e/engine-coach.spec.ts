@@ -1,0 +1,21 @@
+import {test,expect} from '@playwright/test';
+test('Full NNUE and contextual opening coach work after a complete cold offline start',async({page,context})=>{
+  test.setTimeout(180000);
+  await page.goto('/#play/game');await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'إعدادات قوة المحرك',exact:true}).click();
+  await page.getByRole('button',{name:'نزّل Stockfish الكامل',exact:true}).click();
+  await expect(page.getByText('المحرك الكامل جاهز. التحليل القادم هيستخدمه على جهازك.',{exact:true})).toBeVisible({timeout:90000});
+  await page.getByRole('button',{name:'نزّل الدروس وStockfish للأوفلاين',exact:true}).click();
+  await expect(page.getByText(/نسخة أوفلاين كاملة محفوظة/)).toBeVisible();
+  await page.close();await context.setOffline(true);
+  const cold=await context.newPage(),errors:string[]=[];cold.on('pageerror',error=>errors.push(error.message));
+  await cold.goto('/#play/game');await expect(cold.getByText('المحرك جاهز',{exact:true})).toBeVisible();
+  await cold.getByRole('button',{name:'اسأل مدربي',exact:true}).click();
+  await expect(cold.locator('.coach-conversation .inline-note')).toContainText('صف البداية');
+  await expect(cold.locator('.coach-conversation .inline-note')).not.toContainText('كش');
+  await cold.getByRole('button',{name:'إعدادات قوة المحرك',exact:true}).click();
+  await expect(cold.getByRole('region',{name:'قوة محرك التحليل',exact:true})).toContainText('حاليًا: Stockfish 19 Full NNUE');
+  await cold.getByRole('button',{name:'افحص Stockfish على الجهاز',exact:true}).click();
+  await expect(cold.getByText('الفحص نجح: المحرك حلّل موقفًا على جهازك.',{exact:true})).toBeVisible();
+  expect(errors).toEqual([]);
+});

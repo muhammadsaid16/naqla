@@ -5,7 +5,7 @@ async function collect(path='') {
   const output=[];
   for(const entry of await readdir(new URL(path,root),{withFileTypes:true})) {
     const name=path+entry.name;
-    if(name==='downloads'||name==='sw.js'||name==='offline-manifest.json')continue;
+    if(name==='downloads'||name==='sw.js'||name==='offline-manifest.json'||name==='.assetsignore')continue;
     if(entry.isDirectory())output.push(...await collect(name+'/'));
     else { const bytes=await readFile(new URL(name,root));output.push({url:'/'+name,size:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')}); }
   }

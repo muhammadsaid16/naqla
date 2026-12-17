@@ -78,7 +78,7 @@ describe('move assessment and generated exercises', () => {
     const game = new Chess(); game.move('e4');
     const review = await reviewMove({ search } as unknown as StockfishEngine, game.fen(), 'a7a5', 2);
     expect(review.color).toBe('b'); expect(review.loss).toBe(230); expect(review.stable).toBe(true);
-    expect(search.mock.calls.map(c => c[1].nodes)).toEqual([60000, 60000, 160000, 160000]);
+    expect(search.mock.calls.map(c => c[1].nodes)).toEqual([240000, 240000, 800000, 800000]);
     const updated = addReview(freshProgress(), review);
     expect(updated.puzzles).toHaveLength(1);
     expect(updated.puzzles[0].solution).toBe('e7e5');

@@ -1,3 +1,4 @@
+import { captureRisks, positionAdvice } from './position-coach';
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js';
 import { brilliantEvidence, playUci } from './analysis';
 import { coachLines, type CoachLineKind } from './coach-lines';
@@ -33,7 +34,7 @@ export function addComment(feed:CoachComment[], event:string, ply:number, spec:C
   let index=start,found=false;
   for(let offset=0;offset<lines.length;offset++){const candidate=(start+offset)%lines.length;if(!recent.has(`${spec.kind}:${candidate}`)){index=candidate;found=true;break;}}
   if(!found)for(let candidate=0;candidate<lines.length;candidate++)if(recentTemplates.lastIndexOf(`${spec.kind}:${candidate}`)<recentTemplates.lastIndexOf(`${spec.kind}:${index}`))index=candidate;
-  const text=lines[index].replace(/\{(\w+)\}/g,(_,token:string)=>spec.vars?.[token]??'');
+  const text=lines[index].replace(/\{(\w+)\}/g,(_,token:string)=>spec.vars?.[token]??(token==='advice'?'اختار فكرة واحسب رد الخصم عليها.':''));
   return [...feed,{key,ply,kind:spec.kind,text,template:`${spec.kind}:${index}`,...(spec.square?{square:spec.square,piece:spec.piece}:{})}].slice(-40);
 }
 
@@ -74,15 +75,17 @@ export function playerComments(review:Review, previousMove:Move|undefined, feed:
 export function opponentComment(game:Chess,color:Color):CommentSpec|null {
   if(game.isGameOver()||game.turn()!==color)return null;
   if(game.isCheck())return {kind:'check'};
-  const threatened=capturablePieces(game,color).find(p=>p.type!=='p');
+  const risk=captureRisks(game,color).find(m=>m.captured!=='p');
+  const threatened=risk?{type:risk.captured!,square:risk.to}:undefined;
   if(threatened)return {kind:'threat',vars:{piece:names[threatened.type],square:threatened.square},square:threatened.square,piece:threatened.type};
   const history=game.history({verbose:true}),last=history.at(-1);if(!last)return null;
   const vars={move:last.san,square:last.to,captured:last.captured?names[last.captured]:''};
   if(last.isKingsideCastle()||last.isQueensideCastle())return {kind:'opponent-castle',vars};
   if(last.captured)return {kind:'opponent-capture',vars};
-  const pieces=game.board().flat().filter(p=>p&&p.type!=='p'&&p.type!=='k');
-  if(history.length%4===0)return {kind:pieces.length<=4?'endgame':game.moveNumber()<=9?'opening':'middle'};
-  return {kind:'opponent-move',vars};
+  const advice=positionAdvice(game);
+  // Keep the existing phase kinds for the transcript; supply actual position facts.
+  if(history.length%4===0)return {kind:advice.kind==='opening'?'opening':advice.kind==='endgame'?'endgame':'middle',vars:{advice:advice.text}};
+  return {kind:'position',vars:{advice:advice.text},square:advice.square,piece:advice.piece};
 }
 
 export function terminalComment(game:Chess,color:Color,resigned:boolean,timedOut:boolean):CoachLineKind|null {
