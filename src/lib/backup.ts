@@ -1,3 +1,4 @@
+import {validRushRun,validVisionRun} from './training-records';
 import { Chess } from 'chess.js';
 import { playUci } from './analysis';
 import { freshProgress } from './progress';
@@ -30,6 +31,10 @@ export function validReview(v: Review): boolean {
 export function parseProgress(value: unknown): Progress {
   if (!record(value) || value.version !== 1 || !Array.isArray(value.puzzles) || value.puzzles.length > 150 || !Array.isArray(value.reviews) || value.reviews.length > 500 || !Array.isArray(value.sessions) || value.sessions.length > 366 || !record(value.skills) || !record(value.schedules)) throw new Error('الملف مش نسخة تقدم صالحة من نقلة.');
   const base = freshProgress();
+  const training=value as unknown as Progress;
+  if(training.rushRuns!==undefined&&(!Array.isArray(training.rushRuns)||training.rushRuns.length>30||!training.rushRuns.every(validRushRun)||new Set(training.rushRuns.map(r=>r.id)).size!==training.rushRuns.length))throw new Error('سجل سباق الألغاز غير صالح.');
+  if(training.visionRuns!==undefined&&(!Array.isArray(training.visionRuns)||training.visionRuns.length>30||!training.visionRuns.every(validVisionRun)||new Set(training.visionRuns.map(r=>r.id)).size!==training.visionRuns.length))throw new Error('سجل رؤية الرقعة غير صالح.');
+  base.rushRuns=training.rushRuns??[];base.visionRuns=training.visionRuns??[];
   const data = value as unknown as Progress;
   if (data.games !== undefined && (!Array.isArray(data.games) || data.games.length > 100 || !data.games.every(validGameEvidence) || new Set(data.games.map(g => g.id + ':' + g.color)).size !== data.games.length)) throw new Error('سجل افتتاحيات المباريات غير صالح.');
   base.games = data.games ?? [];

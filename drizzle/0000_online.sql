@@ -7,3 +7,6 @@ CREATE INDEX IF NOT EXISTS online_queue ON online_rooms(queue_key, updated_at);
 CREATE INDEX IF NOT EXISTS online_tournament_games ON online_rooms(tournament_id);
 --> statement-breakpoint
 CREATE TABLE IF NOT EXISTS online_tournaments (id TEXT PRIMARY KEY, state TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL);
+
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS puzzle_battles (id TEXT PRIMARY KEY, state TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL);

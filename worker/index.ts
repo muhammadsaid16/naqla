@@ -1,3 +1,5 @@
+import {ApiError} from './errors';
+import {battleRequest} from './puzzle-battles';
 import {Chess} from 'chess.js';
 import type {D1Database} from '@cloudflare/workers-types';
 import type {OnlinePlayer,OnlineRoom,OnlineTournament} from '../src/lib/online-types';
@@ -7,7 +9,6 @@ type Room={id:string;pgn:string;players:{w:Player|null;b:Player|null};state:Onli
 type Stored={id:string;state:string;revision:number;updated_at:number;rated:number};
 type Tournament={id:string;name:string;host:string;players:Player[];started:boolean;time:number;startNonce?:string};
 const json=(value:unknown,status=200)=>new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
-class ApiError extends Error{constructor(message:string,public status=400){super(message);}}
 const id=()=>crypto.randomUUID().replaceAll('-','').slice(0,16);
 const allowedTime=(time:unknown)=>[180000,300000,600000].includes(Number(time))?Number(time):300000;
 const cleanName=(value:unknown)=>typeof value==='string'?value.replace(/[\u0000-\u001f\u007f<>]/g,'').trim().slice(0,30)||'لاعب نقلة':'لاعب نقلة';
@@ -61,7 +62,7 @@ async function tournamentData(db:D1Database,tournamentId:string,key:string){
  return{row,tournament,rooms,view};
 }
 async function api(request:Request,env:Env){
- if(request.method==='GET')return json({ready:!!env.DB,version:'0.9.1'});
+ if(request.method==='GET')return json({ready:!!env.DB,version:'0.10.0'});
  if(request.method!=='POST')throw new ApiError('الطلب غير مدعوم.',405);
  if(Number(request.headers.get('Content-Length')??0)>12000)throw new ApiError('الطلب أكبر من المسموح.',413);
  const raw=await request.text();if(raw.length>12000)throw new ApiError('الطلب أكبر من المسموح.',413);
@@ -69,6 +70,7 @@ async function api(request:Request,env:Env){
  const token=request.headers.get('Authorization')?.replace(/^Bearer /,'')??'';if(!/^[a-f0-9]{64}$/.test(token))throw new ApiError('مفتاح اللعب غير صالح. افتح الخدمة من نقلة.',401);
  if(!env.DB)throw new ApiError('خدمة اللعب مش مجهزة على الاستضافة دي.',503);
  const key=await hash(token),player=await profile(env.DB,key,data.name),action=String(data.action??'');
+ if(action.startsWith('battle-')){if(action==='battle-create')await creationLimit(env.DB,key);return json(await battleRequest(env.DB,key,player.name,data));}
  if(action==='profile')return json(await env.DB.prepare('SELECT name,rating,games,wins FROM online_players WHERE id=?').bind(key).first());
  if(action==='leaderboard'){const rows=await env.DB.prepare('SELECT name,rating,games,wins FROM online_players WHERE games>0 ORDER BY rating DESC, games DESC LIMIT 30').all();return json({players:rows.results});}
  if(action.startsWith('tournament')){

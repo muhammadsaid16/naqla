@@ -1,0 +1,11 @@
+import type {Color} from 'chess.js';
+export type Tactic = {id:string;fen:string;line:string[];rating:number;themes:string[];url:string};
+export type RushMode = '3'|'5'|'survival';
+export type RushAttempt = {puzzleId:string;fen:string;solution:string[];moves:string[];rating:number;themes:string[];status:'solved'|'wrong'|'skipped'|'timeout'};
+export type RushRun = {id:string;at:number;mode:RushMode|'battle';duration:number;attempts:RushAttempt[];reason:'time'|'mistakes'|'finished'|'deck'};
+export type RushDraft = {id:string;mode:RushMode;startedAt:number;deadline:number|null;queue:string[];index:number;moves:string[];attempts:RushAttempt[]};
+export type VisionMode = 'coordinates'|'moves'|'mixed';
+export type VisionPrompt = {fen:string;target:string;label:string;orientation:Color;kind:'coordinates'|'moves'};
+export type VisionAnswer = VisionPrompt & {chosen:string;ms:number};
+export type VisionRun = {id:string;at:number;duration:number;mode:VisionMode;orientation:Color|'mixed';coordinates:boolean;answers:VisionAnswer[]};
+export type BattleView = {id:string;state:'waiting'|'active'|'finished'|'cancelled';you:0|1;players:{name:string;score:number;mistakes:number;done:boolean}[];puzzle:{id:string;fen:string;rating:number;turn:Color}|null;step:number;index:number;revision:number;serverNow:number;startedAt:number|null;endsAt:number|null;winner:0|1|'draw'|null;last:'correct'|'wrong'|'next'|null;attempts:RushAttempt[]};

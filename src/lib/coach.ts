@@ -55,12 +55,13 @@ export function coachSession(progress: Progress, initialId?: string, now = Date.
   const sourceReview = progress.reviews.find(r => `game-${r.id}` === initialId);
   const primary = ordered.find(p => p.id === initialId || (sourceReview && positionKey(p.fen) === positionKey(sourceReview.fen)))
     ?? pool.find(p => p.source === 'game')
+    ?? pool.find(p => p.id.startsWith('rush-'))
     ?? pool.find(p => p.skill === profile.skill && p.id.startsWith('lichess-') === harder)
     ?? pool.find(p => p.skill === profile.skill) ?? pool[0];
   const transfer = nextTransfer(progress, primary) ?? transferPuzzles.find(p => p.skill === primary.skill && positionKey(p.fen) !== positionKey(primary.fen));
   const tasks: CoachTask[] = [{ puzzle: primary, kind: 'review', sourceFen: null,
     repeated: countedToday(progress, primary.fen, now), assistance: previousCoachHelp(progress, primary.fen, now),
-    reason: primary.source === 'game' ? 'موقف من خطأ محفوظ في لعبك، عشان نراجع قرارك قبل كشف البديل.' : `اختيار مبني على تقدير المهارة ومحاولاتك${profile.observations < 3 ? '؛ لسه بنجمع أدلة عن مستواك' : ''}.` }];
+    reason: primary.id.startsWith('rush-') ? 'موقف من أخطاء سباق الألغاز. هنراجعه بهدوء ونختبر الحساب قبل كشف الحل.' : primary.source === 'game' ? 'موقف من خطأ محفوظ في لعبك، عشان نراجع قرارك قبل كشف البديل.' : `اختيار مبني على تقدير المهارة ومحاولاتك${profile.observations < 3 ? '؛ لسه بنجمع أدلة عن مستواك' : ''}.` }];
   if (transfer && positionKey(transfer.fen) !== positionKey(primary.fen)) tasks.push({ puzzle: transfer, kind: 'transfer', sourceFen: primary.fen, repeated: countedToday(progress, transfer.fen, now), assistance: previousCoachHelp(progress, transfer.fen, now), reason: puzzleTheme(primary) === puzzleTheme(transfer) ? 'نفس الفكرة في موقف مختلف. هنقيس قرارك وتوقعك قبل كشف أي حل.' : 'تطبيق مختلف لنفس المهارة؛ النمط التكتيكي ممكن يختلف. هنقيس قرارك وتوقعك قبل كشف الحل.' });
   return tasks;
 }

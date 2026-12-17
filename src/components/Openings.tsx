@@ -1,6 +1,8 @@
+const OpeningExplorer=lazy(()=>import('./OpeningExplorer').then(m=>({default:m.OpeningExplorer})));
+import {SectionNav} from './SectionNav';
 import {TaskWorkspace} from './TaskWorkspace';
 import { saveText } from '../lib/platform';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Chess, type Color } from 'chess.js';
 import { ArrowClockwise, BookOpen, CheckCircle, DownloadSimple, FlagCheckered, Lightbulb, MagnifyingGlass, Play, Target, X } from '@phosphor-icons/react';
 import { Board } from './Board';
@@ -24,6 +26,9 @@ function MiniBoard({ lesson }: { lesson: Opening }) {
 }
 
 export function Openings({ progress, onComplete, ready, initialId, initialTraining }: Props) {
+  const [section,setSection]=useState<'courses'|'explorer'>(()=>location.hash.split('/')[1]==='explorer'?'explorer':'courses');
+  const sections=<SectionNav label="أقسام الافتتاحيات" value={section} onChange={next=>{setSection(next);location.hash=next==='explorer'?'openings/explorer':'openings';}} items={[{id:'courses',label:'دروس الافتتاحيات'},{id:'explorer',label:'مستكشف الافتتاحيات'}]}/>;
+  useEffect(()=>{const change=()=>setSection(location.hash.split('/')[1]==='explorer'?'explorer':'courses');window.addEventListener('hashchange',change);return()=>window.removeEventListener('hashchange',change);},[]);
   const [selected, setSelected] = useState<Opening | null>(() => openings.find(o => o.id === initialId) ?? null);
   const [filter, setFilter] = useState<'all' | Color>('all');
   const [query, setQuery] = useState('');
@@ -35,9 +40,10 @@ export function Openings({ progress, onComplete, ready, initialId, initialTraini
   function open(lesson: Opening, mode: Mode) { setInitialMode(mode); setSelected(lesson); }
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [selected?.id]);
 
+  if(section==='explorer')return <>{sections}<Suspense fallback={<p role="status" className="body-3 muted">بنجهّز شجرة الافتتاحيات…</p>}><OpeningExplorer ready={ready}/></Suspense></>;
   if (selected) return <OpeningLesson key={selected.id} lesson={selected} initialMode={initialMode} progress={progress} onBack={() => setSelected(null)} onComplete={onComplete} ready={ready} onNext={next => open(next, 'learn')} />;
 
-  return <div className="openings-library">
+  return <div className="openings-library">{sections}
     <section className="opening-intro"><div className="opening-intro-copy"><span className="eyebrow">البداية مش حفظ وبس</span><h2 className="heading-5">اعرف كل قطعة خارجة ليه.</h2><p className="body-3 muted">شوف الخط نقلة بنقلة، افهم خطة الطرفين، وبعدين جرّبه من غير ما تشوف الحل. كل درس بيغطي فرع محدد من الافتتاح.</p><button type="button" className="button primary" onClick={() => open(openings[0], 'learn')}><BookOpen size={18} />ابدأ بالإيطالي</button></div><div className="opening-intro-stats"><div><strong className="heading-4">{studied}<span> / {openings.length}</span></strong><span className="caption-2 muted">دروس راجعتها</span></div><div><strong className="heading-4">{tested}</strong><span className="caption-2 muted">خطوط لعبتها من غير مساعدة</span></div></div></section>
     <div className="opening-library-tools"><div className="opening-filters" role="group" aria-label="لون الافتتاح">{([{ id: 'all', label: 'كل الافتتاحيات' }, { id: 'w', label: 'بالأبيض' }, { id: 'b', label: 'بالأسود' }] as const).map(f => <button type="button" key={f.id} className={filter === f.id ? 'active' : ''} aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>{f.label}</button>)}</div><label className="opening-search"><MagnifyingGlass size={18} /><span className="sr-only">ابحث عن افتتاح</span><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="اسم الافتتاح أو رمزه" /></label></div>
     <section className="opening-cards" aria-label="مكتبة الافتتاحيات">{matches.map(lesson => {

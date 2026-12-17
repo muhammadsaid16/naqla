@@ -68,6 +68,8 @@ export type CoachAttempt = {
 export type PlanItem = { id: string; kind: 'puzzle' | 'lesson' | 'opening' | 'game' | 'endgame' | 'coach'; target: string; label: string };
 export type DailyPlan = { items: PlanItem[]; done: string[] };
 export type Progress = {
+  rushRuns: import('./training-types').RushRun[];
+  visionRuns: import('./training-types').VisionRun[];
   version: 1;
   puzzles: Puzzle[];
   schedules: Record<string, Schedule>;

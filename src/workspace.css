@@ -373,3 +373,50 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,su
   .game-column .board-toolbar { width:100%; justify-content:center; }
   .game-match-header .player-details > span { white-space:normal; }
 }
+
+/* Timed training keeps its clock, prompt and board together. */
+.training-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-block:0 8px; }
+.training-heading h2 { margin:0; }
+.training-workspace { display:grid; grid-template-columns:minmax(0,1fr) minmax(288px,360px); align-items:start; gap:16px; }
+.training-workspace > section,.training-workspace > aside { min-width:0; }
+.training-side { display:grid; align-content:start; gap:12px; max-height:calc(100dvh - 172px); overflow:auto; padding:16px; background:var(--surface); border:1px solid var(--line); border-radius:12px; scroll-padding-block:16px 48px; }
+.training-side > * { margin-block:0; }
+.training-side label + select { width:100%; }
+.training-entry { display:grid; gap:16px; max-width:720px; padding:24px; background:var(--surface); border:1px solid var(--line); border-radius:12px; }
+.training-entry > * { margin-block:0; }
+.training-entry .button,.training-entry .text-button { justify-self:start; }
+.training-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.training-fields label { display:grid; gap:8px; font-size:.875rem; }
+.training-fields select { width:100%; }
+.training-fields .training-checkbox { display:flex; align-items:center; gap:8px; min-height:44px; }
+.training-checkbox input { width:20px; height:20px; }
+.training-scoreboard { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; min-height:48px; padding:8px 12px; margin-block:0 8px; background:var(--raised); border-radius:8px; font-size:1rem; }
+.training-scoreboard [role=timer] { font-variant-numeric:tabular-nums; font-size:1.25rem; color:var(--accent); }
+.vision-target { font-size:1.5rem; min-width:52px; text-align:center; }
+.training-history { display:grid; gap:8px; }
+.training-history > div { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; padding:8px 0; font-size:.875rem; }
+.training-source { margin-block:16px 0; }
+.training-coach-summary { margin-block:16px; padding:16px; background:var(--surface); border:1px solid var(--line); border-radius:12px; }
+.explorer-tree,.explorer-games,.attempt-list { display:grid; gap:8px; }
+.explorer-row { display:grid; grid-template-columns:60px minmax(72px,1fr) 88px; align-items:center; gap:8px; min-height:48px; padding:8px; text-align:start; background:var(--raised); border:1px solid transparent; border-radius:8px; color:var(--text); }
+.explorer-row:hover,.explorer-game:hover,.attempt-list button:hover { border-color:var(--accent); }
+.result-bar { display:flex; height:16px; width:100%; min-width:0; overflow:hidden; border-radius:4px; border:1px solid var(--muted); direction:ltr; }
+.result-white { background:#f3f3ed; }
+.result-draw { background:#86877f; }
+.result-black { background:#292a26; }
+.explorer-row .notation { direction:ltr; text-align:center; }
+.explorer-game,.attempt-list button { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:48px; padding:8px 12px; background:var(--raised); color:var(--text); border:1px solid transparent; border-radius:8px; text-align:start; font-size:.875rem; }
+.explorer-game { flex-wrap:wrap; }
+.attempt-list button[aria-pressed=true] { border-color:var(--accent); color:var(--accent); }
+.attempt-list { max-height:232px; overflow:auto; padding:2px; }
+.practice-hub .section-nav { margin-block-end:8px; }
+@media(max-width:1000px) and (min-width:761px) { .training-workspace { grid-template-columns:minmax(0,1fr) 288px; gap:12px; } .training-side { padding:12px; } }
+@media(max-width:760px) { .training-workspace { grid-template-columns:minmax(0,1fr); gap:8px; } .training-side { max-height:none; overflow:visible; padding:12px; } .training-entry { padding:16px; } .training-fields { grid-template-columns:minmax(0,1fr); gap:12px; } .training-entry .button { width:100%; } .training-scoreboard { font-size:.875rem; gap:4px 8px; } .training-workspace .game-actions { flex-wrap:wrap; gap:8px; } .explorer-row { grid-template-columns:48px minmax(68px,1fr) 80px; } .practice-hub > .section-nav { flex-wrap:wrap; } }
+.training-modes-toggle { display:none; }
+.training-scoreboard { line-height:1.5; }
+.vision-target { line-height:2rem; }
+@media(max-width:760px) {
+ .practice-hub:has(.board-shell) > .training-navigation > .section-nav { display:none; }
+ .practice-hub:has(.board-shell) > .training-navigation > .training-modes-toggle { display:inline-flex; min-height:44px; margin-bottom:8px; color:var(--accent); }
+ .practice-hub:has(.board-shell) > .training-navigation[data-expanded=true] > .section-nav { display:flex; }
+}

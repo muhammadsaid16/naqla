@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Robot, Brain, Users, Trophy, SquaresFour, Globe, ClockCounterClockwise, Star, MagnifyingGlass, ShieldCheck, CaretLeft } from '@phosphor-icons/react';
+import { Target, Robot, Brain, Users, Trophy, SquaresFour, Globe, ClockCounterClockwise, Star, MagnifyingGlass, ShieldCheck, CaretLeft } from '@phosphor-icons/react';
 import { bots, botCategories, botById, recommendBot, recommendedRank, styleNames, type BotStyle } from '../lib/bots';
 import { variantNames, variantDescriptions } from '../lib/play-modes';
 import type { PlayMode, Progress, Variant } from '../lib/types';
@@ -21,6 +21,8 @@ export function PlayMenu({progress,ready,page,onPage,onStart,onFavorite,onHistor
  {title:'العب ضد بوت',note:'٧٠ شخصية · من أول خطوة لخصم قوي',icon:Robot,action:()=>{setMode('bots');onPage('bots');}},
  {title:'العب مع المدرب',note:'مباراة عادية ومدرب يفكّر معاك',icon:Brain,action:()=>choose(recommended.id,'coach')},
  {title:'العب مع صديق',note:'اتناوبوا اللعب على نفس الجهاز',icon:Users,action:()=>onPage('friend')},
+ {title:'سباق الألغاز',note:'٣ أو ٥ دقائق · ومراجعة أخطائك مع المدرب',icon:Target,action:()=>{location.hash='practice/rush';}},
+ {title:'نافس صاحبك في الألغاز',note:'نفس المواقف · دعوة ومنافسة مباشرة',icon:Users,action:()=>{location.hash='practice/battle';}},
  {title:'العب أونلاين',note:'دعوة صديق أو منافس بشري',icon:Globe,action:onOnline},
  {title:'البطولات',note:'كأس محلي ضد البوتات · ٣ جولات',icon:Trophy,action:()=>onPage('cup')},
  {title:'أوضاع مختلفة',note:'ملك التل وثلاث كشّات',icon:SquaresFour,action:()=>onPage('variants')},

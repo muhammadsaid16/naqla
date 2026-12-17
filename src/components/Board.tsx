@@ -8,6 +8,9 @@ import {useBoardFit} from './useBoardFit';
 
 const names: Record<PieceSymbol, string> = { p: 'بيدق', n: 'حصان', b: 'فيل', r: 'رخ', q: 'وزير', k: 'ملك' };
 type Props = {
+  onSquare?: (square: Square) => void;
+  showCoordinates?: boolean;
+  hidePieces?: boolean;
   reserve?: number;
   fen: string;
   disabled?: boolean;
@@ -25,7 +28,7 @@ type Props = {
   children?: React.ReactNode;
 };
 
-export function Board({ reserve=112, fen, disabled, orientation, onMove, lastMove, hint, brilliantReview, celebrateBrilliant = false, onFlip, onPrevious, onNext, canPrevious, canNext, children }: Props) {
+export function Board({ onSquare, showCoordinates=true, hidePieces=false, reserve=112, fen, disabled, orientation, onMove, lastMove, hint, brilliantReview, celebrateBrilliant = false, onFlip, onPrevious, onNext, canPrevious, canNext, children }: Props) {
   const shell=useBoardFit(reserve);
   const game = new Chess(fen);
   const [selected, setSelected] = useState<Square | null>(null);
@@ -45,6 +48,7 @@ export function Board({ reserve=112, fen, disabled, orientation, onMove, lastMov
 
   function choose(square: Square) {
     if (disabled || promotion) return;
+    if (onSquare) { onSquare(square); return; }
     if (selected && destinations.has(square)) {
       const move = moves.find(m => m.to === square)!;
       if (move.promotion) setPromotion({ from: selected, to: square });
@@ -73,26 +77,26 @@ export function Board({ reserve=112, fen, disabled, orientation, onMove, lastMov
           key={square} ref={node => { buttons.current[index] = node; }} type="button"
           data-square={square} tabIndex={index === focusIndex ? 0 : -1}
           className={`square ${isDark ? 'dark' : 'light'} ${recent ? 'recent' : ''} ${selected === square ? 'selected' : ''} ${hinted ? 'hinted' : ''} ${checkedKing === square ? 'checked' : ''}`}
-          aria-label={`${square}${piece ? ` ${piece.color === 'w' ? 'أبيض' : 'أسود'} ${names[piece.type]}` : ' فارغ'}${destinations.has(square) ? ' نقلة متاحة' : ''}`}
+          aria-label={`${square}${piece && !hidePieces ? ` ${piece.color === 'w' ? 'أبيض' : 'أسود'} ${names[piece.type]}` : ' فارغ'}${destinations.has(square) ? ' نقلة متاحة' : ''}`}
           aria-pressed={selected === square} aria-disabled={disabled || undefined}
           onClick={() => { setFocusIndex(index); choose(square); }} onKeyDown={event => handleKey(event, index)}
-          onDragStart={event => { if (disabled || piece?.color !== game.turn()) { event.preventDefault(); return; } event.dataTransfer.setData('text/plain', square); setSelected(square); }}
+          onDragStart={event => { if (disabled || onSquare || piece?.color !== game.turn()) { event.preventDefault(); return; } event.dataTransfer.setData('text/plain', square); setSelected(square); }}
           onDragOver={event => { if (!disabled) event.preventDefault(); }}
           onDrop={event => {
             event.preventDefault();
             const from = event.dataTransfer.getData('text/plain') as Square;
-            if (disabled || !/^[a-h][1-8]$/.test(from)) return;
+            if (disabled || onSquare || !/^[a-h][1-8]$/.test(from)) return;
             const legal = game.moves({ square: from, verbose: true }).find(m => m.to === square);
             if (!legal) return;
             if (legal.promotion) setPromotion({ from, to: square });
             else { onMove(from + square); setSelected(null); }
           }}
         >
-          {piece && <img draggable={!disabled && piece.color === game.turn()} src={`/pieces/${piece.color}${piece.type.toUpperCase()}.svg`} alt="" className="piece" />}
+          {piece && !hidePieces && <img draggable={!onSquare && !disabled && piece.color === game.turn()} src={`/pieces/${piece.color}${piece.type.toUpperCase()}.svg`} alt="" className="piece" />}
           {brilliant && brilliantReview && brilliant.square === square && <BrilliantMoment key={brilliantReview.id} review={brilliantReview} celebrate={celebrateBrilliant} showMark={piece?.color === brilliantReview.color} />}
           {destinations.has(square) && <span className={piece ? 'capture-ring' : 'move-dot'} />}
-          {index % 8 === 0 && <span className="coordinate rank">{square[1]}</span>}
-          {index >= 56 && <span className="coordinate file">{square[0]}</span>}
+          {showCoordinates && index % 8 === 0 && <span className="coordinate rank">{square[1]}</span>}
+          {showCoordinates && index >= 56 && <span className="coordinate file">{square[0]}</span>}
         </button>;
       })}
       {promotion && <div className="promotion-picker" role="dialog" aria-modal="true" aria-label="اختار قطعة الترقية" onKeyDown={event => {
