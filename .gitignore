@@ -23,8 +23,8 @@ public/downloads/SHA256SUMS.txt
 
 # Current verified release is served by Vercel's Git-based static build.
 # Older locally generated versions stay ignored; private signing keys stay outside Git.
-!public/downloads/naqlah-0.10.0.apk
-!public/downloads/naqlah-android-studio-0.10.0.zip
+!public/downloads/naqlah-0.10.1.apk
+!public/downloads/naqlah-android-studio-0.10.1.zip
 !public/downloads/stockfish-19-lite-nnue.zip
 !public/downloads/release.json
 !public/downloads/SHA256SUMS.txt

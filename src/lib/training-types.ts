@@ -1,9 +1,10 @@
+import type {PuzzleLevelId} from './puzzle-difficulty';
 import type {Color} from 'chess.js';
 export type Tactic = {id:string;fen:string;line:string[];rating:number;themes:string[];url:string};
 export type RushMode = '3'|'5'|'survival';
 export type RushAttempt = {puzzleId:string;fen:string;solution:string[];moves:string[];rating:number;themes:string[];status:'solved'|'wrong'|'skipped'|'timeout'};
-export type RushRun = {id:string;at:number;mode:RushMode|'battle';duration:number;attempts:RushAttempt[];reason:'time'|'mistakes'|'finished'|'deck'};
-export type RushDraft = {id:string;mode:RushMode;startedAt:number;deadline:number|null;queue:string[];index:number;moves:string[];attempts:RushAttempt[]};
+export type RushRun = {level?:PuzzleLevelId;id:string;at:number;mode:RushMode|'battle';duration:number;attempts:RushAttempt[];reason:'time'|'mistakes'|'finished'|'deck'};
+export type RushDraft = {level?:PuzzleLevelId;id:string;mode:RushMode;startedAt:number;deadline:number|null;queue:string[];index:number;moves:string[];attempts:RushAttempt[]};
 export type VisionMode = 'coordinates'|'moves'|'mixed';
 export type VisionPrompt = {fen:string;target:string;label:string;orientation:Color;kind:'coordinates'|'moves'};
 export type VisionAnswer = VisionPrompt & {chosen:string;ms:number};

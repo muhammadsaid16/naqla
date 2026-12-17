@@ -119,6 +119,7 @@ export function Practice({ progress, onAttempt, ready, initialId }: { initialId?
 
     </section>
     <aside className="practice-side">
+      <a className="button secondary" href="#practice/levels">اختار مستوى الألغاز</a>
       {done&&<div className="game-actions"><button type="button" className="button primary" onClick={nextPuzzle}>التمرين اللي بعده</button><button type="button" className="button secondary" onClick={() => choose(puzzle)}>أعد التمرين من البداية</button></div>}
       {message && <div className={`puzzle-feedback ${status === 'correct' ? 'success' : status === 'wrong' ? 'warning' : ''}`} aria-live="polite">{status === 'correct' ? <CheckCircle size={24} /> : <Lightbulb size={24} />}<p className="body-3">{message}</p></div>}
       {error && <p className="error-message" role="alert">{error}</p>}

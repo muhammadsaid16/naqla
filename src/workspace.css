@@ -416,7 +416,23 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,su
 .training-scoreboard { line-height:1.5; }
 .vision-target { line-height:2rem; }
 @media(max-width:760px) {
- .practice-hub:has(.board-shell) > .training-navigation > .section-nav { display:none; }
- .practice-hub:has(.board-shell) > .training-navigation > .training-modes-toggle { display:inline-flex; min-height:44px; margin-bottom:8px; color:var(--accent); }
- .practice-hub:has(.board-shell) > .training-navigation[data-expanded=true] > .section-nav { display:flex; }
+ .practice-hub:is(:has(.board-shell),:has(.puzzle-levels)) > .training-navigation > .section-nav { display:none; }
+ .practice-hub:is(:has(.board-shell),:has(.puzzle-levels)) > .training-navigation > .training-modes-toggle { display:inline-flex; min-height:44px; margin-bottom:8px; color:var(--accent); }
+ .practice-hub:is(:has(.board-shell),:has(.puzzle-levels)) > .training-navigation[data-expanded=true] > .section-nav { display:flex; }
 }
+
+/* Difficulty is selected before a board opens, keeping the active task compact. */
+.puzzle-level-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.puzzle-level-card { display:grid; align-content:start; gap:8px; padding:16px; min-width:0; text-align:start; background:var(--surface); color:var(--text); border:1px solid var(--line); border-radius:12px; }
+.puzzle-level-card > div { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; }
+.puzzle-level-card:hover { background:var(--raised); border-color:var(--accent); }
+.puzzle-level-card:active { transform:translateY(1px); }
+.puzzle-level-card:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
+.puzzle-level-mark { display:flex; gap:4px; align-items:center; }
+.puzzle-level-mark > span { width:4px; height:12px; border-radius:2px; background:var(--line); }
+.puzzle-level-mark > span[data-filled=true] { background:var(--accent); }
+.level-training .training-scoreboard > .text-button { margin-inline-start:auto; }
+@media(max-width:760px) { .puzzle-level-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; } .puzzle-level-card { padding:12px; gap:4px; } .puzzle-level-card .title-2 { font-size:1rem; line-height:1.5rem; } .puzzle-levels .training-heading p { margin-block:4px 0; } .level-training .training-scoreboard { justify-content:start; } }
+
+main:has(.puzzle-levels) > .page-heading { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); padding:0; margin:0; }
+@media(max-width:760px) { .level-training .training-scoreboard { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; } .level-training .training-scoreboard > strong { grid-column:1; grid-row:1; } .level-training .training-scoreboard > span { grid-column:1; grid-row:2; } .level-training .training-scoreboard > .text-button { grid-column:2; grid-row:1 / 3; min-height:44px; } }

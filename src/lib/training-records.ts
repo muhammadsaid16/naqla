@@ -1,3 +1,4 @@
+import {isPuzzleLevel,levelForRating} from './puzzle-difficulty';
 import {Chess} from 'chess.js';
 import {playUci} from './analysis';
 import {localDate} from './progress';
@@ -16,7 +17,7 @@ export function validRushAttempt(a:RushAttempt){
   return true;
  }catch{return false;}
 }
-export function validRushRun(run:RushRun){return !!run&&short(run.id)&&number(run.at)&&run.at>0&&['3','5','survival','battle'].includes(run.mode)&&number(run.duration)&&run.duration<=7*86400000&&['time','mistakes','finished','deck'].includes(run.reason)&&Array.isArray(run.attempts)&&run.attempts.length<=120&&run.attempts.every(validRushAttempt)&&new Set(run.attempts.map(a=>a.puzzleId)).size===run.attempts.length&&rushMistakes(run)<=3&&(run.reason!=='mistakes'||rushMistakes(run)===3)&&(run.mode==='survival'?run.reason!=='time':run.duration<=(run.mode==='5'?300000:180000));}
+export function validRushRun(run:RushRun){return !!run&&(run.level===undefined||isPuzzleLevel(run.level)&&run.mode!=='battle'&&Array.isArray(run.attempts)&&run.attempts.every(a=>levelForRating(a?.rating)?.id===run.level))&&short(run.id)&&number(run.at)&&run.at>0&&['3','5','survival','battle'].includes(run.mode)&&number(run.duration)&&run.duration<=7*86400000&&['time','mistakes','finished','deck'].includes(run.reason)&&Array.isArray(run.attempts)&&run.attempts.length<=120&&run.attempts.every(validRushAttempt)&&new Set(run.attempts.map(a=>a.puzzleId)).size===run.attempts.length&&rushMistakes(run)<=3&&(run.reason!=='mistakes'||rushMistakes(run)===3)&&(run.mode==='survival'?run.reason!=='time':run.duration<=(run.mode==='5'?300000:180000));}
 export function validVisionRun(run:VisionRun){
  try{return !!run&&short(run.id)&&number(run.at)&&run.at>0&&number(run.duration)&&run.duration<=3600000&&['coordinates','moves','mixed'].includes(run.mode)&&['w','b','mixed'].includes(run.orientation)&&typeof run.coordinates==='boolean'&&Array.isArray(run.answers)&&run.answers.length<=500&&run.answers.every(a=>a&&square(a.target)&&square(a.chosen)&&short(a.label)&&['w','b'].includes(a.orientation)&&['coordinates','moves'].includes(a.kind)&&number(a.ms)&&a.ms<=3600000&&!!new Chess(a.fen));}catch{return false;}
 }

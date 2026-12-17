@@ -58,7 +58,7 @@ export function parseProgress(value: unknown): Progress {
     if (!v || !nonnegative(v.successes) || !nonnegative(v.failures)) throw new Error('سجل المهارات غير صالح.');
     base.skills[s] = { successes: v.successes, failures: v.failures };
   }
-  if (Object.keys(data.schedules).length > 2000) throw new Error('ملف المراجعات أكبر من الحد المسموح.');
+  if (Object.keys(data.schedules).length > 5000) throw new Error('ملف المراجعات أكبر من الحد المسموح.');
   for (const [id, s] of Object.entries(data.schedules)) {
     if (!s || ![s.due,s.interval,s.ease,s.repetitions,s.attempts,s.successes].every(nonnegative) || s.successes > s.attempts) throw new Error('مواعيد المراجعة غير صالحة.');
     if (s.coachDay !== undefined || s.coachPosition !== undefined || s.coachHelpDay !== undefined || s.coachHintLevel !== undefined) {

@@ -25,7 +25,7 @@ import { allPuzzles, freshProgress, recordAttempt, recordOpening, STORAGE_KEY } 
 import type { Assessment, PlanItem, Progress, Puzzle, Review } from './lib/types';
 
 type Tab = 'learn' | 'play' | 'openings' | 'practice' | 'progress';
-const ANDROID_APK_URL = '/downloads/naqlah-0.10.0.apk';
+const ANDROID_APK_URL = '/downloads/naqlah-0.10.1.apk';
 const nav = [
   { id: 'play' as Tab, label: 'العب واتعلّم', short: 'العب', icon: Checkerboard },
   { id: 'learn' as Tab, label: 'خطتك', short: 'مدرّبي', icon: Brain },
@@ -84,7 +84,8 @@ export default function App() {
     catch(error) { if(run===backupRead.current)setBackupError((error as Error).message); }
   }
   function onReview(review: Review, evidence?: import('./lib/types').GameEvidence) { setProgress(previous => saveGameReviews(previous, [review], evidence)); }
-  function onAttempt(puzzle: Puzzle, correct: boolean, assisted: boolean) { setProgress(previous => recordAttempt(previous, puzzle, correct, assisted)); }
+  function onAttempt(puzzle: Puzzle, correct: boolean, assisted: boolean) { setProgress(previous => recordAttempt(puzzle.id.startsWith('level-')&&!previous.puzzles.some(p=>p.id===puzzle.id)?{...previous,puzzles:[puzzle,...previous.puzzles].slice(0,150)}:previous, puzzle, correct, assisted)); }
+  function openCoachPuzzle(puzzle:Puzzle){setProgress(old=>old.puzzles.some(p=>p.id===puzzle.id)?old:{...old,puzzles:[puzzle,...old.puzzles].slice(0,150)});navigate('learn','coach:'+puzzle.id);}
   function onOpeningComplete(id: string, mode: 'learn' | 'train', assisted: boolean) { setProgress(previous => recordOpening(previous, id, mode, assisted)); }
   function exportData() { downloadJson(progress,'naqlah-progress.json'); }
   function replaceProgress(next:Progress) {
@@ -115,7 +116,7 @@ export default function App() {
         {tab === 'learn' && <Learning onOpening={id=>openOpening(id)} onDefense={id=>navigate('play','scenario:'+id)} onCoachHelp={(id,level)=>setProgress(old=>saveCoachHelp(old,id,level))} onCoach={value=>setProgress(old=>saveCoachAttempt(old,value))} onCalculation={value=>setProgress(old=>saveCalculation(old,value))} onScenarios={()=>navigate('play','scenarios')} ready={ready} onPractical={value=>setProgress(old=>recordPractical(old,value))} onEndgame={run=>setProgress(old=>saveEndgameRun(old,run))} key={routeRun} progress={progress} initialLesson={routeTarget} onAssessment={onAssessment} onLesson={(id,passed) => setProgress(old => recordLesson(old,id,passed))} onTask={onTask} onPractice={id => navigate('practice',id)} />}
         {tab === 'play' && <><Play progress={progress} onMatch={m=>setProgress(old=>recordMatch(old,m))} onFavorite={id=>setProgress(old=>toggleFavorite(old,id))} onCup={()=>setProgress(old=>({...old,botCup:newCup()}))} key={routeRun} initialScenario={routeTarget?.startsWith('scenario:') ? routeTarget.slice(9) : undefined} onCoach={id=>navigate('learn','coach:'+id)} externalPaused={modal!==null||onlineOpen} showScenarios={routeTarget==='scenarios'} ready={ready} onReview={onReview} onTrain={id => navigate('practice',id)} notify={setToast} onOpening={id => openOpening(id)} onLesson={id => navigate('learn',id)} onImported={(reviews,evidence) => setProgress(old => saveGameReviews(old,reviews,evidence))} /></>}
         {tab === 'openings' && <Openings key={routeRun} initialId={routeTarget} initialTraining={openingTraining} progress={progress} onComplete={onOpeningComplete} ready={ready} />}
-        {tab === 'practice' && <PracticeHub key={routeRun} initialId={routeTarget} ready={ready} progress={progress} onAttempt={onAttempt} onRush={run=>setProgress(old=>saveRushRun(old,run))} onVision={run=>setProgress(old=>saveVisionRun(old,run))} onToken={token=>setProgress(old=>old.onlineToken===token?old:{...old,onlineToken:token})} onCoach={attempt=>{const puzzle=rushPuzzle(attempt);setProgress(old=>old.puzzles.some(p=>p.id===puzzle.id)?old:{...old,puzzles:[puzzle,...old.puzzles].slice(0,150)});navigate('learn','coach:'+puzzle.id);}} />}
+        {tab === 'practice' && <PracticeHub key={routeRun} initialId={routeTarget} ready={ready} progress={progress} onAttempt={onAttempt} onRush={run=>setProgress(old=>saveRushRun(old,run))} onVision={run=>setProgress(old=>saveVisionRun(old,run))} onToken={token=>setProgress(old=>old.onlineToken===token?old:{...old,onlineToken:token})} onLevelCoach={openCoachPuzzle} onCoach={attempt=>openCoachPuzzle(rushPuzzle(attempt))} />}
         {tab === 'progress' && <ProgressView progress={progress} onPractice={() => navigate('practice')} onOpenings={() => navigate('openings')} onLearn={() => navigate('learn')} />}
         {tab === 'missing' && <section className="not-found"><Horse size={64} /><h2 className="heading-4">النقلة دي خارج الرقعة.</h2><p className="body-3 muted">العنوان مش موجود. ارجع لمساحة التدريب وكمّل رحلتك.</p><button type="button" className="button primary" onClick={() => navigate('play')}>ارجع للرقعة</button></section>}
         </Suspense>

@@ -62,7 +62,7 @@ async function tournamentData(db:D1Database,tournamentId:string,key:string){
  return{row,tournament,rooms,view};
 }
 async function api(request:Request,env:Env){
- if(request.method==='GET')return json({ready:!!env.DB,version:'0.10.0'});
+ if(request.method==='GET')return json({ready:!!env.DB,version:'0.10.1'});
  if(request.method!=='POST')throw new ApiError('الطلب غير مدعوم.',405);
  if(Number(request.headers.get('Content-Length')??0)>12000)throw new ApiError('الطلب أكبر من المسموح.',413);
  const raw=await request.text();if(raw.length>12000)throw new ApiError('الطلب أكبر من المسموح.',413);
