@@ -12,6 +12,14 @@ const line: EngineLine = { move: pv[0], pv, score: { kind: 'mate', value: 2 }, d
 const review: Review = { id: 'opera', fen, played: pv[0], san: 'Qb8+', color: 'w', ply: 31, best: line, actual: line, loss: 0, grade: 'best', stable: true, createdAt: 1, motif: { kind: 'calculation', skill: 'calculation', title: 'احسب', explanation: 'خط قانوني', squares: [] } };
 
 describe('conservative Brilliant detection', () => {
+  it('retains earlier 240k-node awards and restores backups after increasing the search budget',()=>{
+    const legacyLine:EngineLine={...line,depth:16,nodes:240000,score:{kind:'cp',value:100}};
+    const legacy={...review,best:legacyLine,actual:legacyLine};
+    expect(brilliantEvidence(legacy)?.square).toBe('b8');
+    const progress=freshProgress();progress.highlights=[legacy];progress.reviews=[legacy];
+    const restored=readBackup(JSON.stringify(progress));
+    expect(restored.highlights).toHaveLength(1);expect(brilliantEvidence(restored.highlights[0])?.square).toBe('b8');
+  });
   it('recognizes a legally replayed queen sacrifice and its compensation', () => {
     expect(sacrificeInLine(fen, pv[0], pv)).toEqual({ square: 'b8', piece: 'q', name: 'وزير' });
     expect(brilliantEvidence(review)?.square).toBe('b8');

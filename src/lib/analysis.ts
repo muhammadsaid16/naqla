@@ -87,6 +87,9 @@ export async function reviewMove(engine: StockfishEngine, fen: string, move: str
 }
 
 export const BRILLIANT_NODES = 1000000;
+// Existing awards and backups were verified with this evidence floor. Search
+// budgets can increase without retroactively invalidating saved achievements.
+const BRILLIANT_EVIDENCE_NODES = 240000;
 
 /** A deliberately narrow heuristic: the moved piece is sacrificed in the actual PV.
  * Unaccepted sacrifices and positional brilliancies are outside this detector. */
@@ -111,7 +114,7 @@ export function sacrificeInLine(fen: string, move: string, pv: string[]) {
 export function brilliantEvidence(review: Review) {
   const { best, actual } = review;
   // Stockfish can finish a forced mate before exhausting the node budget.
-  const searchedEnough = (line: Review['best']) => line.nodes >= BRILLIANT_NODES ||
+  const searchedEnough = (line: Review['best']) => line.nodes >= BRILLIANT_EVIDENCE_NODES ||
     (line.depth >= 20 && line.score.kind === 'mate' && line.score.value > 0);
   if (!review.stable || review.grade !== 'best' || review.loss > 15 ||
     best.move !== review.played || actual.move !== review.played ||
