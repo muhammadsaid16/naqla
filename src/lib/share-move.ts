@@ -6,6 +6,8 @@ import type { Review } from './types';
 const WIDTH = 960, HEIGHT = 1160, CELL = 104, LEFT = 64, TOP = 160;
 function cancelled(signal?: AbortSignal) { if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError'); }
 async function renderer(review: Review, signal?: AbortSignal) {
+  const theme = getComputedStyle(document.documentElement);
+  const palette = Object.fromEntries(['light', 'dark', 'last-light', 'last-dark'].map(key => [key, theme.getPropertyValue(`--board-${key}`).trim()]));
   const frames = highlightFrames(review);
   const canvas = document.createElement('canvas'); canvas.width = WIDTH; canvas.height = HEIGHT;
   const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('المتصفح مش قادر يجهّز الصورة.');
@@ -27,10 +29,11 @@ async function renderer(review: Review, signal?: AbortSignal) {
     ctx!.direction = 'ltr'; ctx!.textAlign = 'left'; ctx!.fillStyle = brilliant ? '#62e0d2' : '#c2e88b'; ctx!.font = '600 40px "Noto Sans Arabic Variable"'; ctx!.fillText((brilliant ? '!!  ' : '') + sanFor(review.fen, review.played), 64, 100);
     for (let row = 0; row < 8; row++) for (let col = 0; col < 8; col++) {
       const square = files[col] + ranks[row]; const x = LEFT + col * CELL, y = TOP + row * CELL;
-      ctx!.fillStyle = (square.charCodeAt(0) - 97 + Number(square[1])) % 2 ? '#7b9470' : '#dbe1cf'; ctx!.fillRect(x, y, CELL, CELL);
-      if (frame === 1 && (square === review.played.slice(0, 2) || square === review.played.slice(2, 4))) { ctx!.fillStyle = '#c2d66b'; ctx!.fillRect(x, y, CELL, CELL); }
+      const shade = (square.charCodeAt(0) - 97 + Number(square[1])) % 2 ? 'dark' : 'light';
+      ctx!.fillStyle = palette[shade]; ctx!.fillRect(x, y, CELL, CELL);
+      if (frame === 1 && (square === review.played.slice(0, 2) || square === review.played.slice(2, 4))) { ctx!.fillStyle = palette[`last-${shade}`]; ctx!.fillRect(x, y, CELL, CELL); }
       const piece = game.get(square as import('chess.js').Square);
-      if (piece) ctx!.drawImage(pieces.get(piece.color + piece.type.toUpperCase())!, x + 8, y + 8, CELL - 16, CELL - 16);
+      if (piece) ctx!.drawImage(pieces.get(piece.color + piece.type.toUpperCase())!, x, y, CELL, CELL);
       if (brilliant && frame === 1 && square === review.played.slice(2, 4)) {
         const progress = Math.min(1, Math.max(0, (ms - 650) / 1000));
         ctx!.save(); ctx!.globalAlpha = 1 - progress; ctx!.strokeStyle = '#62e0d2'; ctx!.lineWidth = 4;

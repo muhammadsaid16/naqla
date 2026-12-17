@@ -26,8 +26,8 @@
 .opening-english { display: inline-block; color: var(--muted); font-size: .75rem; line-height: 1.25rem; }
 .opening-mini-board { display: grid; grid-template-columns: repeat(8, 1fr); width: 112px; height: 112px; flex-shrink: 0; border-radius: 4px; overflow: hidden; opacity: .9; }
 .opening-mini-board > span { display: grid; place-items: center; aspect-ratio: 1; min-width: 0; }
-.opening-mini-board .light { background: #dbe1cf; }
-.opening-mini-board .dark { background: #7b9470; }
+.opening-mini-board .light { background: var(--board-light); }
+.opening-mini-board .dark { background: var(--board-dark); }
 .opening-mini-board img { width: 95%; height: 95%; object-fit: contain; }
 .opening-card > p { margin-bottom: 24px; flex: 1; }
 .opening-card-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line); margin-bottom: 16px; }
