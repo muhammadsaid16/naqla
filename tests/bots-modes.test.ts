@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {Chess} from 'chess.js';
-import {bots,botCategories,botSettings,selectBotLine,recommendedRank,recommendBot} from '../src/lib/bots';
+import {bots,botCategories,botSettings,estimatedBotElo,botEloLabel,selectBotLine,recommendedRank,recommendBot} from '../src/lib/bots';
 import {freshProgress} from '../src/lib/progress';
 import {parseProgress} from '../src/lib/backup';
 import {recordMatch,toggleFavorite,newCup,variantWinner,variantChoice,matchResult,checkCounts} from '../src/lib/play-modes';
@@ -14,6 +14,11 @@ describe('bot catalogue and bounded strength',()=>{
   for(const group of botCategories)expect(bots.filter(b=>b.category===group.id)).toHaveLength(group.count);
  });
  it('increases search effort and reduces permissible loss as fixed ranks rise',()=>{for(let rank=2;rank<=65;rank++){expect(botSettings(rank).nodes).toBeGreaterThan(botSettings(rank-1).nodes);expect(botSettings(rank).tolerance).toBeLessThanOrEqual(botSettings(rank-1).tolerance);}});
+ it('shows a bounded increasing estimated Elo scale while old ranks still drive adaptive results',()=>{
+  expect(estimatedBotElo(1)).toBe(100);expect(estimatedBotElo(65)).toBe(3300);expect(estimatedBotElo(-1)).toBe(100);expect(estimatedBotElo(100)).toBe(3300);
+  for(let rank=2;rank<=65;rank++)expect(estimatedBotElo(rank)).toBeGreaterThan(estimatedBotElo(rank-1));
+  expect(botEloLabel(recommendedRank([]))).toBe('≈ 650 Elo');expect(botEloLabel(recommendedRank([match({result:'0-1',botRank:12})]))).toBe('≈ 500 Elo');
+ });
  it('never selects illegal moves or sacrifices master strength for a personality bonus',()=>{const fen=new Chess().fen(),lines=[line('e2e4',100),line('d2d4',80),line('e2e5',1000)];for(const random of [0,.5,.999])expect(selectBotLine(fen,lines,bots[64],65,()=>random).move).toBe('e2e4');expect(()=>selectBotLine(fen,[line('e2e5',100)],bots[0],1)).toThrow();});
  it('allows a measured inferior choice at low ranks',()=>{const result=selectBotLine(new Chess().fen(),[line('e2e4',100),line('a2a3',-100)],bots[0],1,()=>.999);expect(result.move).toBe('a2a3');});
  it('uses completed independent results only for adaptive strength',()=>{expect(recommendedRank([])).toBe(12);expect(recommendedRank([match({assisted:true,botRank:65})])).toBe(12);expect(recommendedRank([match({result:'*',botRank:65})])).toBe(12);expect(recommendedRank([match({result:'0-1',botRank:12})])).toBe(9);expect(recommendBot(freshProgress()).rank).toBe(12);});

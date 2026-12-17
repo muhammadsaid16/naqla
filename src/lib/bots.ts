@@ -21,6 +21,16 @@ export const bots: Bot[] = botCategories.flatMap(category=>Array.from({length:ca
 }));
 export const botById = (id?: string) => bots.find(b=>b.id===id);
 
+/** Display scale only: bot strengths have not been calibrated against rated players.
+ * Keep saved ranks and engine settings stable so existing games/backups still work.
+ */
+export function estimatedBotElo(rank:number):number {
+  const bounded=Number.isFinite(rank)?Math.max(1,Math.min(65,Math.round(rank))):12;
+  return 100+(bounded-1)*50;
+}
+export function botEloLabel(rank:number):string {return `≈ ${estimatedBotElo(rank)} Elo`;}
+
+
 export function recommendedRank(matches: MatchRecord[]): number {
   const recent=matches.filter(m=>m.botId && m.variant==='standard' && m.mode!=='friend' && m.result!=='*' && !m.assisted).slice(-12);
   if(!recent.length)return 12;
