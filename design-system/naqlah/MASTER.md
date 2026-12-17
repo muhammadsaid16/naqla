@@ -6,7 +6,7 @@ Task: make the whole board, current task, feedback and primary controls availabl
 
 Compact graphite workspaces, olive accent and original Naqlah classic chess assets. Density 8, motion 2, variance 3. Keep the self-hosted Noto Sans Arabic face: its Arabic coverage and offline availability are essential. Use weight and grouping rather than oversized titles.
 
-- Board: cream #eeeed2 and green #769656, yellow last-move squares, charcoal and ivory original SVG pieces. Full-square image sizing reserves the padding inside each SVG. Keep keyboard focus distinct from piece selection. All modes share the same assets and board tokens.
+- Board: cream #eeeed2 and green #769656, yellow last-move squares, charcoal and ivory original Staunton SVG pieces with restrained side shading, consistent stepped bases and distinct silhouettes. Full-square image sizing reserves the padding inside each SVG. Keep keyboard focus distinct from piece selection. All modes share the same assets and board tokens.
 - Base backgrounds: #181818, #1f1f1f, #272727. Text #f3f3ed, secondary #b9bab2. Accent #c2e88b with dark foreground.
 - Body 16/24, compact labels 14/20, page titles 24/32, panel titles 18/28. No letter spacing on connected Arabic script.
 - Spacing 4, 8, 12, 16, 24, 32px. Controls at least 44px. Panel radius 12px, control radius 8px, chessboard radius 4px.

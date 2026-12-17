@@ -9,8 +9,8 @@ android {
         applicationId 'org.naqlah.chess'
         minSdk 26
         targetSdk 36
-        versionCode 14
-        versionName '0.10.2'
+        versionCode 15
+        versionName '0.10.3'
     }
     signingConfigs {
         release {
