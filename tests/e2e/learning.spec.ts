@@ -62,7 +62,7 @@ test('progress import validates, previews replacement, cancels safely, and resto
 });
 
 test('PGN import analyses real moves, creates a report and saves eligible exercises without replacing the current game',async({page})=>{
-  await ready(page,'play');const before=await page.evaluate(()=>localStorage.getItem('naqlah:game:v1'));
+  await ready(page,'play/game');const before=await page.evaluate(()=>localStorage.getItem('naqlah:game:v1'));
   await page.getByRole('button',{name:'حلّل مباراة PGN',exact:true}).click();await page.locator('#pgn-input').fill('1. e5 *');await page.getByRole('button',{name:'افتح المباراة',exact:true}).click();await expect(page.getByRole('alert')).toContainText('قانونية');
   const pgn='[SetUp "1"]\n[FEN "6k1/5ppp/8/8/4q3/8/4RPPP/6K1 w - - 0 1"]\n\n1. Kf1 Qb1+ 2. Re1 *';
   await page.locator('#pgn-file').setInputFiles({name:'game.pgn',mimeType:'text/plain',buffer:Buffer.from(pgn)});await page.getByRole('button',{name:'افتح المباراة',exact:true}).click();await page.getByRole('button',{name:'ابدأ تحليل 2 نقلة',exact:true}).click();
@@ -84,7 +84,7 @@ test('daily tasks open the assigned exercise and record completion automatically
 });
 
 test('PGN analysis can stop with partial results and navigation cancels outstanding work',async({page})=>{
-  await ready(page,'play');await page.getByRole('button',{name:'حلّل مباراة PGN',exact:true}).click();
+  await ready(page,'play/game');await page.getByRole('button',{name:'حلّل مباراة PGN',exact:true}).click();
   await page.locator('#pgn-input').fill('1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O 9. h3 Nb8 10. d4 Nbd7 11. c4 c6 12. Nc3 Qc7 *');await page.getByRole('button',{name:'افتح المباراة',exact:true}).click();
   await page.getByRole('button',{name:'ابدأ تحليل 12 نقلة',exact:true}).click();await expect(page.locator('.game-report .skill-chip')).toContainText(/[1-9]/);await page.getByRole('button',{name:'أوقف التحليل'}).click();await expect(page.locator('.pgn-controls')).toContainText('اتوقف');await expect(page.getByRole('button',{name:'أضف التحليل والتمارين لتقدمي'})).toBeEnabled();
   const count=await page.locator('.game-report .skill-chip').textContent();await page.waitForTimeout(300);await expect(page.locator('.game-report .skill-chip')).toHaveText(count!);
@@ -93,5 +93,5 @@ test('PGN analysis can stop with partial results and navigation cancels outstand
 
 test('finishing a live game automatically opens its report and persists the correct result',async({page})=>{
   await page.addInitScript(()=>localStorage.setItem('naqlah:game:v1',JSON.stringify({pgn:'[SetUp "1"]\n[FEN "5k2/8/5K2/8/8/8/8/R7 w - - 0 1"]\n\n*',color:'w',level:6,reviews:[]})));
-  await ready(page,'play');await move(page,'a1a8');await expect(page.getByRole('region',{name:'تقرير المباراة'})).toBeVisible();await expect(page.locator('.game-report .skill-chip')).toContainText('1 نقلة');expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('naqlah:game:v1')!).pgn)).toContain('1-0');
+  await ready(page,'play/game');await move(page,'a1a8');await expect(page.getByRole('region',{name:'تقرير المباراة'})).toBeVisible();await expect(page.locator('.game-report .skill-chip')).toContainText('1 نقلة');expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('naqlah:game:v1')!).pgn)).toContain('1-0');
 });

@@ -5,7 +5,7 @@ const ready=async(page:Page)=>{await expect(page.getByText('المحرك جاه�
 async function move(page:Page,uci:string){await page.locator(`[data-square=${uci.slice(0,2)}]`).click();await page.locator(`[data-square=${uci.slice(2,4)}]`).click();}
 async function saved(page:Page){return page.evaluate(key=>JSON.parse(localStorage.getItem(key)!),gameKey);}
 async function seed(page:Page,fen:string,options:Record<string,unknown>={}){
- await page.goto('/');await page.evaluate(({key,fen,options})=>localStorage.setItem(key,JSON.stringify({started:true,mode:'coach',pgn:`[SetUp "1"]\n[FEN "${fen}"]\n\n*`,color:'w',level:0,reviews:[],...options})),{key:gameKey,fen,options});await page.reload();await ready(page);
+ await page.goto('/#play/game');await page.evaluate(({key,fen,options})=>localStorage.setItem(key,JSON.stringify({started:true,mode:'coach',pgn:`[SetUp "1"]\n[FEN "${fen}"]\n\n*`,color:'w',level:0,reviews:[],...options})),{key:gameKey,fen,options});await page.reload();await ready(page);
 }
 test('real-engine coach comments vary, persist without duplication and rewind with undo',async({page})=>{
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');await ready(page);

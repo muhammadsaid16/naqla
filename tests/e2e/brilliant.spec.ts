@@ -9,7 +9,7 @@ for (const reduced of [false, true]) {
       // Seed only the first navigation. Reload must read the game's own persisted result.
       if (!localStorage.getItem('naqlah:game:v1')) localStorage.setItem('naqlah:game:v1', JSON.stringify({ pgn, color: 'w', level: 0, reviews: [] }));
     }, opera);
-    await page.goto('/');
+    await page.goto('/#play/game');
     await expect(page.getByText('المحرك جاهز', { exact: true })).toBeVisible();
     await page.evaluate(() => {
       const state = { found: false, animation: '', square: '' };

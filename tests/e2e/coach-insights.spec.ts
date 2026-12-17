@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 
 test('a real imported game creates a personal opening once, even when PGN headers change',async({page})=>{
   const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto('/');await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible();
+  await page.goto('/#play/game');await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'حلّل مباراة PGN',exact:true}).click();
   const pgn='1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. d3';
   for(const prefix of ['', '[Event "Another export"]\n[Date "2026.01.01"]\n\n']){
@@ -51,7 +51,7 @@ test('weekly evidence opens a legal step-by-step explanation and keeps progress 
 });
 
 test('defense setup preserves the current game until start, analyzes a real decision, and resumes after reload',async({page})=>{
-  await page.goto('/');await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible();
+  await page.goto('/#play/game');await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible();
   await page.locator('[data-square=e2]').click();await page.locator('[data-square=e4]').click();await expect(page.locator('.history-move')).toHaveCount(2);
   await page.getByRole('navigation').getByRole('button',{name:'خطتك',exact:true}).click();
   const prior=await page.evaluate(()=>JSON.parse(localStorage.getItem('naqlah:game:v1')!));

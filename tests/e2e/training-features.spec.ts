@@ -1,7 +1,7 @@
 import {learningSection,progressSection} from './navigation';
 import { test, expect, type Page } from '@playwright/test';
 
-async function ready(page: Page, hash = '') { await page.goto('/' + hash); await expect(page.getByText('المحرك جاهز', { exact: true })).toBeVisible(); }
+async function ready(page: Page, hash = '#play/game') { await page.goto('/' + hash); await expect(page.getByText('المحرك جاهز', { exact: true })).toBeVisible(); }
 async function move(page: Page, uci: string) { await page.locator(`[data-square=${uci.slice(0, 2)}]`).click(); await page.locator(`[data-square=${uci.slice(2, 4)}]`).click(); if (uci[4]) await page.getByRole('button', { name: 'ترقية إلى ' + ({q:'وزير',r:'رخ',b:'فيل',n:'حصان'}[uci[4]]), exact:true }).click(); }
 async function engineMove(page: Page) {
   const fen = await page.locator('.game-column .board').getAttribute('data-fen');

@@ -10,7 +10,8 @@ Compact graphite workspaces, olive accent and original Naqlah classic chess asse
 - Base backgrounds: #181818, #1f1f1f, #272727. Text #f3f3ed, secondary #b9bab2. Accent #c2e88b with dark foreground.
 - Body 16/24, compact labels 14/20, page titles 24/32, panel titles 18/28. No letter spacing on connected Arabic script.
 - Spacing 4, 8, 12, 16, 24, 32px. Controls at least 44px. Panel radius 12px, control radius 8px, chessboard radius 4px.
-- Desktop: compact navigation rail, 52px top toolbar, board and bounded companion panel. Let available width and height determine the board size. No promotional banner above an active board.
+- Entry: Play opens a centered mode chooser; a stored game has an explicit resume action. A running match uses #play/game for reload and history, while #play and the main Play navigation open the chooser.
+- Desktop: center the main content inside the space beside the rail, cap its width at 1360px, and keep the board and companion panel adjacent as one centered group. Center setup forms at 720px. Use a compact navigation rail, 52px top toolbar, board and bounded companion panel. Let available width and height determine the board size. No promotional banner above an active board.
 - Every board shows all eight ranks on entry, with its main actions immediately below. Lists and secondary evidence scroll within clearly bounded panels when necessary. Never hide overflow to make a layout test pass.
 - Mobile: board and immediate controls first, then the current coaching/task panel. Secondary modes and long libraries use direct section navigation. Keep the five existing bottom destinations and respect safe areas.
 - Learning: explicit destinations for coaching, today's plan, lessons, assessments and other drills. Progress: summary first, then tests, highlights and activity. Main actions belong at the start of their own view.

@@ -21,15 +21,18 @@ export function useBoardFit(reserve:number) {
       const sideControls=compactLandscape&&parent.classList.contains('game-column');
       const bottomReserve=sideControls?(toolbar?height(toolbar):44)+12:Math.max(measured,mobile&&reserve>100?Math.max(88,reserve-40):reserve);
       const available=viewport-top-bottomReserve-(mobile&&!modal&&!compactLandscape?80:16);
-      const width=parent.clientWidth;
-      if(!width)return; // A mobile companion view may temporarily hide its board.
+      if(!parent.clientWidth)return; // A companion view or mode chooser may hide its board.
+      const workspace=shell.closest<HTMLElement>('.workspace-grid,.practice-layout,.opening-lesson-grid,.lesson-layout,.coach-exercise-grid,.training-workspace,.online-room-layout');
+      const paired=!mobile&&workspace?.children.length===2&&workspace.children[0].contains(parent);
+      // Use the room available to both columns, so a fitted track can grow again
+      // when the viewport gets taller instead of being capped by its old width.
+      const width=paired?Math.max(0,workspace.clientWidth-(workspace.children[1] as HTMLElement).offsetWidth-parseFloat(getComputedStyle(workspace).columnGap)):parent.clientWidth;
       // Secondary boards below long evidence keep a useful size; primary boards
       // are placed at the top of each task by the page layout.
       const edge=Math.floor(Math.min(width,Math.max(Math.min(viewport<500?96:224,width),available)));
       if(shell.style.getPropertyValue('--board-edge')!==`${edge}px`)shell.style.setProperty('--board-edge',`${edge}px`);
       parent.style.setProperty('--fitted-board-edge',`${edge}px`);
-      const workspace=shell.closest<HTMLElement>('.workspace-grid,.practice-layout,.opening-lesson-grid,.lesson-layout,.coach-exercise-grid');
-      if(workspace){const room=Math.max(240,viewport-workspace.getBoundingClientRect().top-scrollY-16);workspace.style.setProperty('--workspace-room',`${Math.floor(room)}px`);}
+      if(workspace){const room=Math.max(240,viewport-workspace.getBoundingClientRect().top-scrollY-16);workspace.style.setProperty('--workspace-room',`${Math.floor(room)}px`);if(paired)workspace.style.setProperty('--workspace-board-edge',`${edge}px`);}
     };
     const schedule=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(measure);};
     const observer=new ResizeObserver(schedule);

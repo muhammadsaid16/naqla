@@ -17,8 +17,8 @@ body { background:var(--bg); }
 .topbar-end { gap:12px; }
 .topbar .breadcrumb > .caption-2,.topbar .breadcrumb-slash,.version-badge { display:none; }
 .engine-status { font-size:.875rem; line-height:1.25rem; }
-main,.play-layout main { max-width:none; padding:16px 24px 24px; margin:0; }
-.page-heading { margin-bottom:16px; gap:16px; }
+main,.play-layout main { width:100%; max-width:1360px; padding:16px 24px 24px; margin-inline:auto; }
+.page-heading { margin-bottom:16px; gap:16px; justify-content:center; text-align:center; }
 .page-heading .eyebrow,.page-heading h1 { margin-bottom:4px; }
 .page-heading h1 { font-size:1.5rem; line-height:2rem; }
 .page-heading p { font-size:.875rem; line-height:1.25rem; }
@@ -33,21 +33,21 @@ button:active:not(:disabled),a:active { transition:transform var(--press-respons
 .square:active { transform:none !important; filter:brightness(1.06); }
 button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
 .eyebrow { margin-bottom:8px; }
-.section-nav { display:flex; flex-wrap:wrap; gap:4px; padding:4px; margin-bottom:16px; background:var(--surface); border:1px solid var(--line); border-radius:12px; width:fit-content; max-width:100%; }
+.section-nav { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; padding:4px; margin-inline:auto; margin-bottom:16px; background:var(--surface); border:1px solid var(--line); border-radius:12px; width:fit-content; max-width:100%; }
 .section-nav button { padding:8px 16px; min-height:44px; border-radius:8px; background:transparent; font-size:.875rem; color:var(--muted); }
 .section-nav button[aria-pressed=true] { color:var(--accent); background:var(--accent-dim); }
 .section-nav button:hover { color:var(--text); }
 .mobile-pane-nav { display:none; }
 .mobile-tools-button { display:none; }
 .mobile-task-nav { display:none; }
-.online-room-layout { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:20px; align-items:start; }
+.online-room-layout { display:grid; grid-template-columns:minmax(0,var(--workspace-board-edge,760px)) 300px; justify-content:center; gap:20px; align-items:start; }
 .online-board,.online-room-side { min-width:0; }
 .online-room-side { display:grid; gap:12px; max-height:calc(100dvh - 160px); overflow:auto; }
 .online-room-side .inline-note { display:grid; gap:12px; }
 .online-room-side .variation { max-height:200px; overflow:auto; }
 .online-room-side > .caption-2 { line-height:1.5rem; }
 .online-board .online-player { padding-block:8px; }
-.workspace-grid,.play-workspace .workspace-grid,.practice-layout,.opening-lesson-grid,.lesson-layout,.coach-exercise-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(300px,var(--panel-width)); gap:24px; align-items:start; justify-content:stretch; }
+.workspace-grid,.play-workspace .workspace-grid,.practice-layout,.opening-lesson-grid,.lesson-layout,.coach-exercise-grid { display:grid; grid-template-columns:minmax(0,var(--workspace-board-edge,760px)) minmax(300px,var(--panel-width)); gap:24px; align-items:start; justify-content:center; }
 .game-column,.practice-board-column,.opening-board-column { max-width:none; min-width:0; }
 .board-shell,.play-workspace .game-column .board-shell { width:var(--board-edge,100%); max-width:100%; margin-inline:auto; }
 .board,.play-workspace .game-column .board { width:100%; max-width:100%; height:auto; max-height:none; margin:0; aspect-ratio:1; box-shadow:0 8px 24px #00000020; }
@@ -216,7 +216,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,su
   .topbar .app-download-trigger { width:44px; }
   .engine-status { gap:4px; font-size:.75rem; }
   main,.play-layout main { padding:12px 12px 84px; }
-  .page-heading { align-items:start; margin-bottom:12px; }
+  .page-heading { align-items:center; margin-bottom:12px; }
   .page-heading h1 { font-size:1.25rem; line-height:1.75rem; }
   .page-heading .eyebrow,.page-heading p { display:none; }
   .workspace-grid,.play-workspace .workspace-grid,.practice-layout,.opening-lesson-grid,.lesson-layout,.coach-exercise-grid { grid-template-columns:minmax(0,1fr); gap:16px; }
@@ -377,12 +377,12 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,su
 /* Timed training keeps its clock, prompt and board together. */
 .training-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-block:0 8px; }
 .training-heading h2 { margin:0; }
-.training-workspace { display:grid; grid-template-columns:minmax(0,1fr) minmax(288px,360px); align-items:start; gap:16px; }
+.training-workspace { display:grid; grid-template-columns:minmax(0,var(--workspace-board-edge,760px)) minmax(288px,360px); justify-content:center; align-items:start; gap:16px; }
 .training-workspace > section,.training-workspace > aside { min-width:0; }
 .training-side { display:grid; align-content:start; gap:12px; max-height:calc(100dvh - 172px); overflow:auto; padding:16px; background:var(--surface); border:1px solid var(--line); border-radius:12px; scroll-padding-block:16px 48px; }
 .training-side > * { margin-block:0; }
 .training-side label + select { width:100%; }
-.training-entry { display:grid; gap:16px; max-width:720px; padding:24px; background:var(--surface); border:1px solid var(--line); border-radius:12px; }
+.training-entry { display:grid; gap:16px; max-width:720px; margin-inline:auto; padding:24px; background:var(--surface); border:1px solid var(--line); border-radius:12px; }
 .training-entry > * { margin-block:0; }
 .training-entry .button,.training-entry .text-button { justify-self:start; }
 .training-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
@@ -413,12 +413,13 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,su
 @media(max-width:1000px) and (min-width:761px) { .training-workspace { grid-template-columns:minmax(0,1fr) 288px; gap:12px; } .training-side { padding:12px; } }
 @media(max-width:760px) { .training-workspace { grid-template-columns:minmax(0,1fr); gap:8px; } .training-side { max-height:none; overflow:visible; padding:12px; } .training-entry { padding:16px; } .training-fields { grid-template-columns:minmax(0,1fr); gap:12px; } .training-entry .button { width:100%; } .training-scoreboard { font-size:.875rem; gap:4px 8px; } .training-workspace .game-actions { flex-wrap:wrap; gap:8px; } .explorer-row { grid-template-columns:48px minmax(68px,1fr) 80px; } .practice-hub > .section-nav { flex-wrap:wrap; } }
 .training-modes-toggle { display:none; }
+.training-navigation { display:flex; flex-direction:column; align-items:center; }
 .training-scoreboard { line-height:1.5; }
 .vision-target { line-height:2rem; }
 @media(max-width:760px) {
- .practice-hub:is(:has(.board-shell),:has(.puzzle-levels)) > .training-navigation > .section-nav { display:none; }
- .practice-hub:is(:has(.board-shell),:has(.puzzle-levels)) > .training-navigation > .training-modes-toggle { display:inline-flex; min-height:44px; margin-bottom:8px; color:var(--accent); }
- .practice-hub:is(:has(.board-shell),:has(.puzzle-levels)) > .training-navigation[data-expanded=true] > .section-nav { display:flex; }
+ .practice-hub:is(:has(.board-shell),:has(.puzzle-levels),:has(.training-entry)) > .training-navigation > .section-nav { display:none; }
+ .practice-hub:is(:has(.board-shell),:has(.puzzle-levels),:has(.training-entry)) > .training-navigation > .training-modes-toggle { display:inline-flex; min-height:44px; margin-bottom:8px; color:var(--accent); }
+ .practice-hub:is(:has(.board-shell),:has(.puzzle-levels),:has(.training-entry)) > .training-navigation[data-expanded=true] > .section-nav { display:flex; }
 }
 
 /* Difficulty is selected before a board opens, keeping the active task compact. */
@@ -436,3 +437,31 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,su
 
 main:has(.puzzle-levels) > .page-heading { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); padding:0; margin:0; }
 @media(max-width:760px) { .level-training .training-scoreboard { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; } .level-training .training-scoreboard > strong { grid-column:1; grid-row:1; } .level-training .training-scoreboard > span { grid-column:1; grid-row:2; } .level-training .training-scoreboard > .text-button { grid-column:2; grid-row:1 / 3; min-height:44px; } }
+
+/* The play destination is a centered lobby; entering a game is explicit. */
+.play-workspace.choosing-mode > .mobile-pane-nav,
+.play-workspace.choosing-mode > .scenario-goal,
+.play-workspace.choosing-mode > .decision-clock,
+.play-workspace.choosing-mode .workspace-grid > .game-column { display:none; }
+.play-workspace.choosing-mode > .workspace-grid { grid-template-columns:minmax(0,920px); justify-content:center; }
+.play-workspace.choosing-mode .play-menu { width:100%; max-height:none; overflow:visible; }
+.play-workspace.choosing-mode .play-panel-heading:has(> h1:only-child) { justify-content:center; }
+.play-workspace.choosing-mode .play-mode-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.play-workspace.choosing-mode .play-mode-card { display:grid; grid-template-columns:32px minmax(0,1fr) 24px; min-width:0; }
+.play-workspace.choosing-mode .play-mode-card .mode-icon { display:grid; place-items:center; width:32px; height:32px; }
+.lobby-resume { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:8px 16px; padding:8px 16px; }
+.training-source { max-width:720px; margin-inline:auto; }
+@media(max-height:500px) and (min-width:600px) and (max-width:760px) {
+ .play-workspace.choosing-mode { display:block; }
+}
+@media(max-width:430px) {
+ .play-workspace.choosing-mode .play-mode-card { grid-template-columns:24px minmax(0,1fr); gap:8px; padding:12px 8px; min-height:76px; }
+ .play-workspace.choosing-mode .play-mode-card > svg,
+ .play-workspace.choosing-mode .play-mode-card > span > span { display:none; }
+ .play-workspace.choosing-mode .play-mode-card strong { font-size:.875rem; line-height:1.25rem; }
+ .play-workspace.choosing-mode .play-mode-card .mode-icon { width:24px; height:24px; }
+}
+
+.rush-lab .training-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.rush-lab .training-fields label { min-width:0; }
+@media(max-width:760px) { .training-entry > p { font-size:.875rem; line-height:1.25rem; } .training-entry { gap:12px; } }

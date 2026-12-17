@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 
-async function ready(page: Page, hash = '') {
+async function ready(page: Page, hash = '#play/game') {
   await page.goto('/' + hash);
   await expect(page.getByText('المحرك جاهز', { exact: true })).toBeVisible();
 }

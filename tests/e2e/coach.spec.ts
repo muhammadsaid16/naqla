@@ -168,7 +168,7 @@ test('small-screen coach fits at 320px and abandoning a draft records no observa
   await expect(page.locator('.coach-candidates > div')).toHaveCount(0);
 });
 test('a real game mistake produces a concrete lesson and opens its source in the coach', async ({page}) => {
-  await page.goto('/');await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible();
+  await page.goto('/#play/game');await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible();
   const original=await page.evaluate(async()=>{
     const path='/src/lib/';const {engine}=await import(path+'engine.ts');const {reviewMove}=await import(path+'analysis.ts');const {freshProgress,addReview}=await import(path+'progress.ts');
     const chessPath='/node_modules/chess.js/dist/esm/chess.js';const {Chess}=await import(chessPath);

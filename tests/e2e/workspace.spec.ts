@@ -1,6 +1,6 @@
 import {test,expect,type Page} from '@playwright/test';
 import {learningSection,taskDetails,taskBoard} from './navigation';
-async function ready(page:Page,hash='play'){await page.goto('/#'+hash);await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible();}
+async function ready(page:Page,hash='play/game'){await page.goto('/#'+hash);await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible();}
 async function fits(page:Page,selector='.board'){
  await page.evaluate(()=>window.scrollTo(0,0));
  await expect.poll(async()=>page.locator(selector).evaluate(el=>{const r=el.getBoundingClientRect();const rail=document.querySelector('.sidebar')!.getBoundingClientRect();return r.top>=0&&r.bottom<=Math.min(innerHeight,!el.closest('dialog')&&rail.top>0?rail.top:innerHeight)&&r.left>=0&&r.right<=innerWidth;})).toBe(true);

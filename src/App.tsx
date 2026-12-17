@@ -25,7 +25,7 @@ import { allPuzzles, freshProgress, recordAttempt, recordOpening, STORAGE_KEY } 
 import type { Assessment, PlanItem, Progress, Puzzle, Review } from './lib/types';
 
 type Tab = 'learn' | 'play' | 'openings' | 'practice' | 'progress';
-const ANDROID_APK_URL = '/downloads/naqlah-0.10.3.apk';
+const ANDROID_APK_URL = '/downloads/naqlah-0.10.4.apk';
 const nav = [
   { id: 'play' as Tab, label: 'العب واتعلّم', short: 'العب', icon: Checkerboard },
   { id: 'learn' as Tab, label: 'خطتك', short: 'مدرّبي', icon: Brain },
@@ -120,7 +120,7 @@ export default function App() {
         {tab === 'progress' && <ProgressView progress={progress} onPractice={() => navigate('practice')} onOpenings={() => navigate('openings')} onLearn={() => navigate('learn')} />}
         {tab === 'missing' && <section className="not-found"><Horse size={64} /><h2 className="heading-4">النقلة دي خارج الرقعة.</h2><p className="body-3 muted">العنوان مش موجود. ارجع لمساحة التدريب وكمّل رحلتك.</p><button type="button" className="button primary" onClick={() => navigate('play')}>ارجع للرقعة</button></section>}
         </Suspense>
-        {!progress.onboarded&&tab==='play'&&<section className="welcome-card"><div><span className="eyebrow">أهلًا بيك في نقلة</span><h2 className="heading-5">ابدأ من مستواك، وامشِ خطوة خطوة.</h2><p className="body-3 muted">١. جرّب الاختبار العملي. ٢. اتعلّم وطبّق من خطتك. ٣. ارجع لاختبار مختلف وراجع قراراتك. النسخة تجريبية، وتقدمك محفوظ على المتصفح ده؛ نزّل نسخة عشان تحتفظ بيه.</p></div><div className="game-actions"><button type="button" className="button primary" onClick={()=>{setProgress(old=>({...old,onboarded:true}));navigate('learn');}}>ابدأ مسار التعلّم</button><button type="button" className="text-button" onClick={()=>setProgress(old=>({...old,onboarded:true}))}>خلّيني أستكشف الرقعة</button></div></section>}
+        {!progress.onboarded&&tab==='play'&&<section className="welcome-card"><div><span className="eyebrow">أهلًا بيك في نقلة</span><h2 className="heading-5">ابدأ من مستواك، وامشِ خطوة خطوة.</h2><p className="body-3 muted">١. جرّب الاختبار العملي. ٢. اتعلّم وطبّق من خطتك. ٣. ارجع لاختبار مختلف وراجع قراراتك. النسخة تجريبية، وتقدمك محفوظ على المتصفح ده؛ نزّل نسخة عشان تحتفظ بيه.</p></div><div className="game-actions"><button type="button" className="button primary" onClick={()=>{setProgress(old=>({...old,onboarded:true}));navigate('learn');}}>ابدأ مسار التعلّم</button><button type="button" className="text-button" onClick={()=>{setProgress(old=>({...old,onboarded:true}));location.hash='play/game';}}>خلّيني أستكشف الرقعة</button></div></section>}
       </main>
       <footer className="app-footer"><span className="caption-2 muted">نقلة · مساحة صغيرة لتفكير أعمق</span><div><button type="button" className="text-button caption-2" onClick={()=>setModal('offline')}>حمّل التطبيق · الأوفلاين</button><button type="button" className="text-button caption-2" onClick={()=>setModal('trial')}>ملاحظات التجربة</button><a className="caption-2" href="/pilot.html" target="_blank" rel="noreferrer">دليل التجربة</a><button type="button" className="text-button caption-2" onClick={() => setModal('privacy')}>الخصوصية</button><button type="button" className="text-button caption-2" onClick={() => setModal('terms')}>عن النسخة</button><a className="caption-2" href="/licenses.html" target="_blank" rel="noreferrer">المصادر والتراخيص</a></div></footer>
     </div>
