@@ -98,7 +98,7 @@ html[data-ui=v1] .mode-coach .version-mode-icon{background:var(--accent);color:v
  html[data-ui=v2] .play-layout:has(.play-workspace:not(.choosing-mode)) .topbar{height:52px}
  html[data-ui=v2] .play-workspace:not(.choosing-mode) .workspace-grid{grid-template-columns:minmax(320px,var(--workspace-board-edge,760px)) minmax(300px,var(--panel-width))}
  html[data-ui=v2] .game-column>.game-actions,html[data-ui=v2] .game-column>.game-match-header,html[data-ui=v2] .game-column>.game-status{max-width:none}
- html[data-ui=v2] .game-column .board-toolbar .board-instruction{display:none}
+ html[data-ui=v2] .game-column .board-toolbar .board-instruction:not(:has(button)){display:none}
 }
 html[data-ui=v2] .version-mode-icon{border-radius:50%}
 html[data-ui=v2] :is(.nav-item.active,.section-nav button[aria-pressed=true]){background:var(--accent-dim);color:var(--accent)}

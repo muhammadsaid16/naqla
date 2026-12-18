@@ -13,7 +13,7 @@ function fixture(ended=false,mode:'bots'|'coach'='bots'){
  return {started:true,mode,assistance:'request',pgn:game.pgn(),color:'w',level:0,reviews,comments,resigned:ended,clock:{limitMs:180000,remainingMs:180000}};
 }
 async function seed(page:Page,ended=false,mode:'bots'|'coach'='bots'){await page.addInitScript(value=>{if(!localStorage.getItem('naqlah:game:v1'))localStorage.setItem('naqlah:game:v1',JSON.stringify(value));},fixture(ended,mode));await page.goto('/#play/game');await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible();}
-const quality='.grade-badge,.move-mark,.brilliant-moment,.brilliant-caption';
+const quality='.board-move-grade,.grade-badge,.move-mark,.brilliant-moment,.brilliant-caption';
 for(const phone of [false,true]){
  test(`${phone?'phone':'desktop'} hides saved evaluations in live play and reveals each grade only in review`,async({page})=>{
   await page.setViewportSize(phone?{width:390,height:844}:{width:1440,height:960});await seed(page);
@@ -29,6 +29,8 @@ for(const phone of [false,true]){
    await page.locator('.history-move').nth(index).click();if(phone)await page.getByRole('button',{name:'تحليل نقلتي',exact:true}).click();
    // Selecting the review tab preserves the selected move rather than resetting it.
    await expect(page.locator('.coach-column .grade-badge')).toContainText(labels[index]);
+   const mark=page.locator('.game-column .board-move-grade');await expect(mark).toHaveAttribute('aria-label',new RegExp(labels[index]));
+   await expect(page.locator(`[data-square=${['e4','e5','f3','c6','c4'][index]}] .board-move-grade`)).toHaveCount(1);
   }
   await page.screenshot({path:`artifacts/review-grades-${phone?'phone':'desktop'}.png`});
   if(phone)await page.getByRole('button',{name:'تعليقات مدربي',exact:true}).click();else await page.getByRole('button',{name:'المباراة',exact:true}).click();
@@ -53,6 +55,7 @@ for(const phone of [false,true]){
   if(phone)await page.getByRole('button',{name:'تعليقات مدربي',exact:true}).click();
   await expect(page.locator('.coach-column .grade-badge[data-grade=blunder]')).toHaveText('??Blunder');
   await expect(page.locator('.history-list .move-mark')).toHaveCount(5);
+  await expect(page.locator('[data-square=c4] .board-move-grade[data-grade=blunder]')).toHaveCount(1);
   await page.locator('.comment-transcript summary').click();
   await expect(page.getByText('تقييم قديم blunder',{exact:true})).toBeVisible();await expect(page.getByText('تقييم قديم best',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'افتح مراجعة النقلات',exact:true}).click();
@@ -67,3 +70,22 @@ for(const phone of [false,true]){
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  });
 }
+
+for(const phone of [false,true])test(`${phone?'phone':'desktop'} Good appears on the moved bishop, survives reload and follows board orientation`,async({page})=>{
+ await page.setViewportSize(phone?{width:390,height:844}:{width:1440,height:960});const saved=fixture(false,'coach'),review=saved.reviews[4];review.grade='good';review.loss=25;review.actual.score.value=475;
+ await page.addInitScript(value=>{if(!localStorage.getItem('naqlah:game:v1'))localStorage.setItem('naqlah:game:v1',JSON.stringify(value));},saved);
+ await page.goto('/#play/game');await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible();
+ const square=page.locator('[data-square=c4]'),mark=square.locator('.board-move-grade[data-grade=good]');await expect(mark).toHaveText('✓');await expect(mark).toHaveCSS('color','rgb(255, 255, 255)');await expect(mark).toBeVisible();await expect(mark).toHaveAttribute('aria-label',/Good/);
+ const board=await page.locator('.game-column .board').boundingBox(),box=await mark.boundingBox();expect(box!.x).toBeGreaterThanOrEqual(board!.x);expect(box!.x+box!.width).toBeLessThanOrEqual(board!.x+board!.width);expect(box!.y).toBeGreaterThanOrEqual(board!.y);
+ await page.mouse.click(box!.x+box!.width/2,box!.y+box!.height/2);await expect(square).toHaveAttribute('aria-pressed','true');
+ await page.getByRole('button',{name:'اقلب الرقعة',exact:true}).click();await expect(mark).toBeVisible();await expect(square.locator('.piece')).toHaveAttribute('src','/pieces/wB.svg');
+ await page.reload();await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible();await expect(mark).toBeVisible();
+ await page.screenshot({path:`artifacts/board-good-${phone?'phone':'desktop'}.png`});
+});
+
+test('imported PGN review marks the selected move on its resulting position',async({page})=>{
+ await page.goto('/#play/game');await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible();await page.getByRole('button',{name:'حلّل مباراة PGN',exact:true}).click();
+ await page.locator('#pgn-input').fill('1. e4 e5 2. Nf3 Nc6 *');await page.getByRole('button',{name:'افتح المباراة',exact:true}).click();await page.getByRole('button',{name:'ابدأ تحليل 2 نقلة',exact:true}).click();
+ await expect(page.getByRole('button',{name:'أضف التحليل والتمارين لتقدمي',exact:true})).toBeEnabled();await expect(page.locator('[data-square=f3] .board-move-grade')).toBeVisible();
+ await page.locator('.import-moves button').first().click();const game=new Chess();game.move('e4');await expect(page.locator('.pgn-review .board')).toHaveAttribute('data-fen',game.fen());await expect(page.locator('[data-square=e4] .board-move-grade')).toBeVisible();await expect(page.locator('.board-move-grade')).toHaveCount(1);
+});

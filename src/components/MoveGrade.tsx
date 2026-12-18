@@ -11,10 +11,10 @@ const grades={
 };
 
 /** Move classification for review and Coach mode; Brilliant still requires verified sacrifice evidence. */
-export function MoveGrade({review,compact=false}:{review:Review;compact?:boolean}){
+export function MoveGrade({review,compact=false,onBoard=false}:{review:Review;compact?:boolean;onBoard?:boolean}){
  const kind=brilliantEvidence(review)?'brilliant':review.grade,grade=grades[kind];
  const label=`${grade.label} · ${grade.arabic}${review.stable?'':' · تقييم أولي'}`;
- return <span className={`${compact?'move-mark':'grade-badge'} ${kind}`} data-grade={kind} role="img" aria-label={label} title={label}>
-  <bdi dir="ltr" aria-hidden="true">{grade.symbol}</bdi>{!compact&&<bdi dir="ltr" aria-hidden="true">{grade.label}</bdi>}{!compact&&!review.stable&&<span aria-hidden="true">أولي</span>}
+ return <span className={`${onBoard?'board-move-grade':compact?'move-mark':'grade-badge'} ${kind}`} data-grade={kind} role="img" aria-label={label} title={label}>
+  <bdi dir="ltr" aria-hidden="true">{grade.symbol}</bdi>{!compact&&!onBoard&&<bdi dir="ltr" aria-hidden="true">{grade.label}</bdi>}{!compact&&!onBoard&&!review.stable&&<span aria-hidden="true">أولي</span>}
  </span>;
 }

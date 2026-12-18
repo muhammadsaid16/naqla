@@ -33,6 +33,8 @@ Measure board and action bounds at 1366×768, 1440×900, 1920×1080, 1024×768, 
 
 ## Board interaction, version 0.11
 
+- In Coach mode and explicit review, show the shared move classification as a small circular symbol at the top-right of the moved piece: ★ Best, ✓ Good, ?! Inaccuracy, ? Mistake, ?? Blunder and evidence-backed !! Brilliant. Keep it attached to the reviewed move through one opponent reply only while the piece remains on its destination. Hide marks during ordinary live bot play, before the reviewed move, and while exploring another position. Marks must not intercept pointer input or duplicate the Brilliant celebration symbol.
+
 - Preserve the original classic set as default. Offer an original simplified SVG set, and green, wood and slate palettes. Coordinates, legal move indicators, sound, movement speed and premoves are local, shared settings. Sound starts off; respect reduced motion.
 - Mouse right drag draws arrows, right click marks a square, Escape clears annotations. Drawing is unavailable on phones and coarse pointers; no mobile drawing button. Coach evidence arrows remain available in training.
 - Use Pointer Events for touch/mouse drag with a movement threshold, pointer capture, cancellation and tap/keyboard alternatives. Animate only one legal position transition, including the rook when castling.

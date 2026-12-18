@@ -1,5 +1,6 @@
 import {Chess, type Color, type PieceSymbol, type Square, type Move} from 'chess.js';
 import {playUci} from './analysis';
+import type {Review} from './types';
 
 export type BoardSettings = {theme:'blue'|'green'|'wood'|'slate';pieces:'classic'|'minimal';motion:'normal'|'fast'|'off';sound:boolean;coordinates:boolean;legalMoves:boolean;premoves:boolean};
 export const BOARD_SETTINGS_KEY='naqlah:board:v1';
@@ -11,9 +12,25 @@ export function readBoardSettings():BoardSettings {
 }
 export const pieceName:Record<PieceSymbol,string>={p:'بيدق',n:'حصان',b:'فيل',r:'رخ',q:'وزير',k:'ملك'};
 export function pieceSource(color:Color,type:PieceSymbol,set:BoardSettings['pieces']){return `/pieces/${set==='minimal'?'minimal/':''}${color}${type.toUpperCase()}.svg`;}
+/** Accept the king's destination or its rook as castling input; legality stays with chess.js. */
+export function resolveBoardMove(game:Chess,from:Square,to:Square):Move|undefined {
+  const moves=game.moves({square:from,verbose:true});
+  const direct=moves.find(move=>move.to===to);if(direct)return direct;
+  const rook=game.get(to);if(rook?.type!=='r'||rook.color!==game.turn())return;
+  return moves.find(move=>(move.isKingsideCastle()&&to===`h${from[1]}`)||(move.isQueensideCastle()&&to===`a${from[1]}`));
+}
 export function legalTransition(before:string,after:string):Move|undefined {
   if(before===after)return;
   try{return new Chess(before).moves({verbose:true}).find(m=>m.after===after);}catch{return;}
+}
+/** Keep a move mark through one opponent reply, only while the reviewed piece still occupies its destination. */
+export function reviewSquare(review:Pick<Review,'fen'|'played'>,fen:string):Square|null {
+  try {
+    const game=new Chess(review.fen),move=playUci(game,review.played),after=game.fen();
+    if(after!==fen&&!legalTransition(after,fen))return null;
+    const piece=new Chess(fen).get(move.to);
+    return piece?.color===move.color&&piece.type===(move.promotion??move.piece)?move.to:null;
+  }catch{return null;}
 }
 export function materialFromPgn(pgn:string,fen?:string){
   const game=new Chess();try{game.loadPgn(pgn);}catch{return {w:[],b:[],balance:0} as {w:PieceSymbol[];b:PieceSymbol[];balance:number};}

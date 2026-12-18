@@ -8,11 +8,11 @@ for(const reduced of [false,true]){
   await page.goto('/#play/game');await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible();
   await page.evaluate(()=>{
    const state={found:false,animation:'',square:''};Object.assign(window,{brilliantObserved:state});
-   new MutationObserver(()=>{const badge=document.querySelector('.brilliant-caption.celebrating');if(badge){state.found=true;state.animation=getComputedStyle(badge).animationName;state.square=document.querySelector('.brilliant-moment')!.closest('[data-square]')!.getAttribute('data-square')!;}}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+   new MutationObserver(()=>{const badge=document.querySelector('.brilliant-caption.celebrating'),moment=document.querySelector('.brilliant-moment');if(badge&&moment){state.found=true;state.animation=getComputedStyle(badge).animationName;state.square=moment.closest('[data-square]')!.getAttribute('data-square')!;}}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
   });
   await page.locator('[data-square=b3]').click();await page.locator('[data-square=b8]').click();
   await expect(page.getByRole('button',{name:'تلميح صغير',exact:true})).toBeEnabled();
-  await expect(page.locator('.grade-badge,.move-mark,.brilliant-moment,.brilliant-caption')).toHaveCount(0);
+  await expect(page.locator('.board-move-grade,.grade-badge,.move-mark,.brilliant-moment,.brilliant-caption')).toHaveCount(0);
   expect(await page.evaluate(()=>(window as any).brilliantObserved.found)).toBe(false);
   await expect(page.locator('.coach-bubble[data-kind=brilliant],.coach-bubble[data-kind=best]')).toHaveCount(0);
   await expect(page.locator('[data-square=b8] .piece')).toHaveAttribute('src','/pieces/bN.svg');
@@ -20,9 +20,10 @@ for(const reduced of [false,true]){
   await expect(page.locator('.grade-badge.brilliant')).toHaveText('!!Brilliant');await expect(page.getByRole('heading',{name:'تضحية قوية، وحساب أبعد.'})).toBeVisible();
   expect(await page.evaluate(()=>(window as any).brilliantObserved)).toMatchObject({found:true,square:'b8',animation:reduced?'none':'brilliant-caption'});
   await expect(page.locator('.move-mark.brilliant')).toContainText('!!');
+  await expect(page.locator('[data-square=b8] .board-move-grade[data-grade=brilliant]')).toHaveText('!!');await expect(page.locator('.brilliant-mark')).toHaveCount(0);
   if(reduced)await page.getByRole('button',{name:'الرقعة',exact:true}).click();
-  await page.getByRole('button',{name:'ارجع للمباراة',exact:false}).click();await expect(page.locator('.grade-badge,.move-mark,.brilliant-moment,.brilliant-caption')).toHaveCount(0);
-  await page.reload();await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible();await expect(page.locator('.grade-badge,.move-mark,.brilliant-moment')).toHaveCount(0);
+  await page.getByRole('button',{name:'ارجع للمباراة',exact:false}).click();await expect(page.locator('.board-move-grade,.grade-badge,.move-mark,.brilliant-moment,.brilliant-caption')).toHaveCount(0);
+  await page.reload();await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible();await expect(page.locator('.board-move-grade,.grade-badge,.move-mark,.brilliant-moment')).toHaveCount(0);
   if(reduced)await page.getByRole('button',{name:'تحليل نقلتي',exact:true}).click();else await page.getByRole('button',{name:'المراجعة',exact:true}).click();
   await expect(page.locator('.grade-badge.brilliant')).toBeVisible();if(reduced)await page.getByRole('button',{name:'الرقعة',exact:true}).click();
   await page.getByRole('button',{name:'مباراة جديدة',exact:true}).click();await page.getByRole('button',{name:'ابدأ المباراة',exact:true}).click();

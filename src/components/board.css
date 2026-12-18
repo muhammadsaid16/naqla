@@ -37,3 +37,13 @@
 @media(prefers-contrast:more){.board-arrow,.board-drawing-ring{opacity:1}.square.coach-marked{box-shadow:inset 0 0 0 5px #6d3900}}
 
 @media(max-width:760px){.diagram-caption{display:none}}
+
+/* Place the classification on the moved piece, without intercepting board input. */
+.board .square:has(.board-move-grade){z-index:5}
+.board .square .board-move-grade{position:absolute;top:2%;right:2%;z-index:8;display:grid;place-items:center;width:40%;aspect-ratio:1;border-radius:50%;border:1px solid var(--board-light);box-shadow:0 1px 3px #0003;pointer-events:none;direction:ltr;font-size:clamp(9px,calc(var(--board-edge,400px)/36),22px);font-weight:700;line-height:1;color:#fff;background:var(--board-grade-color)}
+.board-move-grade.best{--board-grade-color:#507c2b}
+.board-move-grade.good{--board-grade-color:#48753c}
+.board-move-grade.inaccuracy{--board-grade-color:#936516}
+.board-move-grade.mistake{--board-grade-color:#b95118}
+.board-move-grade.blunder{--board-grade-color:#b83238}
+.board-move-grade.brilliant{--board-grade-color:#08796e}
