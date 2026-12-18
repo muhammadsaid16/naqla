@@ -2,7 +2,11 @@
 
 Task: make the whole board, current task, feedback and primary controls available on entry. This is an Arabic chess application, not a marketing page. Preserve existing learning and offline functions.
 
-## Direction
+## Selected direction: Studio
+
+Studio is the main interface at `/`, with the shared light system defined in `src/ui/versions.css`. Use pale neutral #f4f5f7, white surfaces, blue #2458b9 actions, dark #192638 text, and #526176 secondary text. Desktop navigation is horizontal; mobile keeps the existing bottom destinations. Retain Noto Sans Arabic, the shared board settings and assets, viewport fitting, and all existing product functions. Comparison controls appear only at `/v1`, `/v2`, and `/v3`; the main route has its normal title and indexing behavior. See `pages/ui-versions.md` for the comparison systems. The default chessboard matches the selected Studio preview: pale blue #e8eef8 and muted blue #90a6c5 squares, blue last-move highlights, and the existing classic pieces. Green, wood and slate remain optional local preferences. These selected rules supersede the earlier graphite navigation and surface choices below.
+
+## Earlier graphite direction
 
 Compact graphite workspaces, olive accent and original Naqlah classic chess assets. Density 8, motion 2, variance 3. Keep the self-hosted Noto Sans Arabic face: its Arabic coverage and offline availability are essential. Use weight and grouping rather than oversized titles.
 

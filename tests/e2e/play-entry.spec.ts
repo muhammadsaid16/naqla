@@ -7,7 +7,7 @@ async function centered(page:Page,selector:string){
 }
 for(const size of [{width:1920,height:1080},{width:1366,height:768},{width:320,height:667}])test(`play entry opens centered modes and a centered rush setup at ${size.width}px`,async({page})=>{
  await page.setViewportSize(size);await ready(page);
- await expect(page.getByRole('heading',{name:'هتلعب إزاي؟',exact:true})).toBeVisible();await expect(page.locator('.play-mode-card')).toHaveCount(8);await expect(page.locator('.game-column')).toBeHidden();await centered(page,'.play-menu');
+ await expect(page.getByRole('heading',{name:'اختار طريقة اللعب',exact:true})).toBeVisible();await expect(page.locator('.version-mode-card')).toHaveCount(8);await expect(page.locator('.game-column')).toBeHidden();await centered(page,'.play-menu');
  await page.getByRole('button',{name:'سباق الألغاز',exact:false}).click();await expect(page.locator('#rush-mode')).toBeVisible();await centered(page,'.training-entry');
  const modes=page.getByRole('button',{name:'أوضاع التمارين',exact:true});
  if(size.width<=760){await centered(page,'.training-modes-toggle');await expect(page.locator('.training-navigation .section-nav')).toBeHidden();await modes.click();}

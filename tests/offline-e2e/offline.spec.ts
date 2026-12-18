@@ -45,16 +45,16 @@ test('download controls point to real signed APK and source/engine packages with
   await page.getByRole('button',{name:'إغلاق',exact:true}).click();await panel(page);await expect(page.getByRole('link',{name:'حمّل تطبيق أندرويد APK',exact:true})).toHaveAttribute('href',manifest.apk.url);
   const download=page.waitForEvent('download');await page.getByRole('link',{name:'حمّل تطبيق أندرويد APK',exact:true}).click();expect((await download).suggestedFilename()).toBe('naqlah-0.12.1.apk');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'/tmp/naqlah-android-download-320.png'});
 });
-test('Brilliant is detected by the bundled engine after a cold offline reload', async ({page,context}) => {
+test('Brilliant is hidden in ordinary play and available in review after a cold offline reload', async ({page,context}) => {
   await page.goto('/');await prepare(page);
   await page.evaluate(() => localStorage.setItem('naqlah:game:v1', JSON.stringify({
-    pgn: '[SetUp "1"]\n[FEN "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 16"]\n\n*',
+    mode:'bots',pgn: '[SetUp "1"]\n[FEN "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 16"]\n\n*',
     color: 'w', level: 0, reviews: [],
   })));
   await context.setOffline(true);await page.reload();
   await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'كمّل مباراتك',exact:true}).click();await move(page,'b3','b8');
-  await expect(page.locator('.grade-badge.brilliant')).toHaveText('!!نقلة عبقرية');
+  await expect(page.getByRole('button',{name:'افتح مراجعة النقلات',exact:true})).toBeEnabled();await expect(page.locator('.grade-badge,.move-mark,.brilliant-moment')).toHaveCount(0);await page.getByRole('button',{name:'افتح مراجعة النقلات',exact:true}).click();await expect(page.locator('.grade-badge.brilliant')).toHaveAttribute('data-grade','brilliant');
   await expect(page.locator('.history-move')).toHaveCount(2);
 });
 test('calculation, gallery sharing, goal games and saved clock work after a cold offline load', async ({page,context}) => {

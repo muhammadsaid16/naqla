@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { positionAdvice, movePurpose } from '../lib/position-coach';
 import { Chess } from 'chess.js';
-import { Brain, CheckCircle, Lightbulb, MagnifyingGlass, Target } from '@phosphor-icons/react';
+import { Brain, Lightbulb, MagnifyingGlass, Target } from '@phosphor-icons/react';
 import {moveDiagram,type BoardDiagram} from '../lib/board-tools';
 import { CoachExplorer } from './CoachExplorer';
 import type { Review } from '../lib/types';
-import { gradeNames } from '../lib/types';
+import { MoveGrade } from './MoveGrade';
 import { brilliantEvidence, displayScore, lineToSan, playUci, sanFor } from '../lib/analysis';
 
 export function Coach({ positionFen, review, busy, onExplore, onTrain, onPauseChange, onIllustrate, compact = false }: { positionFen?:string; onIllustrate?:(diagram:BoardDiagram)=>void; compact?: boolean; onPauseChange?: (paused: boolean) => void; review: Review | null; busy: string; onExplore: (fen: string) => void; onTrain: () => void }) {
@@ -34,7 +34,7 @@ export function Coach({ positionFen, review, busy, onExplore, onTrain, onPauseCh
         <p className="body-3 muted">العب نقلتك، وهنراجعها سوا. مش هنقولك الصح قبل ما تجرّب بنفسك.</p>
         <div className="thinking-prompt"><Lightbulb size={20} /><p className="body-6">{intro}</p></div>
       </div> : <div className="review-content" key={review.id}>
-        <div className="review-grade"><span className={`grade-badge ${brilliant ? 'brilliant' : review.grade}`}>{brilliant ? <b dir="ltr">!!</b> : <CheckCircle size={18} weight="fill" />}{brilliant ? 'نقلة عبقرية' : gradeNames[review.grade]}</span><span className="notation">{review.san}</span></div>
+        <div className="review-grade"><MoveGrade review={review}/><span className="notation">{review.san}</span></div>
         <h3 className="heading-5">{brilliant ? 'تضحية قوية، وحساب أبعد.' : review.grade === 'best' ? 'لقيت نقلة قوية.' : review.grade === 'good' ? 'اختيار كويس. كمّل حسابك.' : 'فيه فرصة تتعلّم منها.'}</h3>
         {(!compact||visible)&&<p className="body-3 muted">{brilliant ? `الخط المحسوب يقبل التضحية بـ${brilliant.name} على ${brilliant.square}، ونقلتك فضلت الأفضل بعد بحث أعمق. Brilliant تقدير خاص بنقلة ضمن حدود التحليل.` : review.loss < 60 ? 'نقلتك قريبة من أفضل اختيار في البحث الحالي. راجع الفكرة، وبعدين ركّز على رد خصمك.' : 'التحليل لقى بديل أقوى. ارجع للموقف وقارن فكرتك برد الخصم قبل ما تشوف الحل.'}</p>}
         {!review.stable && <p className="inline-note body-6">عمق البحث أو ثبات التصنيف مش كفاية لحكم قاطع؛ التقدير هنا أولي.</p>}

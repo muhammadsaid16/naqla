@@ -10,6 +10,7 @@ async function pauseOnMistake(page:Page){
  const panel=page.locator('.coach-intervention');await expect(panel).toBeVisible();await expect(panel.getByRole('button',{name:'ارجع وجرّب نقلة تانية',exact:true})).toBeInViewport();await expect(panel.getByRole('button',{name:'كمّل المباراة',exact:true})).toBeInViewport();
  await expect(panel.getByRole('button',{name:'ارجع وجرّب نقلة تانية',exact:true})).toBeEnabled();const data=await saved(page),game=new Chess();game.loadPgn(data.pgn);expect(game.history()).toEqual(['Qd4']);expect(data.reviews.at(-1).loss).toBeGreaterThanOrEqual(60);expect(data.reviews.at(-1).stable).toBe(true);
  await page.screenshot({path:`artifacts/coach-choice-${page.viewportSize()!.width}.png`});
+ await expect(page.locator('.grade-badge')).toHaveCount(1);await expect(page.locator('.move-mark')).toHaveCount(1);await expect(page.locator('.brilliant-moment,.brilliant-caption')).toHaveCount(0);
  return panel;
 }
 
@@ -29,7 +30,7 @@ for(const mobile of [false,true]){
 
 test('continuing after exploring the coach explanation keeps the move and plays one real engine reply',async({page})=>{
  await page.setViewportSize({width:1440,height:960});const panel=await pauseOnMistake(page);
- const position=await page.locator('.board').getAttribute('data-fen');await page.getByRole('button',{name:'افهم النقلة',exact:true}).click();await page.getByRole('button',{name:'ورّيني الفكرة على الرقعة',exact:true}).click();await expect(page.locator('.board-arrows')).toBeVisible();
+ const position=await page.locator('.board').getAttribute('data-fen');await page.getByRole('button',{name:'افتح مراجعة النقلات',exact:true}).click();await page.getByRole('button',{name:'افهم النقلة',exact:true}).click();await page.getByRole('button',{name:'ورّيني الفكرة على الرقعة',exact:true}).click();await expect(page.locator('.board-arrows')).toBeVisible();
  // Continuing must leave the explanation and return to the live position as well.
  await panel.getByRole('button',{name:'كمّل المباراة',exact:true}).click();await expect(panel).toHaveCount(0);await expect(page.locator('.history-move')).toHaveCount(2);await expect(page.getByRole('button',{name:'تلميح صغير',exact:true})).toBeEnabled();await expect(page.locator('.board-arrows')).toHaveCount(0);
  const game=new Chess();game.loadPgn((await saved(page)).pgn);expect(game.history()[0]).toBe('Qd4');expect(game.history()).toHaveLength(2);expect(game.turn()).toBe('w');await expect(page.locator('.board')).toHaveAttribute('data-fen',game.fen());expect(game.fen()).not.toBe(position);

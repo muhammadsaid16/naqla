@@ -14,6 +14,7 @@ import { ArrowCounterClockwise, ArrowLineDown, CaretDown, Flag, Lightbulb, Plus,
 import { Board } from './Board';
 import {threatDiagram,type BoardDiagram} from '../lib/board-tools';
 import { Coach } from './Coach';
+import { MoveGrade } from './MoveGrade';
 import { CoachConversation } from './CoachConversation';
 import { addComment, loadComments, opponentComment, playerComments, terminalComment, type CoachComment, type CommentaryFrequency } from '../lib/coach-commentary';
 import { GameReport, PgnReview } from './GameReport';
@@ -22,7 +23,7 @@ import { recognizeOpening } from '../lib/openings';
 import { validReview } from '../lib/backup';
 import { Modal } from './Modal';
 import { engine } from '../lib/engine';
-import { brilliantEvidence, displayScore, playUci, reviewMove, uci } from '../lib/analysis';
+import { brilliantEvidence, playUci, reviewMove, uci } from '../lib/analysis';
 import type { GameEvidence, Review, Progress, MatchRecord, PlayMode, Variant } from '../lib/types';
 
 function ChessFromPgn(pgn:string):Chess { const game=new Chess();game.loadPgn(pgn);return game; }
@@ -90,7 +91,7 @@ export function Play({ ready, onReview, onTrain, notify, onOpening, onLesson, on
   const [level, setLevel] = useState(saved.level);
   const [orientation, setOrientation] = useState<Color>(saved.color);
   const [reviews, setReviews] = useState<Review[]>(saved.reviews);
-  const [brilliantReview, setBrilliantReview] = useState<Review | null>(null);
+  const [freshBrilliant,setFreshBrilliant]=useState<Review|null>(null);
   const [busy, setBusy] = useState('');
   const busyRef = useRef(false);
   const [error, setError] = useState('');
@@ -115,10 +116,12 @@ export function Play({ ready, onReview, onTrain, notify, onOpening, onLesson, on
   const history = game.current.history({ verbose: true });
   const historyEnd = useRef<HTMLDivElement>(null);
   const storageWarning = useRef(false);
-  const clockControl = useDecisionClock(saved.clock ?? {limitMs:0,remainingMs:0}, ready && !busy && !resigned && !game.current.isGameOver() && game.current.turn()===color && explored===null && viewPly===null && !newGame && !resign && !analysisMode && !showReport && !externalPaused && !coachExploring && !boardExploring && menu==='game' && !pendingCoach);
+  const clockControl = useDecisionClock(saved.clock ?? {limitMs:0,remainingMs:0}, ready && !busy && !resigned && !game.current.isGameOver() && game.current.turn()===color && explored===null && viewPly===null && !newGame && !resign && !analysisMode && !showReport && !externalPaused && !coachExploring && !boardExploring && menu==='game' && !pendingCoach && panelTab!=='review');
   const timedOut = clockControl.clock.limitMs > 0 && clockControl.clock.remainingMs === 0;
   const variantWon=variantWinner(game.current,variant);
   const isEnded = game.current.isGameOver() || resigned || timedOut || !!variantWon;
+  const reviewMode=isEnded||panelTab==='review';
+  const showMoveGrades=reviewMode||mode==='coach';
   const goal = scenarioStatus(scenario, game.current, reviews, resigned);
   const saveLatest = useRef<(force?: boolean)=>void>(()=>{});
   const revision = useRef(Number.isSafeInteger(saved.revision) && saved.revision! >= 0 ? saved.revision! : 0);
@@ -189,9 +192,9 @@ export function Play({ ready, onReview, onTrain, notify, onOpening, onLesson, on
     const before = game.current.fen();
     const previousMove=game.current.history({verbose:true}).at(-1);
     try { playUci(game.current, move); } catch { return; }
-    matchStarted.current=true;setMenu('game');setMobilePane('board');setHelpLevel(0);setHelpText('');
+    matchStarted.current=true;setMenu('game');setPanelTab('game');setMobilePane('board');setHelpLevel(0);setHelpText('');setFreshBrilliant(null);
     if(mode==='friend'){setFen(game.current.fen());if(autoFlip)setOrientation(game.current.turn());return;}
-    setBrilliantReview(null);
+
     busyRef.current = true; setBusy('بنحلّل نقلتك ونراجع البدائل…'); setHint(undefined); setError('');
     controller.current?.abort(); controller.current = new AbortController(); const signal = controller.current.signal;
     const ply = game.current.history().length;
@@ -202,8 +205,9 @@ export function Play({ ready, onReview, onTrain, notify, onOpening, onLesson, on
       if (signal.aborted) return;
       if(mode==='coach')for(const spec of playerComments(review,previousMove,commentsRef.current))comment(`player-${ply}`,ply,spec);
       review.gameId = gameId.current; if (scenario || variant!=='standard') review.source = 'training';
-      setReviews(previous => [...previous, review]); onReview(review, openingEvidence(game.current, gameId.current, color, 'play'));
-      if (brilliantEvidence(review)) setBrilliantReview(review);
+      setReviews(previous => [...previous, review]);
+      if(mode==='coach'&&brilliantEvidence(review))setFreshBrilliant(review);
+      onReview(review, openingEvidence(game.current, gameId.current, color, 'play'));
       if(mode==='coach'&&assistance==='auto'&&review.stable&&review.loss>=60&&ply-lastCoachPly.current>=4&&!game.current.isGameOver()){
         pendingRef.current=true;lastCoachPly.current=ply;setPendingCoach(review);setMobilePane('panel');
       }else await botMove(signal);
@@ -220,18 +224,18 @@ export function Play({ ready, onReview, onTrain, notify, onOpening, onLesson, on
   }
   function startGame() {
     location.hash='play/game';
-    setBrilliantReview(null);resetComments();
+    resetComments();
     controller.current?.abort(); controller.current = null;
     const start=trainingScenarios.find(s=>s.id===newScenario);
-    matchStarted.current=true;gameId.current = crypto.randomUUID();startedAt.current=Date.now();setMenu('game');setMobilePane('board');setMode('coach');setBotId(null);setVariant('standard');setAssisted(false);pendingRef.current=false;setPendingCoach(null);
+    matchStarted.current=true;gameId.current = crypto.randomUUID();startedAt.current=Date.now();setMenu('game');setPanelTab('game');setMobilePane('board');setMode('coach');setBotId(null);setVariant('standard');setAssisted(false);pendingRef.current=false;setPendingCoach(null);
     clockControl.reset(newClock); setScenario(start?.id??'');
-    game.current = start ? new Chess(start.fen) : new Chess(); setColor(start?.color??newColor); setLevel(start ? 14 : newLevel); setOrientation(start?.color??newColor); setReviews([]); setHint(undefined); setError(''); setExplored(null); setViewPly(null); setResigned(false); setBusy(''); busyRef.current = false; setNewGame(false); setFen(game.current.fen());
+    game.current = start ? new Chess(start.fen) : new Chess(); setColor(start?.color??newColor); setLevel(start ? 14 : newLevel); setOrientation(start?.color??newColor); setReviews([]);setFreshBrilliant(null); setHint(undefined); setError(''); setExplored(null); setViewPly(null); setResigned(false); setBusy(''); busyRef.current = false; setNewGame(false); setFen(game.current.fen());
     // Also trigger the opening when restarting with the same color and initial FEN.
     setGameVersion(previous => previous + 1);
   }
   function undoTurn() {
     if (busyRef.current || history.length === 0) return;
-    setBrilliantReview(null);
+
     controller.current?.abort();
     setAssisted(true);
     const last = game.current.undo();
@@ -240,7 +244,7 @@ export function Play({ ready, onReview, onTrain, notify, onOpening, onLesson, on
     pendingRef.current=false;setPendingCoach(null);lastCoachPly.current=Math.min(lastCoachPly.current,length-1);
     updateComments(commentsRef.current.filter(c=>c.ply<=length&&!c.key.includes(':end:')));
     if(mode==='coach')comment(`undo-${length}-${crypto.randomUUID()}`,length,{kind:'undo'});
-    setReviews(previous => previous.filter(r => r.ply <= length)); setFen(game.current.fen()); setHint(undefined); setViewPly(null); setExplored(null);
+    setPanelTab('game');setFreshBrilliant(null);setReviews(previous => previous.filter(r => r.ply <= length)); setFen(game.current.fen()); setHint(undefined); setViewPly(null); setExplored(null);
     notify('رجعنا للموقف السابق. سجل التدريب السابق محفوظ.');
   }
   function retryCoachMove(){
@@ -249,7 +253,7 @@ export function Play({ ready, onReview, onTrain, notify, onOpening, onLesson, on
   }
   function continueAfterCoach(){
     if(!pendingRef.current||busyRef.current)return;
-    pendingRef.current=false;setPendingCoach(null);setExplored(null);setViewPly(null);setBoardDiagram(null);setMobilePane('board');void botMove();
+    pendingRef.current=false;setPendingCoach(null);setPanelTab('game');setExplored(null);setViewPly(null);setBoardDiagram(null);setMobilePane('board');void botMove();
   }
   function launch(setup:MatchSetup){
     location.hash='play/game';
@@ -257,7 +261,7 @@ export function Play({ ready, onReview, onTrain, notify, onOpening, onLesson, on
     controller.current?.abort();controller.current=null;busyRef.current=false;pendingRef.current=false;
     matchStarted.current=true;gameId.current=crypto.randomUUID();startedAt.current=Date.now();game.current=new Chess();lastArchive.current='';
     const selected=botById(setup.botId??undefined);setMode(setup.mode);setBotId(selected?.id??null);setBotRank(selected?.adaptive?recommendedRank(progress.matches):selected?.rank??12);setVariant(setup.variant);setCupId(setup.cupId);setAssistance(setup.assistance);setAssisted(false);setHelpLevel(0);setHelpText('');setPendingCoach(null);lastCoachPly.current=-4;
-    setColor(setup.color);setOrientation(setup.color);setLevel(6);setReviews([]);setResigned(false);setScenario('');setHint(undefined);setExplored(null);setViewPly(null);setError('');setBusy('');setShowReport(false);clockControl.reset(setup.time);setMenu('game');setMobilePane('board');setFen(game.current.fen());setGameVersion(v=>v+1);
+    setColor(setup.color);setOrientation(setup.color);setLevel(6);setReviews([]);setFreshBrilliant(null);setResigned(false);setScenario('');setHint(undefined);setExplored(null);setViewPly(null);setError('');setBusy('');setShowReport(false);clockControl.reset(setup.time);setMenu('game');setPanelTab('game');setMobilePane('board');setFen(game.current.fen());setGameVersion(v=>v+1);
   }
   async function askCoach(){
     if(busyRef.current||isEnded||mode==='friend'||game.current.turn()!==color)return;
@@ -269,7 +273,12 @@ export function Play({ ready, onReview, onTrain, notify, onOpening, onLesson, on
   function exportPgn() {
     saveText(game.current.pgn(), 'naqlah-game.pgn', 'application/x-chess-pgn');
   }
-  function showPly(ply: number) { setBoardDiagram(null); setMobilePane('board'); setBrilliantReview(null); setExplored(null); setViewPly(ply === history.length ? null : ply); setHint(undefined); }
+  function resumeMatch(){setPanelTab('game');setExplored(null);setViewPly(null);setBoardDiagram(null);setHint(undefined);setMobilePane('board');}
+  function openReview(ply=viewPly??reviews.at(-1)?.ply??history.length,pane:'board'|'panel'='panel'){
+    if(busyRef.current)return;
+    setPanelTab('review');setBoardDiagram(null);setExplored(null);setViewPly(ply);setHint(undefined);setMobilePane(pane);
+  }
+  function showPly(ply:number){openReview(ply,'board');}
   const shownFen = explored ?? (viewPly !== null ? viewPly === 0 ? history[0]?.before ?? fen : history[viewPly - 1]?.after ?? fen : fen);
   const threat=mode==='coach'&&commentFrequency!=='off'&&explored===null&&viewPly===null?comments.slice().reverse().find(c=>c.kind==='threat'&&c.ply===history.length&&c.square):undefined;
   const liveDiagram=threat?.square?threatDiagram(fen,threat.square):null;
@@ -279,32 +288,32 @@ export function Play({ ready, onReview, onTrain, notify, onOpening, onLesson, on
   if(variantWon&&variant!=='standard')status=`${variantWon==='w'?'الأبيض':'الأسود'} كسب في وضع ${variantNames[variant]}.`;
   if(mode==='friend'&&!isEnded)status=`دور ${game.current.turn()==='w'?'الأبيض':'الأسود'}.`;
   const opening = recognizeOpening(history.map(m => m.san),color);
-  const moveHistory = <section className="move-history"><header><h2 className="title-4">سجل النقلات</h2><span className="caption-2 muted">{history.length} نصف نقلة</span></header><div className="history-list" dir="ltr">{history.length === 0 ? <p className="empty-history body-6" dir="rtl">لسه أول الطريق. نقلتك الأولى هتظهر هنا.</p> : Array.from({ length: Math.ceil(history.length / 2) }, (_, i) => <div className="history-row" key={i}><span className="caption-2 muted">{i + 1}.</span>{history.slice(i * 2, i * 2 + 2).map((m, j) => { const ply = i * 2 + j + 1; const review = reviews.find(r => r.ply === ply); return <button type="button" key={ply} className={`history-move ${viewPly === ply ? 'active' : ''}`} onClick={() => showPly(ply)} disabled={!!busy}><span>{m.san}</span>{review && <span className={`move-mark ${review.grade}`} aria-label={review.grade}>{review.grade === 'best' ? '✓' : review.loss >= 130 ? '?' : review.loss >= 60 ? '?!' : '·'}</span>}</button>; })}</div>)}<div ref={historyEnd} /></div></section>;
-  const reportPanel = <GameReport onCoach={onCoach} reviews={reviews} sans={history.map(m => m.san)} onPosition={r => { setBrilliantReview(null); setExplored(r.fen); setViewPly(r.ply);setShowReport(false);setMobilePane('board');window.scrollTo({top:0,behavior:'instant'}); }} onPractice={id => onTrain(id)} onOpening={onOpening} onLesson={onLesson} />;
+  const moveHistory = <section className="move-history"><header><h2 className="title-4">سجل النقلات</h2><span className="caption-2 muted">{history.length} نصف نقلة</span></header><div className="history-list" dir="ltr">{history.length === 0 ? <p className="empty-history body-6" dir="rtl">لسه أول الطريق. نقلتك الأولى هتظهر هنا.</p> : Array.from({ length: Math.ceil(history.length / 2) }, (_, i) => <div className="history-row" key={i}><span className="caption-2 muted">{i + 1}.</span>{history.slice(i * 2, i * 2 + 2).map((m, j) => { const ply = i * 2 + j + 1; const review = reviews.find(r => r.ply === ply); return <button type="button" key={ply} className={`history-move ${viewPly === ply ? 'active' : ''}`} onClick={() => showPly(ply)} disabled={!!busy}><span>{m.san}</span>{showMoveGrades&&review&&<MoveGrade review={review} compact/>}</button>; })}</div>)}<div ref={historyEnd} /></div></section>;
+  const reportPanel = <GameReport onCoach={onCoach} reviews={reviews} sans={history.map(m => m.san)} onPosition={r => { setExplored(r.fen); setViewPly(r.ply);setPanelTab('review');setShowReport(false);setMobilePane('board');window.scrollTo({top:0,behavior:'instant'}); }} onPractice={id => onTrain(id)} onOpening={onOpening} onLesson={onLesson} />;
   if (analysisMode) return <PgnReview initialPgn={analysisPgn} onCoach={onCoach} ready={ready} onBack={() => setAnalysisMode(false)} onSave={onImported} onPractice={id => onTrain(id)} onOpening={onOpening} onLesson={onLesson} />;
   return <div data-mobile-pane={mobilePane} className={`play-workspace ${menu!=='game'?'choosing-mode':''}`}>
-    <div className="play-tools"><button type="button" className="text-button mobile-tools-button" onClick={()=>setToolsOpen(true)}>الأدوات</button><a className="text-button play-download" href="/downloads/naqlah-0.12.1.apk" aria-label="حمّل تطبيق أندرويد">حمّل أندرويد</a><button type="button" className="text-button" onClick={openModes}>أوضاع اللعب</button><button type="button" className="text-button" onClick={()=>setHistoryOpen(true)}>سجل المباريات</button><button type="button" className="button secondary" onClick={()=>{setNewScenario(trainingScenarios[0].id);setNewColor(trainingScenarios[0].color);setNewClock(clockControl.clock.limitMs);setNewGame(true);}}>مباريات بهدف</button><button type="button" className="button secondary" disabled={!!busy} onClick={() => { setBrilliantReview(null); setAnalysisMode(true); }}>حلّل مباراة PGN</button><button type="button" className="text-button report-toggle" disabled={!!busy || !reviews.length} onClick={() => setShowReport(value => !value)}>{showReport ? 'أخفي التقرير' : 'تقرير المباراة'}</button>{opening && <button type="button" className="text-button accent-text opening-link" onClick={() => onOpening(opening.id)}>خط قريب: {opening.name}</button>}</div>
-    <nav className="mobile-pane-nav" aria-label="لوحة المباراة"><button type="button" aria-pressed={mobilePane==='board'} onClick={()=>setMobilePane('board')}>الرقعة</button>{menu==='game'?<><button type="button" aria-pressed={mobilePane==='panel'&&panelTab==='game'} aria-label="تعليقات مدربي" onClick={()=>{setPanelTab('game');setMobilePane('panel');}}>مدربي</button><button type="button" aria-pressed={mobilePane==='panel'&&panelTab==='moves'} onClick={()=>{setPanelTab('moves');setMobilePane('panel');}}>النقلات</button><button type="button" aria-pressed={mobilePane==='panel'&&panelTab==='review'} aria-label="تحليل نقلتي" onClick={()=>{setPanelTab('review');setMobilePane('panel');}}>التحليل</button></>:<button type="button" aria-pressed={mobilePane==='panel'} onClick={()=>setMobilePane('panel')}>اختيار الوضع</button>}</nav>
+    <div className="play-tools"><button type="button" className="text-button mobile-tools-button" onClick={()=>setToolsOpen(true)}>الأدوات</button><a className="text-button play-download" href="/downloads/naqlah-0.12.1.apk" aria-label="حمّل تطبيق أندرويد">حمّل أندرويد</a><button type="button" className="text-button" onClick={openModes}>أوضاع اللعب</button><button type="button" className="text-button" onClick={()=>setHistoryOpen(true)}>سجل المباريات</button><button type="button" className="button secondary" onClick={()=>{setNewScenario(trainingScenarios[0].id);setNewColor(trainingScenarios[0].color);setNewClock(clockControl.clock.limitMs);setNewGame(true);}}>مباريات بهدف</button><button type="button" className="button secondary" disabled={!!busy} onClick={() => {  setAnalysisMode(true); }}>حلّل مباراة PGN</button><button type="button" className="text-button report-toggle" disabled={!!busy || !reviews.length} onClick={() => setShowReport(value => !value)}>{showReport ? 'أخفي التقرير' : 'تقرير المباراة'}</button>{opening && <button type="button" className="text-button accent-text opening-link" onClick={() => onOpening(opening.id)}>خط قريب: {opening.name}</button>}</div>
+    <nav className="mobile-pane-nav" aria-label="لوحة المباراة"><button type="button" aria-pressed={mobilePane==='board'} onClick={()=>setMobilePane('board')}>الرقعة</button>{menu==='game'?<><button type="button" aria-pressed={mobilePane==='panel'&&panelTab==='game'} aria-label="تعليقات مدربي" onClick={()=>{resumeMatch();setMobilePane('panel');}}>مدربي</button><button type="button" aria-pressed={mobilePane==='panel'&&panelTab==='moves'} onClick={()=>{setPanelTab('moves');setMobilePane('panel');}}>النقلات</button><button type="button" aria-pressed={mobilePane==='panel'&&panelTab==='review'} aria-label="تحليل نقلتي" onClick={()=>openReview()} disabled={!!busy}>التحليل</button></>:<button type="button" aria-pressed={mobilePane==='panel'} onClick={()=>setMobilePane('panel')}>اختيار الوضع</button>}</nav>
     {goal&&<section className={`course-card scenario-goal ${goal.state}`} role="status"><h2 className="title-2">{trainingScenarios.find(s=>s.id===scenario)!.title}</h2><p className="body-3">{goal.message}</p><span className="caption-2 muted">{goal.moves} قرارات للاعب{scenario==='exposed-king'?' · الهدف ٦':''} · التقييم محدود بالبحث. التلميح والتراجع مسموحين للتعلم.</span></section>}
     {clockControl.clock.limitMs>0&&<section className="decision-clock" aria-label="ساعة تفكيرك"><div><span className="body-6">وقت تفكيرك</span><strong className={timedOut?'danger-text':''} role="timer" aria-live="off" dir="ltr">{clockLabel(clockControl.clock.remainingMs)}</strong></div><p className="body-6 muted">{timedOut?'انتهى وقت التدريب':clockControl.paused?'الساعة متوقفة':'الساعة شغالة'} · التحليل ورد المحرك والمراجعة والخروج من الصفحة مش بيتخصموا. التراجع مش بيرجّع وقت.</p></section>}
     <div className="workspace-grid">
       <section className="game-column" aria-label="اللعب والتدريب">
         <div className="game-match-header"><div className="game-topline"><div className="section-label"><span className="live-dot" /><span className="title-4">{variant!=='standard'?variantNames[variant]:mode==='friend'?'صديق على نفس الجهاز':mode==='coach'?'Coach Mode':mode==='cup'?'كأس نقلة':'مباراة ضد بوت'}</span><span className="caption-2 muted">{clockControl.clock.limitMs ? 'بوقت تفكير' : 'بدون ساعة'}</span></div><button type="button" className="text-button" onClick={() => { setNewColor(color); setNewLevel(level); setNewScenario(scenario); setNewClock(clockControl.clock.limitMs); setNewGame(true); }}><Plus size={18} />مباراة جديدة</button></div>
         <div className="player-row"><div className="player-avatar bot">{botById(botId??undefined)?<img src={botById(botId??undefined)!.avatar} alt=""/>:mode==='friend'?<User size={26}/>:<Robot size={26} weight="duotone" />}</div><div className="player-details"><span className="title-3">{botById(botId??undefined)?.name??(mode==='friend'?'الأسود':'Stockfish 19')}</span><span className="caption-2 muted">{botId?<bdi dir="ltr" title="تصنيف Elo تقديري">{botEloLabel(botRank)}</bdi>:mode==='friend'?'لاعب محلي':level === 0 ? 'مبتدئ' : level === 6 ? 'متوازن' : level===20?'قوة كاملة':'تحدّي'} · {color === 'w' ? 'الأسود' : 'الأبيض'}</span></div><button className="difficulty-control" type="button" onClick={() => { setNewColor(color); setNewLevel(level); setNewScenario(scenario); setNewClock(clockControl.clock.limitMs); setNewGame(true); }}>مستوى اللعب<CaretDown size={14} /></button></div></div>
-        <Board materialPgn={game.current.pgn()} diagram={boardDiagram??liveDiagram} allowExplore={menu==='game'&&!busy&&!pendingCoach&&(mode!=='friend'||isEnded)&&(isEnded||explored!==null||viewPly!==null||game.current.turn()===color)} exploreReady={ready} onExploringChange={exploreBoard} premoveColor={mode==='friend'?undefined:color} premoveScope={gameId.current} premoveWaiting={menu==='game'&&!isEnded&&!pendingCoach&&explored===null&&viewPly===null&&game.current.turn()!==color} reserve={menu==='game'?164:56} fen={shownFen} orientation={orientation} onMove={movePlayer} disabled={(mode!=='friend'&&!ready) || !!busy || (mode!=='friend'&&game.current.turn() !== color) || isEnded || !!pendingCoach || explored !== null || viewPly !== null} lastMove={lastMove} hint={hint}
-          brilliantReview={explored === null && viewPly === null ? brilliantReview : null} celebrateBrilliant
+        <Board materialPgn={game.current.pgn()} diagram={boardDiagram??liveDiagram} allowExplore={menu==='game'&&!busy&&!pendingCoach&&(mode!=='friend'||isEnded)&&(isEnded||explored!==null||viewPly!==null||game.current.turn()===color)} exploreReady={ready} onExploringChange={exploreBoard} premoveColor={mode==='friend'?undefined:color} premoveScope={gameId.current} premoveWaiting={menu==='game'&&panelTab!=='review'&&!isEnded&&!pendingCoach&&explored===null&&viewPly===null&&game.current.turn()!==color} reserve={menu==='game'?164:56} fen={shownFen} orientation={orientation} onMove={movePlayer} disabled={panelTab==='review' || (mode!=='friend'&&!ready) || !!busy || (mode!=='friend'&&game.current.turn() !== color) || isEnded || !!pendingCoach || explored !== null || viewPly !== null} lastMove={lastMove} hint={hint}
+          brilliantReview={explored===null?(reviewMode?currentReview:mode==='coach'?freshBrilliant:null):null} celebrateBrilliant={showMoveGrades}
           onFlip={() => setOrientation(o => o === 'w' ? 'b' : 'w')} onPrevious={() => showPly(Math.max(0, (viewPly ?? history.length) - 1))} onNext={() => showPly(Math.min(history.length, (viewPly ?? history.length) + 1))} canPrevious={!busy && (viewPly ?? history.length) > 0} canNext={!busy && viewPly !== null && viewPly < history.length}>
-          {explored || viewPly !== null ? <button type="button" className="text-button accent-text" onClick={() => { setExplored(null); setViewPly(null); setBoardDiagram(null); }}>ارجع للمباراة <X size={14} /></button> : 'اختار القطعة وبعدين مربع الوصول'}
+          {panelTab==='review'||explored || viewPly !== null ? <button type="button" className="text-button accent-text" onClick={resumeMatch}>ارجع للمباراة <X size={14} /></button> : 'اختار القطعة وبعدين مربع الوصول'}
         </Board>
 
-        <span className="sr-only" role="status">{brilliantReview ? `نقلة عبقرية. ${brilliantReview.san}. تضحية قوية حسب التحليل الحالي.` : ''}</span>
+        <span className="sr-only" role="status">{showMoveGrades&&currentReview&&brilliantEvidence(currentReview)?`نقلة عبقرية. ${currentReview.san}. تضحية قوية حسب التحليل الحالي.`:''}</span>
         <div className="player-row human"><div className="player-avatar"><User size={24} weight="duotone" /></div><div className="player-details"><span className="title-3">{mode==='friend'?'الأبيض':'أنت'}</span><span className="caption-2 muted">{color === 'w' ? 'بتلعب بالأبيض' : 'بتلعب بالأسود'}</span></div><span className="turn-label">{busy ? 'بنراجع الموقف' : isEnded ? 'انتهت المباراة' : pendingCoach ? 'وقفة مع المدرب' : game.current.turn() === color ? 'دورك دلوقتي' : 'دور الخصم'}</span></div>
         <div className="game-status" aria-live="polite"><span className={`status-dot ${busy ? 'working' : ''}`} /><span className="body-6">{!ready ? 'بنحمّل محرك الشطرنج…' : busy || status}</span></div>
         {error && <div className="error-message" role="alert"><span>{error}</span>{game.current.turn() !== color && <button type="button" className="text-button" onClick={() => void botMove()}>كمل المباراة</button>}</div>}
         <div className="game-actions">{mode==='friend'?<label className="auto-flip"><input type="checkbox" checked={autoFlip} onChange={e=>setAutoFlip(e.target.checked)}/>اقلب الرقعة بين الأدوار</label>:<button type="button" className="button secondary" disabled={!!busy || !ready || isEnded || game.current.turn() !== color || explored !== null || viewPly !== null} onClick={() => void getHint()}><Lightbulb size={18} />تلميح صغير</button>}<button type="button" className="icon-button" aria-label="تراجع عن آخر دور" title="تراجع عن آخر دور" onClick={undoTurn} disabled={!!busy || !history.length}><ArrowCounterClockwise size={20} /></button><button type="button" className="icon-button" aria-label="نزّل المباراة PGN" title="نزّل المباراة PGN" onClick={exportPgn} disabled={!history.length}><ArrowLineDown size={20} /></button><button type="button" className="icon-button" aria-label="إنهاء المباراة" title="إنهاء المباراة" onClick={() => setResign(true)} disabled={!!busy || isEnded || !history.length}><Flag size={20} /></button></div>
 
       </section>
-      {menu!=='game'?<PlayMenu progress={progress} ready={ready} page={menu} hasMatch={matchStarted.current} onResume={openGame} onPage={page=>{setMenu(page);setMobilePane('panel');}} onStart={launch} onFavorite={onFavorite} onCup={onCup} onHistory={()=>setHistoryOpen(true)} onScenarios={()=>{setNewScenario(trainingScenarios[0].id);setNewGame(true);}} onImport={()=>setAnalysisMode(true)} onOnline={()=>window.dispatchEvent(new Event('naqlah:online'))}/>:<div className="match-side-panel"><div className="match-panel-tabs"><button type="button" aria-pressed={panelTab==='game'} onClick={()=>setPanelTab('game')}>المباراة</button><button type="button" aria-pressed={panelTab==='moves'} onClick={()=>setPanelTab('moves')}>النقلات</button><button type="button" aria-pressed={panelTab==='review'} onClick={()=>setPanelTab('review')}>المراجعة</button></div>{pendingCoach&&<section className="coach-intervention" role="status"><h2 className="title-2">خلّينا نراجع القرار ده</h2><p className="body-6">ظهر بديل أقوى في التحليل. تحب ترجع قبل نقلتك وتجرّب تاني، ولا تكمّل بنفس النقلة؟</p><div className="coach-intervention-actions"><button type="button" className="button primary" onClick={retryCoachMove} disabled={!!busy}>ارجع وجرّب نقلة تانية</button><button type="button" className="button secondary" onClick={continueAfterCoach} disabled={!!busy}>كمّل المباراة</button></div></section>}{isEnded&&reportPanel}{panelTab!=='moves'&&mode==='coach'&&<CoachConversation compact comments={comments} frequency={commentFrequency} onFrequency={changeCommentFrequency} busy={!!busy} canAsk={!isEnded&&game.current.turn()===color&&!pendingCoach} helpLevel={helpLevel} helpText={helpText} onAsk={()=>void askCoach()} automatic={assistance==='auto'}/>}{panelTab!=='moves'&&(variant!=='standard'?<section className="live-coach"><h2 className="title-2">{variantNames[variant]}</h2><p className="body-6 muted">{variantDescriptions[variant]}</p>{variant==='three-check'&&<p className="body-3">كشّات الأبيض: {checkCounts(game.current).w} / ٣ · الأسود: {checkCounts(game.current).b} / ٣</p>}<p className="caption-2 muted">النتيجة بقواعد الوضع. تحليل وتقييم الشطرنج العادي مش بيتحسب هنا.</p></section>:mode==='friend'&&!isEnded?<p className="inline-note body-3">التحليل متاح بعد نهاية المباراة. العبوا للطرفين من نفس الرقعة.</p>:<Coach positionFen={fen} onIllustrate={value=>{if(!busy){setAssisted(true);setExplored(value.fen);setBoardDiagram(value);setMobilePane('board');}}} compact={panelTab==='game'} onPauseChange={setCoachExploring} review={currentReview} busy={busy.startsWith('بنحلّل') ? busy : ''} onExplore={value => { if (!busy) { setBrilliantReview(null); setBoardDiagram(null); setExplored(value);setMobilePane('board'); } }} onTrain={() => onTrain(currentReview?.stable && currentReview.loss >= 60 ? `game-${currentReview.id}` : undefined)} />)}{(panelTab==='game'||panelTab==='moves')&&moveHistory}</div>}
+      {menu!=='game'?<PlayMenu progress={progress} ready={ready} page={menu} hasMatch={matchStarted.current} onResume={openGame} onPage={page=>{setMenu(page);setMobilePane('panel');}} onStart={launch} onFavorite={onFavorite} onCup={onCup} onHistory={()=>setHistoryOpen(true)} onScenarios={()=>{setNewScenario(trainingScenarios[0].id);setNewGame(true);}} onImport={()=>setAnalysisMode(true)} onOnline={()=>window.dispatchEvent(new Event('naqlah:online'))}/>:<div className="match-side-panel"><div className="match-panel-tabs"><button type="button" aria-pressed={panelTab==='game'} onClick={resumeMatch}>المباراة</button><button type="button" aria-pressed={panelTab==='moves'} onClick={()=>setPanelTab('moves')}>النقلات</button><button type="button" aria-pressed={panelTab==='review'} onClick={()=>openReview()} disabled={!!busy}>المراجعة</button></div>{pendingCoach&&<section className="coach-intervention" role="status"><h2 className="title-2">خلّينا نراجع القرار ده</h2><p className="body-6">تحب نراجع الموقف؟ تقدر ترجع قبل نقلتك وتجرب فكرة تانية، أو تكمّل المباراة.</p><div className="coach-intervention-actions"><button type="button" className="button primary" onClick={retryCoachMove} disabled={!!busy}>ارجع وجرّب نقلة تانية</button><button type="button" className="button secondary" onClick={continueAfterCoach} disabled={!!busy}>كمّل المباراة</button></div></section>}{isEnded&&reportPanel}{panelTab==='game'&&mode==='coach'&&<CoachConversation compact showMoveGrades={showMoveGrades} comments={comments} frequency={commentFrequency} onFrequency={changeCommentFrequency} busy={!!busy} canAsk={!isEnded&&game.current.turn()===color&&!pendingCoach} helpLevel={helpLevel} helpText={helpText} onAsk={()=>void askCoach()} automatic={assistance==='auto'}/>}{panelTab!=='moves'&&(variant!=='standard'?<section className="live-coach"><h2 className="title-2">{variantNames[variant]}</h2><p className="body-6 muted">{variantDescriptions[variant]}</p>{variant==='three-check'&&<p className="body-3">كشّات الأبيض: {checkCounts(game.current).w} / ٣ · الأسود: {checkCounts(game.current).b} / ٣</p>}<p className="caption-2 muted">النتيجة بقواعد الوضع. تحليل وتقييم الشطرنج العادي مش بيتحسب هنا.</p></section>:mode==='friend'&&!isEnded?<p className="inline-note body-3">التحليل متاح بعد نهاية المباراة. العبوا للطرفين من نفس الرقعة.</p>:<><Coach positionFen={fen} onIllustrate={value=>{if(!busy){setAssisted(true);setExplored(value.fen);setBoardDiagram(value);setMobilePane('board');}}} compact onPauseChange={setCoachExploring} review={showMoveGrades?currentReview:null} busy={busy.startsWith('بنحلّل') ? busy : ''} onExplore={value => { if (!busy) { setBoardDiagram(null); setExplored(value);setMobilePane('board'); } }} onTrain={() => onTrain(currentReview?.stable && currentReview.loss >= 60 ? `game-${currentReview.id}` : undefined)} />{!reviewMode&&currentReview&&<button type="button" className="button secondary full" disabled={!!busy} onClick={()=>openReview()}>افتح مراجعة النقلات</button>}</>)}{moveHistory}</div>}
     </div>
     {mode==='friend'&&isEnded&&<button type="button" className="button primary" onClick={()=>{setAnalysisPgn(game.current.pgn());setAnalysisMode(true);}}>حلّل المباراة مع المدرب</button>}
 

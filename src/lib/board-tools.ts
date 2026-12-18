@@ -1,12 +1,12 @@
 import {Chess, type Color, type PieceSymbol, type Square, type Move} from 'chess.js';
 import {playUci} from './analysis';
 
-export type BoardSettings = {theme:'green'|'wood'|'slate';pieces:'classic'|'minimal';motion:'normal'|'fast'|'off';sound:boolean;coordinates:boolean;legalMoves:boolean;premoves:boolean};
+export type BoardSettings = {theme:'blue'|'green'|'wood'|'slate';pieces:'classic'|'minimal';motion:'normal'|'fast'|'off';sound:boolean;coordinates:boolean;legalMoves:boolean;premoves:boolean};
 export const BOARD_SETTINGS_KEY='naqlah:board:v1';
-export const defaultBoardSettings:BoardSettings={theme:'green',pieces:'classic',motion:'normal',sound:false,coordinates:true,legalMoves:true,premoves:false};
+export const defaultBoardSettings:BoardSettings={theme:'blue',pieces:'classic',motion:'normal',sound:false,coordinates:true,legalMoves:true,premoves:false};
 export function readBoardSettings():BoardSettings {
   try { const s=JSON.parse(localStorage.getItem(BOARD_SETTINGS_KEY)??'null');if(!s)return defaultBoardSettings;
-    return {theme:['green','wood','slate'].includes(s.theme)?s.theme:'green',pieces:s.pieces==='minimal'?'minimal':'classic',motion:['normal','fast','off'].includes(s.motion)?s.motion:'normal',...Object.fromEntries(['sound','coordinates','legalMoves','premoves'].map(k=>[k,typeof s[k]==='boolean'?s[k]:defaultBoardSettings[k as keyof BoardSettings]]))} as BoardSettings;
+    return {theme:['blue','green','wood','slate'].includes(s.theme)?s.theme:defaultBoardSettings.theme,pieces:s.pieces==='minimal'?'minimal':'classic',motion:['normal','fast','off'].includes(s.motion)?s.motion:'normal',...Object.fromEntries(['sound','coordinates','legalMoves','premoves'].map(k=>[k,typeof s[k]==='boolean'?s[k]:defaultBoardSettings[k as keyof BoardSettings]]))} as BoardSettings;
   }catch{return defaultBoardSettings;}
 }
 export const pieceName:Record<PieceSymbol,string>={p:'بيدق',n:'حصان',b:'فيل',r:'رخ',q:'وزير',k:'ملك'};

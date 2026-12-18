@@ -1,12 +1,13 @@
 import { ChatCircleText } from '@phosphor-icons/react';
 import type { CoachComment, CommentaryFrequency } from '../lib/coach-commentary';
 
-export function CoachConversation({comments,frequency,onFrequency,busy,canAsk,helpLevel,helpText,onAsk,automatic,compact=false}:{compact?:boolean;
+export function CoachConversation({comments,frequency,onFrequency,busy,canAsk,helpLevel,helpText,onAsk,automatic,compact=false,showMoveGrades=false}:{compact?:boolean;showMoveGrades?:boolean;
   comments:CoachComment[];frequency:CommentaryFrequency;onFrequency:(value:CommentaryFrequency)=>void;
   busy:boolean;canAsk:boolean;helpLevel:number;helpText:string;onAsk:()=>void;automatic:boolean;
 }) {
   const shown=compact?1:2;
-  const visible=frequency==='off'?[]:comments;
+  const qualityKinds=new Set(['best','good','inaccuracy','mistake','blunder','brilliant','uncertain']);
+  const visible=frequency==='off'?[]:comments.filter(comment=>showMoveGrades||!qualityKinds.has(comment.kind));
   return <section className={`live-coach coach-conversation ${compact?'compact':''}`} aria-label="تعليقات المدرب أثناء اللعب">
     <header className="conversation-heading"><img src="/bots/70.svg" alt="" width="56" height="56"/><div><h2 className="title-2">مدربك معاك</h2><p className="body-6 muted">نلعب، نفكّر، ونتعلّم سوا.</p></div></header>
     <div className="comment-frequency"><label htmlFor="coach-comment-frequency">تعليقات المدرب</label><select id="coach-comment-frequency" value={frequency} onChange={e=>onFrequency(e.target.value as CommentaryFrequency)}><option value="chatty">كتيرة ومتنوعة</option><option value="brief">اللحظات المهمة</option><option value="off">إيقاف التعليقات</option></select></div>

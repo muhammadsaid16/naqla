@@ -47,7 +47,7 @@ self.addEventListener('fetch',event=>{
     const ready=await preparedCaches();
     if(request.mode==='navigate'){
       try{const result=await fetch(request);if(result.ok)return result;}catch{}
-      for(const cache of ready){const aliases={'/':'/index.html','/index':'/index.html','/licenses':'/licenses.html','/pilot':'/pilot.html'};const path=url.pathname.replace(/\/$/,'')||'/';const match=await cache.match(aliases[path]||path);if(match)return match;}
+      for(const cache of ready){const aliases={'/':'/index.html','/index':'/index.html','/v1':'/index.html','/v2':'/index.html','/v3':'/index.html','/licenses':'/licenses.html','/pilot':'/pilot.html'};const path=url.pathname.replace(/\/$/,'')||'/';const match=await cache.match(aliases[path]||path);if(match)return match;}
       return new Response('افتح نقلة وأنت متصل وجهّز نسخة الأوفلاين أولًا.',{status:503,headers:{'Content-Type':'text/plain;charset=utf-8'}});
     }
     for(const cache of ready){const match=await cache.match(url.pathname);if(match)return match;}

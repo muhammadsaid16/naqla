@@ -11,8 +11,8 @@ async function newGame(page: Page, scenario = '', clock = '0') {
   await page.getByRole('button', { name: 'مباراة جديدة', exact:true }).click(); await page.locator('#training-scenario').selectOption(scenario); await page.locator('#decision-clock').selectOption(clock); await page.getByRole('button', { name:'ابدأ المباراة',exact:true }).click();
 }
 test('a real Brilliant is archived, reviewed and exported as an actual image and playable video', async ({page}) => {
-  await page.addInitScript(() => { localStorage.setItem('naqlah:game:v1',JSON.stringify({pgn:'[SetUp "1"]\n[FEN "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 16"]\n\n*',color:'w',level:0,reviews:[]})); });
-  await ready(page); await move(page,'b3b8'); await expect(page.locator('.grade-badge.brilliant')).toBeVisible();
+  await page.addInitScript(() => { localStorage.setItem('naqlah:game:v1',JSON.stringify({mode:'bots',pgn:'[SetUp "1"]\n[FEN "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 16"]\n\n*',color:'w',level:0,reviews:[]})); });
+  await ready(page); await move(page,'b3b8');await expect(page.getByRole('button',{name:'افتح مراجعة النقلات',exact:true})).toBeEnabled();await expect(page.locator('.grade-badge,.move-mark,.brilliant-moment')).toHaveCount(0);await page.getByRole('button',{name:'افتح مراجعة النقلات',exact:true}).click();await expect(page.locator('.grade-badge.brilliant')).toBeVisible();
   await page.getByRole('navigation').getByRole('button',{name:'تقدّمك',exact:true}).click();
   await progressSection(page,'أفضل نقلاتي');await page.locator('.highlight-item').first().click(); await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByRole('button',{name:'جهّز صورة للمشاركة',exact:true}).click(); await expect(page.locator('.share-preview img')).toBeVisible();

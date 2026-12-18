@@ -18,11 +18,11 @@
   --danger: #f2a397;
   --warning: #ecc383;
   --curve: cubic-bezier(.22, 1, .36, 1);
-  --board-light: #eeeed2;
-  --board-dark: #769656;
-  --board-last-light: #f6f669;
-  --board-last-dark: #baca44;
-  --board-selected: #bbca44;
+  --board-light: #e8eef8;
+  --board-dark: #90a6c5;
+  --board-last-light: #bdd0ec;
+  --board-last-dark: #a8bfdc;
+  --board-selected: #9db9df;
   --board-marker: #00000026;
 }
 .coach-entry, .coach-hub { padding: 24px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); margin-bottom: 24px; }
@@ -249,7 +249,7 @@ main { max-width: 1320px; margin: auto; padding: 32px 40px; outline: none; }
 .small-tip .caption-2 { line-height: 1.5rem; }
 .review-content { padding: 8px 24px 24px; }
 .review-grade { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-.grade-badge { display: flex; align-items: center; gap: 8px; font-size: .75rem; padding: 4px 8px; border-radius: 4px; background: var(--raised); }
+.grade-badge { direction:ltr; display: flex; align-items: center; gap: 8px; font-size: .75rem; padding: 4px 8px; border-radius: 4px; background: var(--raised); }
 .best, .good { color: var(--accent); }
 .inaccuracy { color: var(--warning); }
 .mistake, .blunder { color: var(--danger); }
@@ -279,7 +279,9 @@ main { max-width: 1320px; margin: auto; padding: 32px 40px; outline: none; }
 .history-row:nth-child(even) { background: var(--surface); }
 .history-move { padding: 8px 12px; border-radius: 4px; text-align: left; display: flex; justify-content: space-between; gap: 8px; min-height: 40px; background: transparent; font-size: .875rem; }
 .history-move:hover,.history-move.active { background: var(--raised); }
-.move-mark { font-size: .875rem; font-weight: 600; }
+.move-mark { display:inline-flex; align-items:center; gap:4px; font-size:.875rem; font-weight:600; }
+.move-mark.brilliant { color:#62e0d2; }
+.grade-badge > bdi:first-child { font-weight:700; }
 .app-footer { max-width: 1320px; padding: 8px 40px 24px; margin: auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
 .app-footer > div { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; color: var(--muted); }
 .app-footer .text-button, .app-footer .caption-2 { font-size: .75rem; }
