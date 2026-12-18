@@ -71,8 +71,12 @@ describe('original contextual coach commentary',()=>{
   expect(playerComments(review(initial,'g1f3'),undefined,[]).map(c=>c.kind)).toEqual(['best','develop']);
  });
  it('calls a close alternative good without claiming it was the best move',()=>{
-  const r=review(new Chess().fen(),'e2e4');r.best={...r.best,move:'d2d4',pv:['d2d4']};
+  const r=review(new Chess().fen(),'a2a3');r.best={...r.best,move:'d2d4',pv:['d2d4']};
   expect(playerComments(r,undefined,[])[0].kind).toBe('good');
+ });
+ it('explains a known opening move as Book while keeping engine mistakes visible',()=>{
+  const initial=new Chess().fen();expect(playerComments(review(initial,'e2e4'),undefined,[])[0]).toMatchObject({kind:'book',vars:{advice:expect.any(String)}});
+  expect(playerComments(review(initial,'e2e4',{loss:300,grade:'blunder'}),undefined,[])[0].kind).toBe('blunder');
  });
  it('uses the actual move number for a custom starting position instead of treating it as a new opening',()=>{
   const game=new Chess(new Chess().fen().replace(' 0 1',' 0 40'));for(const san of ['e4','e5','Nf3','Nc6'])game.move(san);

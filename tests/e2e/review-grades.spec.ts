@@ -3,7 +3,8 @@ import {Chess} from 'chess.js';
 
 function fixture(ended=false,mode:'bots'|'coach'='bots'){
  const game=new Chess(),grades=['best','good','inaccuracy','mistake','blunder']as const,losses=[0,25,80,180,400];
- for(const san of ['e4','e5','Nf3','Nc6','Bc4','Nf6'])game.move(san);
+ // Deliberately leave the opening book so these fixtures exercise engine grades.
+ for(const san of ['a3','a6','e4','h6','Bc4','b6'])game.move(san);
  const reviews=game.history({verbose:true}).slice(0,5).map((move,index)=>{
   const played=move.from+move.to+(move.promotion??''),alternative=new Chess(move.before).moves({verbose:true}).find(m=>m.from+m.to!==played)!,bestMove=index===0?played:alternative.from+alternative.to+(alternative.promotion??'');
   const line={move:bestMove,pv:[bestMove],score:{kind:'cp',value:500},nodes:800000,depth:16};
@@ -30,7 +31,7 @@ for(const phone of [false,true]){
    // Selecting the review tab preserves the selected move rather than resetting it.
    await expect(page.locator('.coach-column .grade-badge')).toContainText(labels[index]);
    const mark=page.locator('.game-column .board-move-grade');await expect(mark).toHaveAttribute('aria-label',new RegExp(labels[index]));
-   await expect(page.locator(`[data-square=${['e4','e5','f3','c6','c4'][index]}] .board-move-grade`)).toHaveCount(1);
+   await expect(page.locator(`[data-square=${['a3','a6','e4','h6','c4'][index]}] .board-move-grade`)).toHaveCount(1);
   }
   await page.screenshot({path:`artifacts/review-grades-${phone?'phone':'desktop'}.png`});
   if(phone)await page.getByRole('button',{name:'تعليقات مدربي',exact:true}).click();else await page.getByRole('button',{name:'المباراة',exact:true}).click();
@@ -87,5 +88,5 @@ test('imported PGN review marks the selected move on its resulting position',asy
  await page.goto('/#play/game');await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible();await page.getByRole('button',{name:'حلّل مباراة PGN',exact:true}).click();
  await page.locator('#pgn-input').fill('1. e4 e5 2. Nf3 Nc6 *');await page.getByRole('button',{name:'افتح المباراة',exact:true}).click();await page.getByRole('button',{name:'ابدأ تحليل 2 نقلة',exact:true}).click();
  await expect(page.getByRole('button',{name:'أضف التحليل والتمارين لتقدمي',exact:true})).toBeEnabled();await expect(page.locator('[data-square=f3] .board-move-grade')).toBeVisible();
- await page.locator('.import-moves button').first().click();const game=new Chess();game.move('e4');await expect(page.locator('.pgn-review .board')).toHaveAttribute('data-fen',game.fen());await expect(page.locator('[data-square=e4] .board-move-grade')).toBeVisible();await expect(page.locator('.board-move-grade')).toHaveCount(1);
+ await page.locator('.import-moves button').first().click();const game=new Chess();game.move('e4');await expect(page.locator('.pgn-review .board')).toHaveAttribute('data-fen',game.fen());await expect(page.locator('[data-square=e4] .board-move-grade[data-grade=book]')).toBeVisible();await expect(page.locator('.board-move-grade')).toHaveCount(1);
 });

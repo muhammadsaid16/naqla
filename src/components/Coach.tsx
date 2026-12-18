@@ -6,6 +6,7 @@ import {moveDiagram,type BoardDiagram} from '../lib/board-tools';
 import { CoachExplorer } from './CoachExplorer';
 import type { Review } from '../lib/types';
 import { MoveGrade } from './MoveGrade';
+import {reviewBookMove} from '../lib/opening-book';
 import { brilliantEvidence, displayScore, lineToSan, playUci, sanFor } from '../lib/analysis';
 
 export function Coach({ positionFen, review, busy, onExplore, onTrain, onPauseChange, onIllustrate, compact = false }: { positionFen?:string; onIllustrate?:(diagram:BoardDiagram)=>void; compact?: boolean; onPauseChange?: (paused: boolean) => void; review: Review | null; busy: string; onExplore: (fen: string) => void; onTrain: () => void }) {
@@ -16,6 +17,7 @@ export function Coach({ positionFen, review, busy, onExplore, onTrain, onPauseCh
   const [step, setStep] = useState(0);
   const intro=useMemo(()=>{const advice=positionAdvice(new Chess(positionFen));return advice.kind==='opening'||advice.kind==='check'?advice.text:'خد وقتك في قراءة الموقف. اطلب تلميحًا لو محتاج، أو العب نقلتك عشان نراجعها سوا.';},[positionFen]);
   const brilliant = review ? brilliantEvidence(review) : null;
+  const book=review&&!brilliant?reviewBookMove(review):null;
   const visible = review && revealed === review.id;
   const line = review ? lineToSan(review.fen, review.best.pv, 6) : [];
   function explore(index: number) {
@@ -35,9 +37,9 @@ export function Coach({ positionFen, review, busy, onExplore, onTrain, onPauseCh
         <div className="thinking-prompt"><Lightbulb size={20} /><p className="body-6">{intro}</p></div>
       </div> : <div className="review-content" key={review.id}>
         <div className="review-grade"><MoveGrade review={review}/><span className="notation">{review.san}</span></div>
-        <h3 className="heading-5">{brilliant ? 'تضحية قوية، وحساب أبعد.' : review.grade === 'best' ? 'لقيت نقلة قوية.' : review.grade === 'good' ? 'اختيار كويس. كمّل حسابك.' : 'فيه فرصة تتعلّم منها.'}</h3>
-        {(!compact||visible)&&<p className="body-3 muted">{brilliant ? `الخط المحسوب يقبل التضحية بـ${brilliant.name} على ${brilliant.square}، ونقلتك فضلت الأفضل بعد بحث أعمق. Brilliant تقدير خاص بنقلة ضمن حدود التحليل.` : review.loss < 60 ? 'نقلتك قريبة من أفضل اختيار في البحث الحالي. راجع الفكرة، وبعدين ركّز على رد خصمك.' : 'التحليل لقى بديل أقوى. ارجع للموقف وقارن فكرتك برد الخصم قبل ما تشوف الحل.'}</p>}
-        {!review.stable && <p className="inline-note body-6">عمق البحث أو ثبات التصنيف مش كفاية لحكم قاطع؛ التقدير هنا أولي.</p>}
+        <h3 className="heading-5">{brilliant ? 'تضحية قوية، وحساب أبعد.' : book ? 'نقلة من كتاب الافتتاحيات.' : review.grade === 'best' ? 'لقيت نقلة قوية.' : review.grade === 'good' ? 'اختيار كويس. كمّل حسابك.' : 'فيه فرصة تتعلّم منها.'}</h3>
+        {(!compact||visible||book)&&<p className="body-3 muted">{book ? `النقلة دي ضمن خطوط الافتتاحيات الموجودة عندنا. ${book.note}` : brilliant ? `الخط المحسوب يقبل التضحية بـ${brilliant.name} على ${brilliant.square}، ونقلتك فضلت الأفضل بعد بحث أعمق. Brilliant تقدير خاص بنقلة ضمن حدود التحليل.` : review.loss < 60 ? 'نقلتك قريبة من أفضل اختيار في البحث الحالي. راجع الفكرة، وبعدين ركّز على رد خصمك.' : 'التحليل لقى بديل أقوى. ارجع للموقف وقارن فكرتك برد الخصم قبل ما تشوف الحل.'}</p>}
+        {!review.stable && <p className="inline-note body-6">{book?'النقلة موجودة في المكتبة؛ تقييم المحرك لسه أولي.':'عمق البحث أو ثبات التصنيف مش كفاية لحكم قاطع؛ التقدير هنا أولي.'}</p>}
         {!visible ? <button type="button" className="button secondary full" onClick={() => { setRevealed(review.id); setStep(0); }}><MagnifyingGlass size={18} />افهم النقلة</button> : <>
           <div className="explanation"><span className="eyebrow">الفكرة على الرقعة</span><h4 className="title-3">{review.motif.title}</h4><p className="body-6 muted">{review.motif.kind==='calculation'?(movePurpose(review.fen,review.best.move)??review.motif.explanation):review.motif.explanation}</p></div>
           {onIllustrate&&<button type="button" className="button secondary full" disabled={!!busy} onClick={()=>{const diagram=moveDiagram(review.fen,review.best.move);if(diagram)onIllustrate(diagram);}}>ورّيني الفكرة على الرقعة</button>}

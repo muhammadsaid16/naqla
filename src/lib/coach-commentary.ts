@@ -1,6 +1,7 @@
 import { captureRisks, positionAdvice } from './position-coach';
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js';
 import { brilliantEvidence, playUci } from './analysis';
+import {reviewBookMove} from './opening-book';
 import { coachLines, type CoachLineKind } from './coach-lines';
 import type { Review } from './types';
 
@@ -52,9 +53,10 @@ export function capturablePieces(game:Chess, color:Color) {
 
 export function playerComments(review:Review, previousMove:Move|undefined, feed:CoachComment[]):CommentSpec[] {
   const before=new Chess(review.fen),after=new Chess(review.fen);const move=playUci(after,review.played);
-  const vars={move:move.san,piece:names[move.promotion??move.piece],captured:move.captured?names[move.captured]:'',square:move.to,from:move.from};
+  const book=reviewBookMove(review);
+  const vars={...(book?{advice:book.note}:{}),move:move.san,piece:names[move.promotion??move.piece],captured:move.captured?names[move.captured]:'',square:move.to,from:move.from};
   if(after.isGameOver())return []; // The terminal message is emitted exactly once by the game lifecycle.
-  const quality:CoachLineKind=!review.stable?'uncertain':brilliantEvidence(review)?'brilliant':review.loss<60?(review.best.move===review.played&&review.loss<=15?'best':'good'):review.loss<130?'inaccuracy':review.loss<250?'mistake':'blunder';
+  const quality:CoachLineKind=brilliantEvidence(review)?'brilliant':book?'book':!review.stable?'uncertain':review.loss<60?(review.best.move===review.played&&review.loss<=15?'best':'good'):review.loss<130?'inaccuracy':review.loss<250?'mistake':'blunder';
   const result:CommentSpec[]=[{kind:quality,vars}];
   // Never praise a tactical/positional cause on a move the search rejects.
   if(!review.stable||review.loss>=60)return result;

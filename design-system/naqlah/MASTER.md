@@ -33,6 +33,7 @@ Measure board and action bounds at 1366×768, 1440×900, 1920×1080, 1024×768, 
 
 ## Board interaction, version 0.11
 
+- Classify taught opening continuations as Book, using a brown book icon on the piece, card and history. Match position and legal move against the local lesson book, including side and castling/en-passant rights, within the first 20 moves. Never infer Book from move number alone or suppress an engine inaccuracy or worse; preserve stored engine grades and analysis.
 - In Coach mode and explicit review, show the shared move classification as a small circular symbol at the top-right of the moved piece: ★ Best, ✓ Good, ?! Inaccuracy, ? Mistake, ?? Blunder and evidence-backed !! Brilliant. Keep it attached to the reviewed move through one opponent reply only while the piece remains on its destination. Hide marks during ordinary live bot play, before the reviewed move, and while exploring another position. Marks must not intercept pointer input or duplicate the Brilliant celebration symbol.
 
 - Preserve the original classic set as default. Offer an original simplified SVG set, and green, wood and slate palettes. Coordinates, legal move indicators, sound, movement speed and premoves are local, shared settings. Sound starts off; respect reduced motion.

@@ -554,3 +554,5 @@ select { width: 100%; background: var(--raised); color: var(--text); border: 1px
 @media(max-width:760px) { .play-workspace .play-tools { gap: 4px 12px; font-size: .75rem; } .play-workspace .play-tools > .button { font-size: .75rem; } }
 .more-actions { display: grid; gap: 12px; }
 @media(max-width:600px) { .version-badge { display: none; } .topbar-end { width: 100%; justify-content: space-between; gap: 8px; } }
+
+.grade-badge.book,.move-mark.book{color:var(--book-ink,#dbb797)}

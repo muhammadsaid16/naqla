@@ -188,3 +188,5 @@ html[data-ui=v3] .brand-period{color:var(--accent)}
 @media(prefers-reduced-motion:reduce){html[data-ui] *,html[data-ui] *::before,html[data-ui] *::after{scroll-behavior:auto!important}html[data-ui] button:active:not(:disabled),html[data-ui] a:active{transform:none}}
 @media(prefers-reduced-transparency:reduce){html[data-ui] .topbar,html[data-ui] .sidebar{background:var(--surface);backdrop-filter:none}}
 @media(prefers-contrast:more){html[data-ui]{--line:var(--muted)}html[data-ui] .topbar,html[data-ui] .sidebar{background:var(--surface);backdrop-filter:none}}
+
+html[data-ui=v2]{--book-ink:#80572f}

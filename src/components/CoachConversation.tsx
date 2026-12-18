@@ -6,7 +6,7 @@ export function CoachConversation({comments,frequency,onFrequency,busy,canAsk,he
   busy:boolean;canAsk:boolean;helpLevel:number;helpText:string;onAsk:()=>void;automatic:boolean;
 }) {
   const shown=compact?1:2;
-  const qualityKinds=new Set(['best','good','inaccuracy','mistake','blunder','brilliant','uncertain']);
+  const qualityKinds=new Set(['book','best','good','inaccuracy','mistake','blunder','brilliant','uncertain']);
   const visible=frequency==='off'?[]:comments.filter(comment=>showMoveGrades||!qualityKinds.has(comment.kind));
   return <section className={`live-coach coach-conversation ${compact?'compact':''}`} aria-label="تعليقات المدرب أثناء اللعب">
     <header className="conversation-heading"><img src="/bots/70.svg" alt="" width="56" height="56"/><div><h2 className="title-2">مدربك معاك</h2><p className="body-6 muted">نلعب، نفكّر، ونتعلّم سوا.</p></div></header>
