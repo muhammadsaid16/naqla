@@ -1,3 +1,4 @@
+.board-shell[data-board-theme=blue]{--board-light:#e8eef8;--board-dark:#90a6c5;--board-last-light:#bdd0ec;--board-last-dark:#a8bfdc;--board-selected:#9db9df}
 .board-shell[data-board-theme=green]{--board-light:#eeeed2;--board-dark:#769656;--board-last-light:#f6f669;--board-last-dark:#baca44;--board-selected:#bbca44}
 .board-shell[data-board-theme=blue] .square.light,.board-shell[data-board-theme=blue] .square.dark{color:#293e5a}
 .board-shell[data-board-theme=blue] .square.hinted{box-shadow:inset 0 0 0 3px #355e95}

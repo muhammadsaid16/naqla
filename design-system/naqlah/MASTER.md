@@ -4,7 +4,7 @@ Task: make the whole board, current task, feedback and primary controls availabl
 
 ## Selected direction: Studio
 
-Studio is the main interface at `/`, with the shared light system defined in `src/ui/versions.css`. Use pale neutral #f4f5f7, white surfaces, blue #2458b9 actions, dark #192638 text, and #526176 secondary text. Desktop navigation is horizontal; mobile keeps the existing bottom destinations. Retain Noto Sans Arabic, the shared board settings and assets, viewport fitting, and all existing product functions. Comparison controls appear only at `/v1`, `/v2`, and `/v3`; the main route has its normal title and indexing behavior. See `pages/ui-versions.md` for the comparison systems. The default chessboard matches the selected Studio preview: pale blue #e8eef8 and muted blue #90a6c5 squares, blue last-move highlights, and the existing classic pieces. Green, wood and slate remain optional local preferences. These selected rules supersede the earlier graphite navigation and surface choices below.
+Studio is the main interface at `/`, with the shared light system defined in `src/ui/versions.css`. Use pale neutral #f4f5f7, white surfaces, blue #2458b9 actions, dark #192638 text, and #526176 secondary text. Desktop navigation is horizontal; mobile keeps the existing bottom destinations. Retain Noto Sans Arabic, the shared board settings and assets, viewport fitting, and all existing product functions. Comparison controls appear only at `/v1`, `/v2`, and `/v3`; the main route has its normal title and indexing behavior. See `pages/ui-versions.md` for the comparison systems. The default chessboard uses cream #eeeed2 and green #769656 squares, yellow last-move highlights, and the existing classic pieces. The Studio lobby preview matches it. Migrate the previous blue default once using appearanceVersion 2; retain all other settings and future explicit blue choices. Blue, wood and slate remain optional local preferences. These selected rules supersede the earlier graphite navigation and surface choices below.
 
 ## Earlier graphite direction
 
@@ -20,6 +20,8 @@ Compact graphite workspaces, olive accent and original Naqlah classic chess asse
 - Mobile: board and immediate controls first, then the current coaching/task panel. Secondary modes and long libraries use direct section navigation. Keep the five existing bottom destinations and respect safe areas.
 - Learning: explicit destinations for coaching, today's plan, lessons, assessments and other drills. Progress: summary first, then tests, highlights and activity. Main actions belong at the start of their own view.
 - Keep errors, timeout, current threat and required next action adjacent to the board. Preserve every existing route and saved-data format.
+
+Puzzle levels use compact paths of 20, 30, 40, 50, 60 and 70 puzzles. Keep solved and attempted legacy positions in the reduced paths first, preserve all schedule IDs and backups, and leave the complete catalog available to Puzzle Rush.
 
 ## Interaction
 
