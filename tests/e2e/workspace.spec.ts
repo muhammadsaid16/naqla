@@ -3,7 +3,13 @@ import {learningSection,taskDetails,taskBoard} from './navigation';
 async function ready(page:Page,hash='play/game'){await page.goto('/#'+hash);await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible();}
 async function fits(page:Page,selector='.board'){
  await page.evaluate(()=>window.scrollTo(0,0));
- await expect.poll(async()=>page.locator(selector).evaluate(el=>{const r=el.getBoundingClientRect();const rail=document.querySelector('.sidebar')!.getBoundingClientRect();return r.top>=0&&r.bottom<=Math.min(innerHeight,!el.closest('dialog')&&rail.top>0?rail.top:innerHeight)&&r.left>=0&&r.right<=innerWidth;})).toBe(true);
+ await expect.poll(async()=>page.locator(selector).evaluate(el=>{
+  const r=el.getBoundingClientRect(),rail=document.querySelector('.sidebar')!.getBoundingClientRect();
+  const horizontalNavigation=!el.closest('dialog')&&rail.width>rail.height;
+  const top=horizontalNavigation&&rail.top<innerHeight/2?Math.max(0,rail.bottom):0;
+  const bottom=horizontalNavigation&&rail.top>=innerHeight/2?Math.min(innerHeight,rail.top):innerHeight;
+  return r.top>=top&&r.bottom<=bottom&&r.left>=0&&r.right<=innerWidth;
+ })).toBe(true);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await expect(page.locator(selector+' [data-square]')).toHaveCount(64);
 }

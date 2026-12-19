@@ -33,9 +33,9 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Browser journeys with the real Stockfish engine
-        run: npm run test:e2e
+        run: npm run test:e2e -- --reporter=list,github
       - name: Production offline tests
-        run: npm run test:offline
+        run: npm run test:offline -- --reporter=list,github
       - name: Keep browser failure traces
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

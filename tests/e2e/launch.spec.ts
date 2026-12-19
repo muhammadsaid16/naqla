@@ -12,9 +12,13 @@ test('corrupt storage is preserved through training and reload, and explicit rec
 });
 
 test('another tab changing progress pauses writes until the user reloads the newer record',async({page,context})=>{
-  await page.goto('/');await expect(page.locator('.welcome-card')).toBeVisible();
+  await page.goto('/');await expect(page.getByRole('button',{name:'استكشف الرقعة',exact:true})).toBeVisible();
   const other=await context.newPage();await other.goto('/#progress');await other.getByRole('button',{name:'ملاحظات التجربة',exact:true}).click();await other.getByLabel('ملاحظتك (اختياري)',{exact:true}).fill('تجربة نافذة ثانية');await other.getByRole('button',{name:'احفظ الملاحظة على جهازي',exact:true}).click();
-  await expect(page.getByText('السجل اتغيّر في نافذة تانية.',{exact:true})).toBeVisible();await page.getByRole('button',{name:'خلّيني أستكشف الرقعة',exact:true}).click();expect(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)!).feedback.length,key)).toBe(1);
+  await expect(page.getByText('السجل اتغيّر في نافذة تانية.',{exact:true})).toBeVisible();
+  await page.getByRole('navigation',{name:'التنقل الرئيسي',exact:true}).getByRole('button',{name:/تمارينك/}).click();
+  await page.locator('[data-square=e1]').click();await page.locator('[data-square=e8]').click();
+  await expect(page.getByText('نقلة قوية. المراجعة الجاية اتحددت حسب سجلّك في التمرين.',{exact:true})).toBeVisible();
+  const newer=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)!),key);expect(newer.feedback).toHaveLength(1);expect(newer.schedules['mate-back-rank']).toBeUndefined();
   await page.getByRole('button',{name:'حمّل السجل الأحدث',exact:true}).click();await expect(page.locator('.storage-notice')).toHaveCount(0);expect(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)!).feedback[0].note,key)).toBe('تجربة نافذة ثانية');await other.close();
 });
 
@@ -40,5 +44,5 @@ test('trial notes stay local, exports omit free text by default, and organizer i
 });
 
 test('a storage quota error stays visible while data remains exportable',async({page})=>{
-  await page.addInitScript(()=>{Storage.prototype.setItem=function(){throw new DOMException('quota','QuotaExceededError');};});await page.goto('/');await expect(page.getByText('الحفظ على الجهاز مش متاح حاليًا.',{exact:true})).toBeVisible();await page.getByRole('button',{name:'خلّيني أستكشف الرقعة',exact:true}).click();const download=page.waitForEvent('download');await page.getByRole('button',{name:'نزّل تقدمي الحالي',exact:true}).click();expect((await download).suggestedFilename()).toBe('naqlah-progress.json');await expect(page.locator('.storage-notice')).toBeVisible();
+  await page.addInitScript(()=>{Storage.prototype.setItem=function(){throw new DOMException('quota','QuotaExceededError');};});await page.goto('/');await expect(page.getByText('الحفظ على الجهاز مش متاح حاليًا.',{exact:true})).toBeVisible();await page.getByRole('button',{name:'استكشف الرقعة',exact:true}).click();const download=page.waitForEvent('download');await page.getByRole('button',{name:'نزّل تقدمي الحالي',exact:true}).click();expect((await download).suggestedFilename()).toBe('naqlah-progress.json');await expect(page.locator('.storage-notice')).toBeVisible();
 });

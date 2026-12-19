@@ -40,6 +40,7 @@ test('download controls point to real signed APK and source/engine packages with
   const {createHash}=await import('node:crypto');const manifest=await(await request.get('/downloads/release.json')).json();
   for(const kind of ['apk','studio','stockfish']){const info=manifest[kind];const response=await request.get(info.url);expect(response.status()).toBe(200);const bytes=await response.body();expect(bytes.length).toBe(info.size);expect(createHash('sha256').update(bytes).digest('hex')).toBe(info.sha256);expect(bytes.subarray(0,2).toString()).toBe('PK');}
   await page.setViewportSize({width:320,height:812});await page.goto('/');
+  await page.getByRole('button',{name:'استكشف الرقعة',exact:true}).click();
   await page.getByRole('button',{name:'الأدوات',exact:true}).click();const mainDownload=page.getByRole('link',{name:'حمّل تطبيق أندرويد',exact:true});await expect(mainDownload).toHaveAttribute('href',manifest.apk.url);
   const mainFile=page.waitForEvent('download');await mainDownload.click();expect((await mainFile).suggestedFilename()).toBe('naqlah-0.12.1.apk');
   await page.getByRole('button',{name:'إغلاق',exact:true}).click();await panel(page);await expect(page.getByRole('link',{name:'حمّل تطبيق أندرويد APK',exact:true})).toHaveAttribute('href',manifest.apk.url);
