@@ -19,7 +19,8 @@ export function useBoardFit(reserve:number) {
       const additions=Array.from(shell.querySelectorAll('.board-material,.premove-notice,.diagram-caption')).reduce((sum,el)=>sum+height(el),0);
       const measured=additions+(toolbar?height(toolbar):44)+controls.reduce((sum,el)=>sum+height(el),0)+12;
       const compactLandscape=viewport<500&&innerWidth>=600;
-      const sideControls=compactLandscape&&parent.classList.contains('game-column');
+      const sideControls=compactLandscape&&parent.matches('.game-column,.online-board');
+      const onlineControls=sideControls&&parent.classList.contains('online-board')?(parseFloat(getComputedStyle(parent).getPropertyValue('--online-controls-width'))||0):0;
       const bottomReserve=sideControls?additions+(toolbar?height(toolbar):44)+12:Math.max(measured,mobile&&reserve>100?Math.max(88,reserve-40):reserve);
       const available=viewport-top-bottomReserve-(mobile&&!modal&&!compactLandscape?80:16);
       if(!parent.clientWidth)return; // A companion view or mode chooser may hide its board.
@@ -27,14 +28,15 @@ export function useBoardFit(reserve:number) {
       const paired=!mobile&&workspace?.children.length===2&&workspace.children[0].contains(parent);
       // Use the room available to both columns, so a fitted track can grow again
       // when the viewport gets taller instead of being capped by its old width.
-      const width=paired?Math.max(0,workspace.clientWidth-(workspace.children[1] as HTMLElement).offsetWidth-parseFloat(getComputedStyle(workspace).columnGap)):parent.clientWidth;
+      const trackWidth=paired?Math.max(0,workspace.clientWidth-(workspace.children[1] as HTMLElement).offsetWidth-parseFloat(getComputedStyle(workspace).columnGap)):parent.clientWidth;
+      const width=Math.max(0,trackWidth-onlineControls);
       // Secondary boards below long evidence keep a useful size; primary boards
       // are placed at the top of each task by the page layout.
       const minimum=viewport<500?96:mobile&&viewport<740?192:224;
       const edge=Math.floor(Math.min(width,Math.max(Math.min(minimum,width),available)));
       if(shell.style.getPropertyValue('--board-edge')!==`${edge}px`)shell.style.setProperty('--board-edge',`${edge}px`);
       parent.style.setProperty('--fitted-board-edge',`${edge}px`);
-      if(workspace){const room=Math.max(240,viewport-workspace.getBoundingClientRect().top-scrollY-16);workspace.style.setProperty('--workspace-room',`${Math.floor(room)}px`);if(paired)workspace.style.setProperty('--workspace-board-edge',`${edge}px`);}
+      if(workspace){const room=Math.max(240,viewport-workspace.getBoundingClientRect().top-scrollY-16);workspace.style.setProperty('--workspace-room',`${Math.floor(room)}px`);if(paired)workspace.style.setProperty('--workspace-board-edge',`${edge+onlineControls}px`);}
     };
     const schedule=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(measure);};
     const observer=new ResizeObserver(schedule);

@@ -1,6 +1,6 @@
 import {test,expect,type Page} from '@playwright/test';
 import {Chess} from 'chess.js';
-async function ready(page:Page,path='/#play/game'){await page.goto(path);await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible();}
+async function ready(page:Page,path='/#play/game'){await page.goto(path);if(path.includes('/online/'))await expect(page.locator('main .online-hub .board')).toBeVisible();else await expect(page.getByText('المحرك جاهز',{exact:true})).toBeVisible();}
 async function friend(page:Page){await page.addInitScript(()=>{if(!localStorage.getItem('naqlah:game:v1'))localStorage.setItem('naqlah:game:v1',JSON.stringify({mode:'friend',started:true,pgn:'',color:'w',level:0,reviews:[]}));});await ready(page);}
 async function move(page:Page,uci:string,scope='.game-column'){const board=page.locator(scope+' .board');await board.locator(`[data-square=${uci.slice(0,2)}]`).click();await board.locator(`[data-square=${uci.slice(2,4)}]`).click();}
 async function center(page:Page,square:string,scope='.game-column'){const r=(await page.locator(`${scope} [data-square=${square}]`).boundingBox())!;return{x:r.x+r.width/2,y:r.y+r.height/2};}
@@ -59,7 +59,7 @@ test('coach draws a concrete threat and an explicitly revealed fork on the match
 
 test('online premove executes once if legal and cancels when a speculative pawn capture stays empty',async({browser})=>{
  const a=await browser.newPage(),b=await browser.newPage();try{await ready(a);await a.getByRole('button',{name:'أوضاع اللعب',exact:true}).click();await a.getByRole('button',{name:/العب أونلاين/}).click();await a.getByRole('button',{name:'اعمل دعوة لصديق',exact:true}).click();const url=await a.getByRole('textbox',{name:'رابط دعوة المباراة',exact:true}).inputValue();await ready(b,url);await expect(a.locator('.online-hub')).not.toContainText('في انتظار لاعب ينضم');
- const prefs=await settings(b);await prefs.getByLabel('تفعيل النقلة المسبقة',{exact:true}).check();await prefs.getByRole('button',{name:'تم',exact:true}).click();await move(b,'g8f6','.online-hub');await expect(b.locator('.premove-notice')).toContainText('g8f6');await expect(b.locator('.online-hub .variation')).toBeEmpty();
+ const prefs=await settings(b);await prefs.getByLabel('تفعيل النقلة المسبقة',{exact:true}).check();await prefs.getByRole('button',{name:'تم',exact:true}).click();await move(b,'g8f6','.online-hub');await expect(b.locator('.premove-notice')).toContainText('g8f6');await expect(b.locator('.online-hub .variation')).toContainText('أول نقلة هتظهر هنا.');
  await move(a,'e2e4','.online-hub');await expect(a.locator('.online-hub .variation')).toContainText('Nf6');await expect(b.locator('.premove-notice')).toHaveCount(0);await move(b,'e7d6','.online-hub');await expect(b.locator('.premove-notice')).toContainText('e7d6');await move(a,'g1f3','.online-hub');await expect(b.locator('.premove-notice')).toContainText('غير قانونية');await expect(b.locator('.online-hub [data-square=e7] img')).toBeVisible();await expect(b.locator('.online-hub .variation')).not.toContainText('exd6');await expect(b.getByRole('button',{name:'جرّب نقلات من الموقف',exact:true})).toHaveCount(0);await expect(b.locator('.board-arrows')).toHaveCount(0);
  }finally{await a.close();await b.close();}
 });

@@ -1,0 +1,74 @@
+/* Human games use the main workspace, with the board as the primary surface. */
+.online-layout main:has(.online-page)>.page-heading{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0;margin:0}
+.online-layout:has(.online-room-layout) .topbar{display:none}
+.online-page{gap:8px;min-width:0}
+.online-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin:0}
+.online-heading h1{margin:0;font-size:1.125rem;line-height:1.75rem;font-weight:600}
+.online-connection{display:block;font-size:.75rem;line-height:1rem;color:var(--muted)}
+.online-page-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.online-page-actions .button{min-height:44px;padding:8px 12px;gap:8px}
+.online-page .online-tabs{gap:4px;border:0;margin:0;padding:4px;background:var(--raised);border-radius:8px}
+.online-page .online-tabs button{min-height:44px;padding:8px;gap:4px;font-size:.875rem;line-height:1.25rem;border:0;border-radius:4px}
+.online-page .online-tabs button[aria-pressed=true]{background:var(--accent-dim);color:var(--accent);border:0}
+.online-page .online-tabs button:hover{color:var(--text)}
+.online-lobby-panel{display:grid;gap:12px;width:100%;max-width:720px;margin-inline:auto;padding:24px;background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:0}
+.online-lobby-panel>*{margin-block:0}
+.online-lobby-panel input,.online-lobby-panel select{width:100%;min-width:0}
+.online-page .online-actions{gap:8px}
+.online-page .online-room-layout{grid-template-columns:minmax(0,var(--workspace-board-edge,760px)) minmax(280px,320px);gap:24px;min-width:0}
+.online-page .online-board{display:flex;flex-direction:column;gap:4px;min-width:0}
+.online-page .online-player{width:100%;min-width:0;min-height:44px;padding:0;gap:8px}
+.online-player-info{display:grid;flex:1;min-width:0;gap:0}
+.online-player-info strong{font-size:1rem;line-height:1.5rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.online-player-info>span{font-size:.75rem;line-height:1rem;color:var(--muted)}
+.online-player-detail{display:flex;align-items:center;gap:8px;min-width:0;min-height:16px}
+.online-player-detail>span:first-child{white-space:nowrap}
+.online-captured{display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden}
+.online-captured .captured-pieces img{width:16px;height:16px}
+.online-page .online-invite{width:44px;min-width:44px;height:44px}
+.online-page .online-player [role=timer]{flex-shrink:0;min-width:88px;min-height:44px;padding:8px 12px;border-radius:8px;font-size:1.25rem;line-height:1.75rem;text-align:center;color:var(--text);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.online-page .online-player [role=timer][data-active=true]{background:var(--accent);color:var(--ui-ink-on-accent,var(--bg))}
+.online-page .online-board>.game-actions{width:100%;margin:0;gap:8px;justify-content:flex-end}
+.online-controls>.button{flex:1}
+.online-resign-question{flex-basis:100%;font-size:.875rem;line-height:1.25rem}
+.online-page .online-room-side{display:grid;align-content:start;gap:12px;max-height:var(--workspace-room,calc(100dvh - 160px));padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);scroll-padding-block:16px}
+.online-room-side>*{margin-block:0}
+.online-room-side .online-page-actions .online-back-label{display:none}
+.online-room-side .online-page-actions .button{width:44px;padding:8px}
+.online-page .online-room-side .variation{min-height:44px;max-height:240px;margin:0;padding:8px;background:var(--raised);border-radius:8px;align-content:start}
+.online-page .online-room-side>.caption-2{font-size:.75rem;line-height:1.25rem}
+.online-page .online-board .board-instruction{font-size:.875rem;line-height:1.25rem}
+@media(min-width:761px){
+ html[data-ui=v2] .online-layout:has(.online-room-layout){padding-top:8px}
+ html[data-ui=v2] .online-layout:has(.online-room-layout) .sidebar{min-height:56px}
+}
+@media(min-width:761px) and (max-width:1100px){.online-page .online-room-layout{grid-template-columns:minmax(0,var(--workspace-board-edge,1fr)) 280px;gap:16px}.online-page .online-room-side{padding:12px}}
+@media(max-width:760px){
+ .online-page .online-room-layout{grid-template-columns:minmax(0,1fr);gap:16px}
+ .online-page .online-room-side{order:0;max-height:none;overflow:visible;padding:12px}
+ .online-lobby-panel{padding:16px}
+ .online-page-actions .online-back-label{display:none}
+ .online-page-actions .button{width:44px;padding:8px}
+ .online-page .online-player .player-avatar{width:32px;height:32px;flex-shrink:0}
+ .online-page .online-player-info strong{font-size:.875rem;line-height:1.25rem}
+ .online-layout:has(.online-room-layout) main{padding-top:8px}
+}
+/* On a short screen, put both clocks and game actions beside the board. */
+@media(min-width:600px) and (max-height:500px){
+ .online-page .online-room-layout{grid-template-columns:minmax(0,var(--workspace-board-edge,1fr)) 224px;gap:16px}
+ .online-page .online-board{display:grid;grid-template-columns:minmax(0,1fr) 136px;column-gap:8px;row-gap:4px;align-items:start;--online-controls-width:144px}
+ .online-page .online-board>.board-shell{grid-column:1;grid-row:1/4}
+ .online-page .online-board>.online-player{grid-column:2;display:flex;flex-wrap:wrap;gap:4px}
+ .online-page .online-board>.online-player:first-child{grid-row:1}
+ .online-page .online-board>.online-player:nth-child(3){grid-row:2}
+ .online-page .online-player .player-avatar{display:none}
+ .online-page .online-player-info{flex-basis:100%}
+ .online-page .online-player [role=timer]{width:100%}
+ .online-page .online-board>.game-actions{grid-column:2;grid-row:3;justify-content:stretch}
+ .online-page .online-controls>.button,.online-page .online-controls>.text-button{width:100%;padding-inline:8px}
+ .online-page .online-board .board-instruction{display:none}
+ .online-page .online-board .board-toolbar{width:100%;justify-content:center}
+ .online-page .online-room-side{padding:8px;overflow:auto;max-height:var(--workspace-room,calc(100dvh - 100px))}
+ html[data-ui=v2] .online-layout:has(.online-room-layout){padding-top:4px}
+ html[data-ui=v2] .online-layout:has(.online-room-layout) .sidebar{min-height:52px;padding-block:4px}
+}
