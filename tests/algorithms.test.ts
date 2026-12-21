@@ -35,7 +35,7 @@ describe('verified tactical explanations', () => {
     expect(detectMotif(starterPuzzles[2].fen, starterPuzzles[2].line).kind).toBe('hanging');
   });
   it('does not invent a tactical explanation for a positional move', () => {
-    expect(detectMotif(new Chess().fen(), ['e2e4', 'e7e5']).kind).toBe('calculation');
+    expect(detectMotif(new Chess().fen(), ['e2e4', 'e7e5']).kind).toBe('unknown');
     expect(lineToSan(new Chess().fen(), ['e2e4', 'e7e5', 'nonsense'])).toEqual(['e4', 'e5']);
   });
 });

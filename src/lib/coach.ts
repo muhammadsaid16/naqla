@@ -1,3 +1,4 @@
+import { diagnosticMotif } from './tactical-patterns';
 import { positionAdvice, movePurpose } from './position-coach';
 import { Chess } from 'chess.js';
 import { detectMotif, playUci, moveLoss } from './analysis';
@@ -71,7 +72,7 @@ export function coachSession(progress: Progress, initialId?: string, now = Date.
   return tasks;
 }
 export function gameLesson(reviews: Review[]) {
-  const eligible = reviews.filter(r => r.stable && r.loss >= 60);
+  const eligible = reviews.filter(r => r.stable && r.loss >= 60 && diagnosticMotif(r.motif));
   const groups = new Map<Review['motif']['kind'], Review[]>();
   for (const r of eligible) groups.set(r.motif.kind, [...(groups.get(r.motif.kind) ?? []), r]);
   const group = [...groups.values()].sort((a, b) => b.length - a.length || Math.max(...b.map(r => r.loss)) - Math.max(...a.map(r => r.loss)))[0];
@@ -88,7 +89,7 @@ export function coachHint(fen: string, best: EngineLine, level: number): { text:
   }
   if (level === 2) {
     const motif = detectMotif(fen, best.pv);
-    return { text: motif.kind === 'calculation' ? movePurpose(fen,best.move) ?? positionAdvice(new Chess(fen)).text : motif.explanation };
+    return { text: !diagnosticMotif(motif) || motif.kind === 'calculation' ? movePurpose(fen,best.move) ?? positionAdvice(new Chess(fen)).text : motif.explanation };
   }
   return { text: 'القطعة المظللة عندها اختيار قوي. حدّد مربع الوصول واحسب الرد بنفسك.', move: best.move };
 }

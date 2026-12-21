@@ -4,13 +4,14 @@ import { classifyLoss, detectMotif, moveLoss, reviewMove } from '../src/lib/anal
 import { summarizeGame } from '../src/lib/report';
 import type { StockfishEngine } from '../src/lib/engine';
 import type { EngineLine, EngineScore, Review } from '../src/lib/types';
-import { freshProgress, recordAttempt, scheduleAttempt } from '../src/lib/progress';
+import { addReview, freshProgress, recordAttempt, scheduleAttempt } from '../src/lib/progress';
 import { starterPuzzles } from '../src/lib/puzzles';
 import { coachProfile, saveCoachAttempt, saveCoachHelp } from '../src/lib/coach';
 import { transferPuzzles } from '../src/lib/transfer';
 import { parseProgress } from '../src/lib/backup';
 import { learningFit, updateAbility } from '../src/lib/adaptive-learning';
 import { canCountPractice, previousPracticeHelp } from '../src/lib/practice-evidence';
+import { diagnosticMotif } from '../src/lib/tactical-patterns';
 
 const cp = (value: number): EngineScore => ({kind: 'cp', value});
 const mate = (value: number): EngineScore => ({kind: 'mate', value});
@@ -31,13 +32,43 @@ describe('consistent educational evaluation', () => {
     const review = (stable: boolean, loss: number, skill: 'safety' | 'tactics'): Review => ({
       id: skill, fen: new Chess().fen(), played: 'e2e4', san: 'e4', color: 'w', ply: 1,
       best: line('d2d4', cp(500)), actual: line('e2e4', cp(500-loss)), loss, grade: classifyLoss(loss), stable,
-      motif: {...detectMotif(new Chess().fen(), ['e2e4']), skill}, createdAt: 1,
+      motif: {...detectMotif(new Chess().fen(), ['e2e4']), kind: 'fork', skill}, createdAt: 1,
     });
     const summary = summarizeGame([review(false, 900, 'safety'), review(true, 100, 'tactics')]);
     expect(summary.total).toBe(2);
     expect(summary.serious).toBe(0);
     expect(summary.skill).toBe('tactics');
     expect(summary.moments.map(r => r.id)).toEqual(['tactics']);
+  });
+});
+
+describe('verified tactical coverage and unknown evidence', () => {
+  it.each([
+    ['7k/8/8/3q1r2/8/3BP3/8/K7 w - - 0 1', 'e3e4', 'fork'],
+    ['6k1/5n2/8/1B6/8/8/8/K7 w - - 0 1', 'b5c4', 'pin'],
+    ['8/5q2/4k3/1B6/8/8/8/K7 w - - 0 1', 'b5c4', 'skewer'],
+    ['4q2k/8/8/8/8/8/4B3/K3R3 w - - 0 1', 'e2d3', 'discovered'],
+  ])('recognizes %s %s as a verifiable %s', (fen, move, kind) => {
+    const motif = detectMotif(fen, [move]);
+    expect(motif.kind).toBe(kind);
+    expect(motif.skill).toBe('tactics');
+    expect(motif.squares.length).toBeGreaterThanOrEqual(3);
+  });
+  it('does not call the unusable horizontal attacks of a pinned rook a fork', () => {
+    const motif = detectMotif('4r2k/8/8/8/8/8/q2R3r/4K3 w - - 0 1', ['d2e2']);
+    expect(motif.kind).toBe('unknown');
+  });
+  it('keeps unknown explanations out of skill diagnoses, including generated practice', () => {
+    const fen = new Chess().fen(), motif = detectMotif(fen, ['e2e4']);
+    expect(diagnosticMotif(motif)).toBe(false);
+    const review: Review = {id: 'unknown', fen, played: 'a2a3', san: 'a3', color: 'w', ply: 1,
+      best: line('e2e4', cp(200)), actual: line('a2a3', cp(0)), loss: 200, grade: 'mistake', motif, stable: true, createdAt: 1};
+    expect(summarizeGame([review]).skill).toBeUndefined();
+    const saved = addReview(freshProgress(), review);
+    expect(saved.puzzles[0].diagnostic).toBe(false);
+    expect(recordAttempt(saved, saved.puzzles[0], true, false).skills).toEqual(saved.skills);
+    expect(parseProgress(JSON.parse(JSON.stringify(saved)))).toEqual(saved);
+    expect(diagnosticMotif({...motif, kind: 'calculation'})).toBe(false);
   });
 });
 

@@ -1,4 +1,5 @@
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js';
+import { tacticalPattern } from './tactical-patterns';
 import type { StockfishEngine } from './engine';
 import type { EngineScore, Grade, Motif, Review } from './types';
 
@@ -43,16 +44,14 @@ export function displayScore(score: EngineScore, color: Color = 'w'): string {
 export function detectMotif(fen: string, line: string[]): Motif {
   const game = new Chess(fen);
   const mover = game.turn();
-  const fallback: Motif = { kind: 'calculation', skill: 'calculation', title: 'احسب رد الخصم', explanation: 'الخط المحسوب يوضّح استمرار اللعب. جرّب النقلات على الرقعة؛ فرق التقييم وحده لا يحدد سببًا تكتيكيًا.', squares: [] };
+  const fallback: Motif = { kind: 'unknown', skill: 'calculation', title: 'احسب رد الخصم', explanation: 'الخط المحسوب يوضّح استمرار اللعب. جرّب النقلات على الرقعة؛ فرق التقييم وحده لا يحدد سببًا تكتيكيًا.', squares: [] };
   if (!line.length) return fallback;
   let first: Move;
   try { first = playUci(game, line[0]); } catch { return fallback; }
   if (game.isCheckmate()) return { kind: 'mate', skill: 'tactics', title: 'كش مات في نقلة', explanation: 'بعد النقلة دي، الملك في كش ومفيش رد قانوني ينقذه. تقدر تتحقق بنفسك على الرقعة.', squares: [first.to] };
   if (first.promotion) return { kind: 'promotion', skill: 'endgame', title: 'فرصة ترقية', explanation: 'البيدق وصل لآخر صف ويقدر يترقّى. اختيار القطعة جزء من الحل.', squares: [first.to] };
-  if (first.piece === 'n') {
-    const targets = game.board().flat().filter(p => p && p.color !== mover && values[p.type] >= 3 && game.attackers(p.square, mover).includes(first.to));
-    if (targets.length >= 2 && targets.some(p => p!.type === 'k')) return { kind: 'fork', skill: 'tactics', title: 'شوكة بالحصان مع كش', explanation: 'الحصان بيهاجم الملك وقطعة تانية في نفس الوقت. الرد على الكش إجباري؛ راجع الخط لتشوف نتيجة الهجوم.', squares: targets.map(p => p!.square) };
-  }
+  const pattern = tacticalPattern(new Chess(fen), game, first);
+  if (pattern) return pattern;
   if (first.captured) {
     const before = new Chess(fen);
     const defended = before.isAttacked(first.to, mover === 'w' ? 'b' : 'w');

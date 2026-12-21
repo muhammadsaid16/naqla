@@ -17,11 +17,11 @@ describe('weekly coach evidence',()=>{
     const p = freshProgress();
     p.reviews = [...Array.from({length:20},(_,i)=>review('past'+i,now-8*86400000,{loss:i<4?100:0})),...Array.from({length:10},(_,i)=>review('new'+i,now,{loss:i<3?100:0}))];
     const report = weeklyCoachReport(p,now);
-    expect(report.comparable).toBe(true); expect(report.current.rate).toBe(30); expect(report.past.rate).toBe(20); expect(report.focus?.count).toBe(3);
+    expect(report.comparable).toBe(true); expect(report.current.rate).toBe(30); expect(report.past.rate).toBe(20); expect(report.focus).toBeNull();
   });
   it('does not invent a comparison with sparse data or no past observations',()=>{
     const p = freshProgress();p.reviews=[review('one',now,{loss:100})];
-    const r=weeklyCoachReport(p,now);expect(r.comparable).toBe(false);expect(r.past.rate).toBeNull();expect(r.focus?.count).toBe(1);
+    const r=weeklyCoachReport(p,now);expect(r.comparable).toBe(false);expect(r.past.rate).toBeNull();expect(r.focus).toBeNull();
   });
   it('excludes imports, scenario training, future dates, and unstable analyses',()=>{
     const p=freshProgress();p.reviews=[review('ok'),review('import',now,{source:'import',loss:100}),review('scenario',now,{source:'training'}),review('future',now+1),review('unstable',now,{stable:false,loss:500})];

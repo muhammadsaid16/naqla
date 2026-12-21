@@ -1,3 +1,4 @@
+import { diagnosticMotif } from './tactical-patterns';
 import { starterPuzzles } from './puzzles';
 import { transferPuzzles } from './transfer';
 import { coursePuzzles } from './curriculum';
@@ -71,7 +72,7 @@ export function addReview(progress: Progress, review: Review): Progress {
   if (progress.reviews.some(r => r.id === review.id)) return progress;
   let puzzles = progress.puzzles;
   if (review.loss >= 60 && review.stable && review.best.move !== review.played && !puzzles.some(p => p.fen.split(' ').slice(0, 4).join(' ') === review.fen.split(' ').slice(0, 4).join(' '))) {
-    const puzzle: Puzzle = { id: 'game-' + review.id, theme: review.motif.kind==='fork'?'fork':review.motif.kind==='hanging'?'safety':review.motif.kind==='promotion'?'promotion':review.motif.kind==='mate'?'ladder':undefined, fen: review.fen, solution: review.best.move, line: review.best.pv, decisions: review.best.pv.length >= 5 ? 3 : review.best.pv.length >= 3 ? 2 : 1, title: review.motif.title, description: 'موقف من لعبك. اختار نقلة قوية، وكمّل الحساب مع ردود المحرك لو التمرين متسلسل.', skill: review.motif.skill, source: 'game', createdAt: Date.now() };
+    const puzzle: Puzzle = { diagnostic: diagnosticMotif(review.motif), id: 'game-' + review.id, theme: review.motif.kind==='fork'?'fork':review.motif.kind==='hanging'?'safety':review.motif.kind==='promotion'?'promotion':review.motif.kind==='mate'?'ladder':undefined, fen: review.fen, solution: review.best.move, line: review.best.pv, decisions: review.best.pv.length >= 5 ? 3 : review.best.pv.length >= 3 ? 2 : 1, title: review.motif.title, description: 'موقف من لعبك. اختار نقلة قوية، وكمّل الحساب مع ردود المحرك لو التمرين متسلسل.', skill: review.motif.skill, source: 'game', createdAt: Date.now() };
     puzzles = [puzzle, ...puzzles].slice(0, 150);
   }
   const next = { ...progress, puzzles, reviews: [...progress.reviews, review].slice(-500), highlights: collectHighlights(progress.highlights, [review]), sessions: [...new Set([...progress.sessions, localDate(Date.now())])].slice(-366) };

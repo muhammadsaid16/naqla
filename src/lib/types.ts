@@ -5,7 +5,7 @@ export type Skill = 'tactics' | 'safety' | 'calculation' | 'endgame';
 export type EngineScore = { kind: 'cp' | 'mate'; value: number };
 export type EngineLine = { move: string; pv: string[]; score: EngineScore; depth: number; nodes: number };
 export type Grade = 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder';
-export type Motif = { kind: 'mate' | 'fork' | 'hanging' | 'capture' | 'promotion' | 'calculation'; skill: Skill; title: string; explanation: string; squares: string[] };
+export type Motif = { kind: 'mate' | 'fork' | 'pin' | 'skewer' | 'discovered' | 'hanging' | 'capture' | 'promotion' | 'calculation' | 'unknown'; skill: Skill; title: string; explanation: string; squares: string[] };
 export type Review = {
   source?: 'import' | 'training';
   gameId?: string;

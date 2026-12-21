@@ -1,3 +1,4 @@
+import { diagnosticMotif } from './tactical-patterns';
 import { Chess } from 'chess.js';
 import { playUci } from './analysis';
 import { recognizeOpening } from './openings';
@@ -68,7 +69,7 @@ export function weeklyCoachReport(progress: Progress, now = Date.now()) {
   }
   const current = window(start.getTime(), now + 1), past = window(previous.getTime(), start.getTime());
   const motifs = new Map<string, { title: string; count: number; review: Review }>();
-  for (const r of current.reviews.filter(r => r.loss >= 60)) { const old = motifs.get(r.motif.kind); motifs.set(r.motif.kind, { title: r.motif.title, count: (old?.count ?? 0) + 1, review: old && old.review.loss > r.loss ? old.review : r }); }
+  for (const r of current.reviews.filter(r => r.loss >= 60 && diagnosticMotif(r.motif))) { const old = motifs.get(r.motif.kind); motifs.set(r.motif.kind, { title: r.motif.title, count: (old?.count ?? 0) + 1, review: old && old.review.loss > r.loss ? old.review : r }); }
   const focus = [...motifs.values()].sort((a,b) => b.count - a.count)[0] ?? null;
   return { start: start.getTime(), previous: previous.getTime(), now, current, past, comparable: current.total >= 10 && past.total >= 10, focus };
 }
