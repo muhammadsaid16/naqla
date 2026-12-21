@@ -18,6 +18,8 @@ const move = (v: unknown): v is string => typeof v === 'string' && /^[a-h][1-8][
 const text = (v: unknown): v is string => typeof v === 'string' && v.length <= 5000;
 const validFen = (fen: unknown) => { try { return typeof fen === 'string' && !!new Chess(fen); } catch { return false; } };
 export function validPuzzle(v: Puzzle): boolean {
+  if (v?.rating !== undefined && (!Number.isFinite(v.rating) || v.rating < 100 || v.rating > 4000)) return false;
+  if (v?.diagnostic !== undefined && typeof v.diagnostic !== 'boolean') return false;
   if (v?.theme !== undefined && !['fork','safety','ladder','promotion'].includes(v.theme)) return false;
   if (!v || !text(v.id) || !validFen(v.fen) || !text(v.title) || !text(v.description) || !['tactics','safety','calculation','endgame'].includes(v.skill) || !['starter','game'].includes(v.source) || !nonnegative(v.createdAt) || !move(v.solution) || !Array.isArray(v.line) || v.line.length > 256 || !v.line.every(move) || (v.decisions !== undefined && (!Number.isInteger(v.decisions) || v.decisions < 1 || v.decisions > 3))) return false;
   try { playUci(new Chess(v.fen), v.solution); const game = new Chess(v.fen); v.line.forEach(m => playUci(game, m)); return true; } catch { return false; }
@@ -56,11 +58,13 @@ export function parseProgress(value: unknown): Progress {
   for (const s of ['tactics','safety','calculation','endgame'] as const) {
     const v = data.skills[s];
     if (!v || !nonnegative(v.successes) || !nonnegative(v.failures)) throw new Error('سجل المهارات غير صالح.');
-    base.skills[s] = { successes: v.successes, failures: v.failures };
+    if ((v.rating !== undefined && (!Number.isFinite(v.rating) || v.rating < 100 || v.rating > 3500)) || (v.ratingDeviation !== undefined && (!Number.isFinite(v.ratingDeviation) || v.ratingDeviation < 60 || v.ratingDeviation > 300)) || (v.ratedAttempts !== undefined && (!Number.isInteger(v.ratedAttempts) || v.ratedAttempts < 0))) throw new Error('تقدير صعوبة المهارة غير صالح.');
+    base.skills[s] = { ...v };
   }
   if (Object.keys(data.schedules).length > 5000) throw new Error('ملف المراجعات أكبر من الحد المسموح.');
   for (const [id, s] of Object.entries(data.schedules)) {
     if (!s || ![s.due,s.interval,s.ease,s.repetitions,s.attempts,s.successes].every(nonnegative) || s.successes > s.attempts) throw new Error('مواعيد المراجعة غير صالحة.');
+    if ((s.position !== undefined && (typeof s.position !== 'string' || s.position.length > 120 || !validFen(s.position + ' 0 1'))) || (s.evidenceAt !== undefined && !nonnegative(s.evidenceAt)) || (s.helpDay !== undefined && (typeof s.helpDay !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s.helpDay)))) throw new Error('أدلة مراجعة التمرين غير صالحة.');
     if (s.coachDay !== undefined || s.coachPosition !== undefined || s.coachHelpDay !== undefined || s.coachHintLevel !== undefined) {
       const day = (d: unknown) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d);
       if (typeof s.coachPosition !== 'string' || s.coachPosition.length > 120 || !validFen(s.coachPosition + ' 0 1') || (s.coachDay === undefined && s.coachHelpDay === undefined) || (s.coachDay !== undefined && !day(s.coachDay)) || (s.coachHelpDay !== undefined && (!day(s.coachHelpDay) || !Number.isInteger(s.coachHintLevel) || s.coachHintLevel! < 1 || s.coachHintLevel! > 4)) || (s.coachHelpDay === undefined && s.coachHintLevel !== undefined)) throw new Error('سجل مراجعات المدرب غير صالح.');

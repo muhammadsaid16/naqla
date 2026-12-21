@@ -4,6 +4,13 @@ import { classifyLoss, detectMotif, moveLoss, reviewMove } from '../src/lib/anal
 import { summarizeGame } from '../src/lib/report';
 import type { StockfishEngine } from '../src/lib/engine';
 import type { EngineLine, EngineScore, Review } from '../src/lib/types';
+import { freshProgress, recordAttempt, scheduleAttempt } from '../src/lib/progress';
+import { starterPuzzles } from '../src/lib/puzzles';
+import { coachProfile, saveCoachAttempt, saveCoachHelp } from '../src/lib/coach';
+import { transferPuzzles } from '../src/lib/transfer';
+import { parseProgress } from '../src/lib/backup';
+import { learningFit, updateAbility } from '../src/lib/adaptive-learning';
+import { canCountPractice, previousPracticeHelp } from '../src/lib/practice-evidence';
 
 const cp = (value: number): EngineScore => ({kind: 'cp', value});
 const mate = (value: number): EngineScore => ({kind: 'mate', value});
@@ -31,5 +38,70 @@ describe('consistent educational evaluation', () => {
     expect(summary.serious).toBe(0);
     expect(summary.skill).toBe('tactics');
     expect(summary.moments.map(r => r.id)).toEqual(['tactics']);
+  });
+});
+
+describe('independent learning evidence', () => {
+  const now = new Date(2026, 11, 21, 12).getTime();
+  const puzzle = starterPuzzles[0];
+  it('logs twenty immediate repeats but awards one observation and a one-day interval', () => {
+    let p = freshProgress();
+    for (let i = 0; i < 20; i++) p = recordAttempt(p, puzzle, true, false, now);
+    expect(p.schedules[puzzle.id]).toMatchObject({attempts: 20, successes: 1, repetitions: 1, interval: 1});
+    expect(p.skills[puzzle.skill].successes).toBe(1);
+    expect(p.skills[puzzle.skill].ratedAttempts).toBe(1);
+    expect(parseProgress(JSON.parse(JSON.stringify(p)))).toEqual(p);
+  });
+  it('deduplicates by position across IDs and preserves spacing during early next-day practice', () => {
+    const one = recordAttempt(freshProgress(), puzzle, true, false, now);
+    const two = recordAttempt(one, puzzle, true, false, now + 86400000);
+    const early = recordAttempt(two, {...puzzle, id: 'alias'}, true, false, now + 2 * 86400000);
+    expect(two.schedules[puzzle.id].interval).toBe(3);
+    expect(early.skills).toEqual(two.skills);
+    expect(early.schedules.alias.due).toBe(two.schedules[puzzle.id].due);
+  });
+  it('persists help and prevents washing it through restart or coach mode', () => {
+    const helped = recordAttempt(freshProgress(), puzzle, false, true, now);
+    const reloaded = parseProgress(JSON.parse(JSON.stringify(helped)));
+    expect(previousPracticeHelp(reloaded, puzzle.fen, now)).toBe(true);
+    expect(canCountPractice(reloaded, puzzle, now + 600000)).toBe(false);
+    const clean = recordAttempt(reloaded, {...puzzle, id: 'another-alias'}, true, false, now + 600000);
+    expect(clean.skills[puzzle.skill].successes).toBe(0);
+    const coached = saveCoachHelp(freshProgress(), puzzle.id, 4, now);
+    expect(recordAttempt(coached, puzzle, true, false, now).skills[puzzle.skill].successes).toBe(0);
+    expect(previousPracticeHelp(reloaded, puzzle.fen, now + 86400000)).toBe(false);
+  });
+  it('does not advance the standalone schedule before a review is due', () => {
+    const first = scheduleAttempt(undefined, true, false, now);
+    expect(scheduleAttempt(first, true, false, now + 1000)).toMatchObject({repetitions: 1, successes: 1, due: first.due});
+  });
+  it('does not let helped, uncounted, or duplicate-position replays diagnose calculation weakness', () => {
+    const task = transferPuzzles.find(p => p.id === 'transfer-safety-2')!;
+    const p = freshProgress();
+    p.skills.calculation = {successes: 20, failures: 0};
+    p.skills.safety = {successes: 0, failures: 20};
+    let next = saveCoachHelp(p, task.id, 4, now);
+    for (let i = 0; i < 3; i++) next = saveCoachAttempt(next, {
+      id: String(i), puzzleId: task.id, fen: task.fen, skill: task.skill, at: now, kind: 'review', sourceFen: null,
+      candidates: ['b2b6'], played: 'b2b6', prediction: 'g8f7', focus: 'threats', hintLevel: 0,
+      loss: 0, replyLoss: 100, candidateLosses: [0], counted: true,
+    });
+    expect(next.coachAttempts).toHaveLength(3);
+    expect(coachProfile(next).skill).toBe('safety');
+  });
+  it('uses per-skill ability to choose achievable difficulty and learns in the correct direction', () => {
+    const p = freshProgress();
+    p.skills.tactics = {successes: 0, failures: 0, rating: 1200, ratingDeviation: 300, ratedAttempts: 0};
+    expect(learningFit(p, {...puzzle, rating: 1000})).toBeGreaterThan(learningFit(p, {...puzzle, rating: 2200}));
+    expect(updateAbility(p, {...puzzle, rating: 1200}, true).rating).toBeGreaterThan(1200);
+    expect(updateAbility(p, {...puzzle, rating: 1200}, false).rating).toBeLessThan(1200);
+    p.skills.tactics.rating = 2400;
+    expect(learningFit(p, {...puzzle, rating: 2200})).toBeGreaterThan(learningFit(p, {...puzzle, rating: 1000}));
+  });
+  it('rejects malformed new metadata while retaining legacy backups', () => {
+    const p = freshProgress();
+    expect(parseProgress(p)).toEqual(p);
+    expect(() => parseProgress({...p, skills: {...p.skills, tactics: {...p.skills.tactics, rating: Infinity}}})).toThrow();
+    expect(() => parseProgress({...p, schedules: {bad: {...scheduleAttempt(undefined, true, false, now), position: 'bad'}}})).toThrow();
   });
 });

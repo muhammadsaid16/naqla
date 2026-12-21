@@ -5,17 +5,16 @@ import type { StockfishEngine } from './engine';
 import { effectiveMastery, weakestSkill, completeDaily } from './learning';
 import { allPuzzles, localDate, orderedPuzzles, recordAttempt } from './progress';
 import { nextTransfer, puzzleTheme, transferPuzzles, practicalForms } from './transfer';
+import { canCountPractice, observedToday, positionKey, previousPracticeHelp } from './practice-evidence';
+export { positionKey } from './practice-evidence';
 import type { CoachAttempt, CoachFocus, EngineLine, Progress, Puzzle, Review, Skill } from './types';
 
 export const focusNames: Record<CoachFocus, string> = { checks: 'الكش وأمان الملك', captures: 'الأخذ والقطع المكشوفة', threats: 'تهديد الخصم وردّه' };
-export const positionKey = (fen: string) => fen.split(' ').slice(0, 4).join(' ');
 function countedToday(progress: Progress, fen: string, now: number) {
-  const date = localDate(now); const key = positionKey(fen);
-  return Object.values(progress.schedules).some(s => s.coachDay === date && s.coachPosition === key)
-    || progress.coachAttempts.some(a => positionKey(a.fen) === key && localDate(a.at) === date);
+  return observedToday(progress, fen, now);
 }
 export function previousCoachHelp(progress: Progress, fen: string, now = Date.now()) {
-  return Math.max(0, ...Object.values(progress.schedules).filter(s => s.coachPosition === positionKey(fen) && s.coachHelpDay === localDate(now)).map(s => s.coachHintLevel ?? 0));
+  return Math.max(previousPracticeHelp(progress, fen, now) ? 1 : 0, ...Object.values(progress.schedules).filter(s => s.coachPosition === positionKey(fen) && s.coachHelpDay === localDate(now)).map(s => s.coachHintLevel ?? 0));
 }
 export function saveCoachHelp(progress: Progress, puzzleId: string, level: number, now = Date.now()): Progress {
   const puzzle = allPuzzles(progress).find(p => p.id === puzzleId);
@@ -23,16 +22,23 @@ export function saveCoachHelp(progress: Progress, puzzleId: string, level: numbe
   const old = progress.schedules[puzzleId] ?? { due: now, interval: 0, ease: 2.3, repetitions: 0, attempts: 0, successes: 0 };
   const previous = previousCoachHelp(progress, puzzle.fen, now);
   if (previous >= level) return progress;
-  return { ...progress, schedules: { ...progress.schedules, [puzzleId]: { ...old, coachPosition: positionKey(puzzle.fen), coachHelpDay: localDate(now), coachHintLevel: Math.max(previous, level) } } };
+  return { ...progress, schedules: { ...progress.schedules, [puzzleId]: { ...old, coachPosition: positionKey(puzzle.fen), coachHelpDay: localDate(now), coachHintLevel: Math.max(previous, level), position: positionKey(puzzle.fen), helpDay: localDate(now) } } };
 }
 export function independentCoach(a: CoachAttempt) {
   return a.counted && a.hintLevel === 0 && a.loss <= 30 && (a.replyLoss === null || a.replyLoss <= 30);
 }
 export function coachProfile(progress: Progress) {
   const attempts = progress.coachAttempts;
+  // Distinct, unassisted observations diagnose weaknesses; replays remain in the activity log.
+  const seen = new Set<string>();
   const recent = attempts.slice(-20);
+  const diagnostic = [...attempts].reverse().filter(a => {
+    const key = positionKey(a.fen);
+    if (!a.counted || a.hintLevel > 0 || seen.has(key)) return false;
+    seen.add(key); return true;
+  }).slice(0, 20);
   return {
-    skill: recent.filter(a => a.replyLoss !== null).length >= 3 && recent.filter(a => a.replyLoss !== null && a.replyLoss > 30).length > recent.filter(a => a.replyLoss !== null).length / 2 ? 'calculation' as Skill : weakestSkill(progress),
+    skill: diagnostic.filter(a => a.replyLoss !== null).length >= 3 && diagnostic.filter(a => a.replyLoss !== null && a.replyLoss > 30).length > diagnostic.filter(a => a.replyLoss !== null).length / 2 ? 'calculation' as Skill : weakestSkill(progress),
     observations: attempts.length,
     independent: new Set(attempts.filter(independentCoach).map(a => positionKey(a.fen))).size,
     helped: recent.filter(a => a.hintLevel > 0).length,
@@ -52,12 +58,10 @@ export function coachSession(progress: Progress, initialId?: string, now = Date.
   const profile = coachProfile(progress);
   const ready = ordered.filter(p => !progress.schedules[p.id] || progress.schedules[p.id].due <= now);
   const pool = ready.length ? ready : ordered;
-  const harder = profile.independent >= 4;
   const sourceReview = progress.reviews.find(r => `game-${r.id}` === initialId);
   const primary = ordered.find(p => p.id === initialId || (sourceReview && positionKey(p.fen) === positionKey(sourceReview.fen)))
     ?? pool.find(p => p.source === 'game')
-    ?? pool.find(p => p.id.startsWith('rush-')||p.id.startsWith('level-'))
-    ?? pool.find(p => p.skill === profile.skill && p.id.startsWith('lichess-') === harder)
+    ?? pool.find(p => p.id.startsWith('rush-') || p.id.startsWith('level-'))
     ?? pool.find(p => p.skill === profile.skill) ?? pool[0];
   const transfer = nextTransfer(progress, primary) ?? transferPuzzles.find(p => p.skill === primary.skill && positionKey(p.fen) !== positionKey(primary.fen));
   const tasks: CoachTask[] = [{ puzzle: primary, kind: 'review', sourceFen: null,
@@ -130,7 +134,7 @@ export function saveCoachAttempt(progress: Progress, result: CoachAttempt): Prog
   const puzzle = allPuzzles(progress).find(p => p.id === result.puzzleId && positionKey(p.fen) === positionKey(result.fen) && p.skill === result.skill);
   if (!puzzle) return progress;
   if (result.kind === 'transfer' && !progress.coachAttempts.some(a => a.kind === 'review' && positionKey(a.fen) === positionKey(result.sourceFen!) && localDate(a.at) === localDate(result.at))) return progress;
-  const already = countedToday(progress, result.fen, result.at);
+  const already = !canCountPractice(progress, puzzle, result.at);
   let next = already ? progress : recordAttempt(progress, puzzle, result.loss <= 30 && (result.replyLoss === null || result.replyLoss <= 30), result.hintLevel > 0, result.at);
   if (!already) next = { ...next, schedules: { ...next.schedules, [puzzle.id]: { ...next.schedules[puzzle.id], coachDay: localDate(result.at), coachPosition: positionKey(result.fen) } } };
   next = { ...next, coachAttempts: [...next.coachAttempts, { ...result, counted: !already }].slice(-100), sessions: [...new Set([...next.sessions, localDate(result.at)])].slice(-366) };

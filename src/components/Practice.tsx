@@ -6,6 +6,7 @@ import { Board } from './Board';
 import { engine } from '../lib/engine';
 import { detectMotif, lineToSan, playUci, sanFor, moveLoss } from '../lib/analysis';
 import { allPuzzles, orderedPuzzles } from '../lib/progress';
+import { previousPracticeHelp } from '../lib/practice-evidence';
 import type { Progress, Puzzle } from '../lib/types';
 import { distinctSuccesses, nextTransfer, puzzleTheme, themeNames, transferPuzzles, puzzleSource } from '../lib/transfer';
 import { skillNames } from '../lib/types';
@@ -18,7 +19,7 @@ export function Practice({ progress, onAttempt, ready, initialId }: { initialId?
   const [fen, setFen] = useState(puzzle.fen);
   const [orientation, setOrientation] = useState<Color>(new Chess(puzzle.fen).turn());
   const [status, setStatus] = useState<'idle' | 'checking' | 'correct' | 'wrong' | 'revealed'>('idle');
-  const [assisted, setAssisted] = useState(false);
+  const [assisted, setAssisted] = useState(() => previousPracticeHelp(progress, puzzle.fen, Date.now(), puzzle.id));
   const [hint, setHint] = useState<string>();
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -41,7 +42,7 @@ export function Practice({ progress, onAttempt, ready, initialId }: { initialId?
   function choose(next: Puzzle) {
     controller.current?.abort(); submitting.current = false;
     setDecisions(0); setPlayedLine([]); setLineFen(next.fen);
-    setPuzzle(next); setFen(next.fen); setOrientation(new Chess(next.fen).turn()); setStatus('idle'); setAssisted(false); setHint(undefined); setMessage(''); setError(''); setSolution(next.solution); setVariation(next.line); setStability(true); setChecked(false); attempts.current = 0; counted.current = false;
+    setPuzzle(next); setFen(next.fen); setOrientation(new Chess(next.fen).turn()); setStatus('idle'); setAssisted(previousPracticeHelp(progress, next.fen, Date.now(), next.id)); setHint(undefined); setMessage(''); setError(''); setSolution(next.solution); setVariation(next.line); setStability(true); setChecked(false); attempts.current = 0; counted.current = false;
   }
   function finish(correct: boolean, assistance: boolean) {
     if (!counted.current) { counted.current = true; onAttempt(puzzle, correct, assistance); }
@@ -103,7 +104,7 @@ export function Practice({ progress, onAttempt, ready, initialId }: { initialId?
     try {
       const best = await engine.search(fen, { nodes: 100000, signal });
       if (signal.aborted) return;
-      setSolution(best.move); setVariation(best.pv); setAssisted(true); setHint(best.move); setStatus('idle'); setMessage('ركّز على القطعة المظللة. لسه عليك تختار مربع الوصول.');
+      setSolution(best.move); setVariation(best.pv); setAssisted(true); finish(false, true); setHint(best.move); setStatus('idle'); setMessage('ركّز على القطعة المظللة. لسه عليك تختار مربع الوصول.');
     } catch (e) { if (!signal.aborted) { setStatus('idle'); setError(e instanceof Error ? e.message : 'تعذّر عرض التلميح.'); } }
   }
   function nextPuzzle() {

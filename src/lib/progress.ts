@@ -4,6 +4,9 @@ import { coursePuzzles } from './curriculum';
 import { parseProgress } from './backup';
 import { completeDaily, effectiveMastery } from './learning';
 import { collectHighlights } from './highlights';
+import { learningFit, updateAbility } from './adaptive-learning';
+import { canCountPractice, localDate, positionKey, positionSchedules, previousPracticeHelp } from './practice-evidence';
+export { localDate } from './practice-evidence';
 import type { OpeningRecord, Progress, Puzzle, Review, Schedule, Skill } from './types';
 
 export const STORAGE_KEY = 'naqlah:progress:v1';
@@ -25,20 +28,30 @@ export function recordOpening(progress: Progress, id: string, mode: 'learn' | 't
   };
   return mode === 'train' ? completeDaily(next, 'opening', id, now) : next;
 }
-export function scheduleAttempt(previous: Schedule | undefined, correct: boolean, assisted: boolean, now: number): Schedule {
+export function scheduleAttempt(previous: Schedule | undefined, correct: boolean, assisted: boolean, now: number, eligible = true): Schedule {
   const last = previous ?? { due: now, interval: 0, ease: 2.3, repetitions: 0, attempts: 0, successes: 0 };
-  const mastered = correct && !assisted;
-  const repetitions = mastered ? last.repetitions + 1 : 0;
-  const interval = mastered ? repetitions === 1 ? 1 : repetitions === 2 ? 3 : Math.min(90, Math.round(last.interval * last.ease)) : 0;
-  return { ...last, due: now + (mastered ? interval * DAY : 10 * 60000), interval, ease: Math.max(1.3, Math.min(2.8, last.ease + (mastered ? 0.05 : -0.2))), repetitions, attempts: last.attempts + 1, successes: last.successes + (mastered ? 1 : 0) };
+  const independent = correct && !assisted && last.helpDay !== localDate(now);
+  const count = eligible && !(last.evidenceAt !== undefined && (last.evidenceAt > now || localDate(last.evidenceAt) === localDate(now))) && (last.attempts === 0 || last.due <= now);
+  const activity = { ...last, attempts: last.attempts + 1, ...(assisted ? { helpDay: localDate(now) } : {}) };
+  if (!count) return activity;
+  const repetitions = independent ? last.repetitions + 1 : 0;
+  const interval = independent ? repetitions === 1 ? 1 : repetitions === 2 ? 3 : Math.min(90, Math.round(last.interval * last.ease)) : 0;
+  return { ...activity, evidenceAt: now, due: now + (independent ? interval * DAY : 10 * 60000), interval, ease: Math.max(1.3, Math.min(2.8, last.ease + (independent ? 0.05 : -0.2))), repetitions, successes: last.successes + Number(independent) };
 }
 export function recordAttempt(progress: Progress, puzzle: Puzzle, correct: boolean, assisted: boolean, now = Date.now()): Progress {
-  const skill = progress.skills[puzzle.skill];
-  const success = correct && !assisted;
-  const next = { ...progress, schedules: { ...progress.schedules, [puzzle.id]: scheduleAttempt(progress.schedules[puzzle.id], correct, assisted, now) }, skills: { ...progress.skills, [puzzle.skill]: { successes: skill.successes + Number(success), failures: skill.failures + Number(!success) } }, sessions: [...new Set([...progress.sessions, localDate(now)])].slice(-366) };
+  const helped = assisted || previousPracticeHelp(progress, puzzle.fen, now, puzzle.id);
+  const eligible = canCountPractice(progress, puzzle, now);
+  const previous = positionSchedules(progress, puzzle.fen, puzzle.id).sort((a,b) => (b.evidenceAt ?? 0) - (a.evidenceAt ?? 0))[0];
+  const schedule = { ...scheduleAttempt(previous, correct, helped, now, eligible), position: positionKey(puzzle.fen) };
+  const success = correct && !helped;
+  const skill = eligible && puzzle.diagnostic !== false ? {
+    ...(helped ? progress.skills[puzzle.skill] : updateAbility(progress, puzzle, correct)),
+    successes: progress.skills[puzzle.skill].successes + Number(success),
+    failures: progress.skills[puzzle.skill].failures + Number(!success),
+  } : progress.skills[puzzle.skill];
+  const next = { ...progress, schedules: { ...progress.schedules, [puzzle.id]: schedule }, skills: { ...progress.skills, [puzzle.skill]: skill }, sessions: [...new Set([...progress.sessions, localDate(now)])].slice(-366) };
   return correct ? completeDaily(next, 'puzzle', puzzle.id, now) : next;
 }
-export function localDate(time: number) { const d = new Date(time); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 export function mastery(progress: Progress, skill: Skill): number {
   const s = progress.skills[skill];
   return Math.round(100 * (s.successes + 1) / (s.successes + s.failures + 2));
@@ -50,7 +63,7 @@ export function orderedPuzzles(progress: Progress, now = Date.now()): Puzzle[] {
     const due = !s || s.due <= now;
     const weakness = 1 - effectiveMastery(progress, p.skill) / 100;
     const overdue = s ? Math.max(0, (now - s.due) / DAY) : 0;
-    return (due ? 100 : 0) + weakness * 20 + Math.min(10, overdue) + (p.source === 'game' ? 5 : 0);
+    return (due ? 100 : 0) + weakness * 20 + learningFit(progress, p) * 20 + (due && s && !s.successes ? 15 : 0) + Math.min(10, overdue) + (p.source === 'game' ? 5 : 0);
   };
   return allPuzzles(progress).sort((a, b) => priority(b) - priority(a));
 }

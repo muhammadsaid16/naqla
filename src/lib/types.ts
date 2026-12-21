@@ -24,6 +24,10 @@ export type Review = {
   createdAt: number;
 };
 export type Puzzle = {
+  /** Library difficulty, or a provisional estimate for generated exercises. */
+  rating?: number;
+  /** Unknown explanations remain playable without diagnosing a skill weakness. */
+  diagnostic?: boolean;
   theme?: Theme;
   id: string;
   fen: string;
@@ -36,8 +40,8 @@ export type Puzzle = {
   createdAt: number;
   decisions?: number;
 };
-export type Schedule = { due: number; interval: number; ease: number; repetitions: number; attempts: number; successes: number; coachDay?: string; coachPosition?: string; coachHelpDay?: string; coachHintLevel?: number };
-export type SkillRecord = { successes: number; failures: number };
+export type Schedule = { due: number; interval: number; ease: number; repetitions: number; attempts: number; successes: number; position?: string; evidenceAt?: number; helpDay?: string; coachDay?: string; coachPosition?: string; coachHelpDay?: string; coachHintLevel?: number };
+export type SkillRecord = { successes: number; failures: number; rating?: number; ratingDeviation?: number; ratedAttempts?: number };
 export type OpeningRecord = {
   studied: boolean;
   attempts: number;

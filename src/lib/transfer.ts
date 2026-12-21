@@ -43,7 +43,7 @@ export const practicalTasks: Puzzle[] = ([
 function fromDatabase(row: typeof curated.positions[number]): Puzzle {
   const game = new Chess(row.fen); playUci(game, row.moves[0]);
   const theme = row.theme as Theme;
-  return { id: `lichess-${row.id}`, theme, fen: game.fen(), solution: row.moves[1], line: row.moves.slice(1),
+  return { rating: row.rating, id: `lichess-${row.id}`, theme, fen: game.fen(), solution: row.moves[1], line: row.moves.slice(1),
     title: `${themeNames[theme]} · ${row.id}`, skill: themes[theme], source: 'starter', createdAt: 0,
     decisions: Math.min(3, Math.ceil((row.moves.length - 1) / 2)),
     description: `${game.turn()==='w'?'الأبيض':'الأسود'} يلعب. موقف من مباراة حقيقية؛ اختار أقوى نقلة وكمّل بعد رد الخصم.` };

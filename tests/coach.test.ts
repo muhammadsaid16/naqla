@@ -88,7 +88,8 @@ describe('personal coach evidence and persistence', () => {
     expect(positionKey(tasks[0].puzzle.fen)).not.toBe(positionKey(tasks[1].puzzle.fen));
   });
   it('turns repeated poor reply predictions into an explicit calculation focus', () => {
-    const p = freshProgress(); p.coachAttempts = [attempt({ replyLoss: 100 }), attempt({ replyLoss: 100 }), attempt({ replyLoss: 100 })];
+    const p = freshProgress();
+    p.coachAttempts = transferPuzzles.slice(0, 3).map(task => attempt({fen: task.fen, replyLoss: 100}));
     expect(coachProfile(p).skill).toBe('calculation');
     expect(coachProfile(p).missedReply).toBe(3);
   });

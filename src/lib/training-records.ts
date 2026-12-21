@@ -25,7 +25,7 @@ export const rushScore=(run:RushRun)=>run.attempts.filter(a=>a.status==='solved'
 export const rushMistakes=(run:RushRun)=>run.attempts.filter(a=>a.status==='wrong'||a.status==='skipped').length;
 export function rushPuzzle(attempt:RushAttempt,at=Date.now()):Puzzle{
  const skill=attempt.themes.includes('endgame')?'endgame':attempt.themes.includes('hangingPiece')?'safety':attempt.solution.length>=5?'calculation':'tactics';
- return {id:'rush-'+attempt.puzzleId,fen:attempt.fen,solution:attempt.solution[0],line:attempt.solution,title:'راجع موقفًا من سباق الألغاز',description:'موقف من قاعدة Lichess المفتوحة ظهر في تحدي السرعة. خُد وقتك وراجع الفكرة مع Stockfish.',skill,source:'starter',createdAt:at,decisions:Math.min(3,Math.ceil(attempt.solution.length/2))};
+ return {rating:attempt.rating,id:'rush-'+attempt.puzzleId,fen:attempt.fen,solution:attempt.solution[0],line:attempt.solution,title:'راجع موقفًا من سباق الألغاز',description:'موقف من قاعدة Lichess المفتوحة ظهر في تحدي السرعة. خُد وقتك وراجع الفكرة مع Stockfish.',skill,source:'starter',createdAt:at,decisions:Math.min(3,Math.ceil(attempt.solution.length/2))};
 }
 export function saveRushRun(progress:Progress,run:RushRun):Progress{
  if(!validRushRun(run)||progress.rushRuns.some(r=>r.id===run.id))return progress;
