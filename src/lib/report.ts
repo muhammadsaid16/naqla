@@ -11,9 +11,10 @@ export function parsePgn(raw: string): Chess {
   return game;
 }
 export function summarizeGame(reviews: Review[]) {
-  const ordered = [...reviews].filter(r => r.loss >= 60).sort((a,b) => b.loss - a.loss);
+  const reliable = reviews.filter(r => r.stable);
+  const ordered = [...reliable].filter(r => r.loss >= 60).sort((a,b) => b.loss - a.loss);
   const weakness: Partial<Record<Skill, number>> = {};
   for (const r of ordered) weakness[r.motif.skill] = (weakness[r.motif.skill] ?? 0) + Math.min(r.loss, 1000);
   const skill = (Object.keys(weakness) as Skill[]).sort((a,b) => weakness[b]! - weakness[a]!)[0];
-  return { total: reviews.length, serious: reviews.filter(r => r.loss >= 130).length, good: reviews.filter(r => r.loss < 60).length, moments: ordered.slice(0,3), skill };
+  return { total: reviews.length, serious: reliable.filter(r => r.loss >= 130).length, good: reliable.filter(r => r.loss < 60).length, moments: ordered.slice(0,3), skill };
 }

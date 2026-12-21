@@ -20,6 +20,12 @@ export function lineToSan(fen: string, line: string[], max = 6): string[] {
 export function scoreValue(score: EngineScore): number {
   return score.kind === 'cp' ? score.value : (score.value > 0 ? 1 : -1) * (100000 - Math.abs(score.value) * 100);
 }
+/** Educational loss: preserving a forced mate is a successful continuation.
+ * Mate distance still orders engine choices through scoreValue, not learner grades. */
+export function moveLoss(best: EngineScore, actual: EngineScore): number {
+  if (best.kind === 'mate' && best.value > 0 && actual.kind === 'mate' && actual.value > 0) return 0;
+  return Math.max(0, scoreValue(best) - scoreValue(actual));
+}
 export function classifyLoss(loss: number): Grade {
   if (loss <= 15) return 'best';
   if (loss < 60) return 'good';
@@ -69,7 +75,7 @@ export async function reviewMove(engine: StockfishEngine, fen: string, move: str
   const played = playUci(game, move);
   let best = await engine.search(fen, { nodes: 240000, signal });
   let actual = best.move === move ? best : await engine.search(fen, { nodes: 240000, move, signal });
-  let loss = Math.max(0, scoreValue(best.score) - scoreValue(actual.score));
+  let loss = moveLoss(best.score, actual.score);
   const initialGrade = classifyLoss(loss);
   let stable = best.depth >= 12 && actual.depth >= 12;
   const brilliantCandidate = best.move === move && loss <= 15 && !!sacrificeInLine(fen, move, actual.pv);
@@ -77,7 +83,7 @@ export async function reviewMove(engine: StockfishEngine, fen: string, move: str
     const nodes = brilliantCandidate ? BRILLIANT_NODES : 800000;
     best = await engine.search(fen, { nodes, signal });
     actual = best.move === move ? best : await engine.search(fen, { nodes, move, signal });
-    loss = Math.max(0, scoreValue(best.score) - scoreValue(actual.score));
+    loss = moveLoss(best.score, actual.score);
     stable = best.depth >= 12 && actual.depth >= 12 && classifyLoss(loss) === initialGrade;
   }
   return {

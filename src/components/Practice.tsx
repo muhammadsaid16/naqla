@@ -4,7 +4,7 @@ import { Chess, type Color } from 'chess.js';
 import { ArrowClockwise, CheckCircle, Clock, Lightbulb, Target, Trophy } from '@phosphor-icons/react';
 import { Board } from './Board';
 import { engine } from '../lib/engine';
-import { detectMotif, lineToSan, playUci, sanFor, scoreValue } from '../lib/analysis';
+import { detectMotif, lineToSan, playUci, sanFor, moveLoss } from '../lib/analysis';
 import { allPuzzles, orderedPuzzles } from '../lib/progress';
 import type { Progress, Puzzle } from '../lib/types';
 import { distinctSuccesses, nextTransfer, puzzleTheme, themeNames, transferPuzzles, puzzleSource } from '../lib/transfer';
@@ -59,7 +59,7 @@ export function Practice({ progress, onAttempt, ready, initialId }: { initialId?
       bestMove = best.move; pv = best.pv; setSolution(bestMove); setVariation(pv); setLineFen(fen); setChecked(true);
       const actual = move === bestMove ? best : await engine.search(fen, { nodes: 160000, move, signal });
       if (signal.aborted) return;
-      const loss = Math.max(0, scoreValue(best.score) - scoreValue(actual.score));
+      const loss = moveLoss(best.score, actual.score);
       const correct = loss <= 30;
       setStability(best.score.kind !== 'mate' || actual.score.kind === 'mate');
       if (correct) {

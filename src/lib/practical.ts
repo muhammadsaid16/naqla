@@ -1,5 +1,5 @@
 import { Chess } from 'chess.js';
-import { playUci, scoreValue } from './analysis';
+import { playUci, moveLoss } from './analysis';
 import { engine, type StockfishEngine } from './engine';
 import { practicalSettings } from './transfer';
 import type { PracticalAnswer, PracticalForm, PracticalStep, Puzzle } from './types';
@@ -55,8 +55,7 @@ export async function advancePractical(task: Puzzle, previous: PracticalStep[], 
   signal.throwIfAborted();
   const actual = best.move === move ? best : await search(fen, { nodes, move, signal });
   signal.throwIfAborted();
-  const bothWinByMate = best.score.kind === 'mate' && best.score.value > 0 && actual.score.kind === 'mate' && actual.score.value > 0;
-  const step: PracticalStep = { played: move, loss: bothWinByMate ? 0 : Math.max(0, scoreValue(best.score) - scoreValue(actual.score)), reply: null };
+  const step: PracticalStep = { played: move, loss: moveLoss(best.score, actual.score), reply: null };
   playUci(game, move);
   if (step.loss <= 30 && previous.length + 1 < decisions && !game.isGameOver()) {
     const reply = await search(game.fen(), { nodes, signal });

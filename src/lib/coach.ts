@@ -1,6 +1,6 @@
 import { positionAdvice, movePurpose } from './position-coach';
 import { Chess } from 'chess.js';
-import { detectMotif, playUci, scoreValue } from './analysis';
+import { detectMotif, playUci, moveLoss } from './analysis';
 import type { StockfishEngine } from './engine';
 import { effectiveMastery, weakestSkill, completeDaily } from './learning';
 import { allPuzzles, localDate, orderedPuzzles, recordAttempt } from './progress';
@@ -89,7 +89,7 @@ export function coachHint(fen: string, best: EngineLine, level: number): { text:
   return { text: 'القطعة المظللة عندها اختيار قوي. حدّد مربع الوصول واحسب الرد بنفسك.', move: best.move };
 }
 function searchLoss(best: EngineLine, actual: EngineLine) {
-  return best.score.kind === 'mate' && best.score.value > 0 && actual.score.kind === 'mate' && actual.score.value > 0 ? 0 : Math.max(0, scoreValue(best.score) - scoreValue(actual.score));
+  return moveLoss(best.score, actual.score);
 }
 export async function assessCoach(engine: StockfishEngine, task: CoachTask, input: Pick<CoachAttempt, 'candidates' | 'played' | 'prediction' | 'focus' | 'hintLevel'>, signal?: AbortSignal) {
   const game = new Chess(task.puzzle.fen);
