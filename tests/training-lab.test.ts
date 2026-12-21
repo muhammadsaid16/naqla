@@ -2,7 +2,7 @@ import {describe,it,expect} from 'vitest';
 import {Chess} from 'chess.js';
 import {tactics,rushQueue,tacticMove,tacticPosition,newRush,readRushDraft} from '../src/lib/tactics-catalog';
 import {validRushAttempt,validRushRun,saveRushRun,saveVisionRun,rushPuzzle,rushScore} from '../src/lib/training-records';
-import {freshProgress} from '../src/lib/progress';
+import {freshProgress,recordAttempt} from '../src/lib/progress';
 import {parseProgress} from '../src/lib/backup';
 import {practicalForms} from '../src/lib/transfer';
 import {coachSession} from '../src/lib/coach';
@@ -14,6 +14,14 @@ const run=(attempts=[solved()]):RushRun=>({id:'test-run',at:Date.now(),mode:'3',
 const participant=(key:string)=>({key,name:key,index:0,moves:[] as string[],attempts:[] as RushAttempt[],revision:0,done:false,last:null});
 const battle=():Battle=>({id:'0123456789abcdef',state:'active',players:[participant('alice'),participant('bob')],queue:rushQueue(42),createdAt:1,startedAt:1000,endsAt:181000});
 describe('training data and recorded evidence',()=>{
+ it('retains practice evidence when the same missed rush puzzle returns in another run',()=>{
+  const value=run([{...solved(),moves:[],status:'skipped'}]);
+  const saved=saveRushRun(freshProgress(),value),task=saved.puzzles[0];
+  const practised=recordAttempt(saved,task,true,false,value.at);
+  const again=saveRushRun(practised,{...value,id:'another-run'});
+  expect(again.schedules[task.id]).toEqual(practised.schedules[task.id]);
+  expect(recordAttempt(again,task,true,false,value.at).skills).toEqual(practised.skills);
+ });
  it('keeps all 2400 source puzzles legal, unique, varied and separate from held-out tests',()=>{
   expect(tactics).toHaveLength(2400);expect(new Set(tactics.map(p=>p.id)).size).toBe(2400);const held=new Set(Object.values(practicalForms).flat().map(p=>positionKey(p.fen)));
   const bands=Array(6).fill(0);for(const p of tactics){expect(held.has(positionKey(p.fen))).toBe(false);const game=tacticPosition(p,p.line);expect(game.history()).toHaveLength(p.line.length);bands[p.rating<800?0:p.rating<1200?1:p.rating<1600?2:p.rating<2000?3:p.rating<2400?4:5]++;}expect(bands).toEqual([400,400,400,400,400,400]);

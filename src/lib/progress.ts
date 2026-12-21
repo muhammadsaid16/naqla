@@ -32,7 +32,7 @@ export function recordOpening(progress: Progress, id: string, mode: 'learn' | 't
 export function scheduleAttempt(previous: Schedule | undefined, correct: boolean, assisted: boolean, now: number, eligible = true): Schedule {
   const last = previous ?? { due: now, interval: 0, ease: 2.3, repetitions: 0, attempts: 0, successes: 0 };
   const independent = correct && !assisted && last.helpDay !== localDate(now);
-  const count = eligible && !(last.evidenceAt !== undefined && (last.evidenceAt > now || localDate(last.evidenceAt) === localDate(now))) && (last.attempts === 0 || last.due <= now);
+  const count = eligible && !(last.evidenceAt !== undefined && (last.evidenceAt > now || localDate(last.evidenceAt) === localDate(now))) && (!correct || last.attempts === 0 || last.due <= now);
   const activity = { ...last, attempts: last.attempts + 1, ...(assisted ? { helpDay: localDate(now) } : {}) };
   if (!count) return activity;
   const repetitions = independent ? last.repetitions + 1 : 0;
@@ -41,11 +41,12 @@ export function scheduleAttempt(previous: Schedule | undefined, correct: boolean
 }
 export function recordAttempt(progress: Progress, puzzle: Puzzle, correct: boolean, assisted: boolean, now = Date.now()): Progress {
   const helped = assisted || previousPracticeHelp(progress, puzzle.fen, now, puzzle.id);
-  const eligible = canCountPractice(progress, puzzle, now);
+  const eligible = canCountPractice(progress, puzzle, now, correct);
   const previous = positionSchedules(progress, puzzle.fen, puzzle.id).sort((a,b) => (b.evidenceAt ?? 0) - (a.evidenceAt ?? 0))[0];
   const schedule = { ...scheduleAttempt(previous, correct, helped, now, eligible), position: positionKey(puzzle.fen) };
   const success = correct && !helped;
-  const skill = eligible && puzzle.diagnostic !== false ? {
+  const diagnostic = puzzle.diagnostic ?? (puzzle.source !== 'game' || progress.reviews.some(r => `game-${r.id}` === puzzle.id && diagnosticMotif(r.motif)));
+  const skill = eligible && diagnostic ? {
     ...(helped ? progress.skills[puzzle.skill] : updateAbility(progress, puzzle, correct)),
     successes: progress.skills[puzzle.skill].successes + Number(success),
     failures: progress.skills[puzzle.skill].failures + Number(!success),

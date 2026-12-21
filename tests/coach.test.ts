@@ -87,6 +87,12 @@ describe('personal coach evidence and persistence', () => {
     expect(tasks).toHaveLength(2);
     expect(positionKey(tasks[0].puzzle.fen)).not.toBe(positionKey(tasks[1].puzzle.fen));
   });
+  it('opens the exact source exercise even when an easier library alias has the same position', () => {
+    const p = freshProgress(), source = review('source');
+    p.reviews = [source];
+    p.puzzles = [{...puzzle, id:'alias', rating:600}, {...puzzle, id:'game-source', source:'game', rating:2400}];
+    expect(coachSession(p, 'game-source', at)[0].puzzle.id).toBe('game-source');
+  });
   it('turns repeated poor reply predictions into an explicit calculation focus', () => {
     const p = freshProgress();
     p.coachAttempts = transferPuzzles.slice(0, 3).map(task => attempt({fen: task.fen, replyLoss: 100}));

@@ -20,7 +20,7 @@ export function previousPracticeHelp(progress: Progress, fen: string, now = Date
   const day = localDate(now);
   return positionSchedules(progress, fen, id).some(s => s.helpDay === day || s.coachHelpDay === day);
 }
-export function canCountPractice(progress: Progress, puzzle: Puzzle, now: number): boolean {
+export function canCountPractice(progress: Progress, puzzle: Puzzle, now: number, correct = true): boolean {
   return !observedToday(progress, puzzle.fen, now, puzzle.id)
-    && !positionSchedules(progress, puzzle.fen, puzzle.id).some(s => s.attempts > 0 && s.due > now);
+    && (!correct || !positionSchedules(progress, puzzle.fen, puzzle.id).some(s => s.attempts > 0 && s.due > now));
 }

@@ -60,7 +60,8 @@ export function coachSession(progress: Progress, initialId?: string, now = Date.
   const ready = ordered.filter(p => !progress.schedules[p.id] || progress.schedules[p.id].due <= now);
   const pool = ready.length ? ready : ordered;
   const sourceReview = progress.reviews.find(r => `game-${r.id}` === initialId);
-  const primary = ordered.find(p => p.id === initialId || (sourceReview && positionKey(p.fen) === positionKey(sourceReview.fen)))
+  const primary = ordered.find(p => p.id === initialId)
+    ?? (sourceReview ? ordered.find(p => p.source === 'game' && positionKey(p.fen) === positionKey(sourceReview.fen)) ?? ordered.find(p => positionKey(p.fen) === positionKey(sourceReview.fen)) : undefined)
     ?? pool.find(p => p.source === 'game')
     ?? pool.find(p => p.id.startsWith('rush-') || p.id.startsWith('level-'))
     ?? pool.find(p => p.skill === profile.skill) ?? pool[0];
@@ -135,8 +136,9 @@ export function saveCoachAttempt(progress: Progress, result: CoachAttempt): Prog
   const puzzle = allPuzzles(progress).find(p => p.id === result.puzzleId && positionKey(p.fen) === positionKey(result.fen) && p.skill === result.skill);
   if (!puzzle) return progress;
   if (result.kind === 'transfer' && !progress.coachAttempts.some(a => a.kind === 'review' && positionKey(a.fen) === positionKey(result.sourceFen!) && localDate(a.at) === localDate(result.at))) return progress;
-  const already = !canCountPractice(progress, puzzle, result.at);
-  let next = already ? progress : recordAttempt(progress, puzzle, result.loss <= 30 && (result.replyLoss === null || result.replyLoss <= 30), result.hintLevel > 0, result.at);
+  const correct = result.loss <= 30 && (result.replyLoss === null || result.replyLoss <= 30);
+  const already = !canCountPractice(progress, puzzle, result.at, correct);
+  let next = already ? progress : recordAttempt(progress, puzzle, correct, result.hintLevel > 0, result.at);
   if (!already) next = { ...next, schedules: { ...next.schedules, [puzzle.id]: { ...next.schedules[puzzle.id], coachDay: localDate(result.at), coachPosition: positionKey(result.fen) } } };
   next = { ...next, coachAttempts: [...next.coachAttempts, { ...result, counted: !already }].slice(-100), sessions: [...new Set([...next.sessions, localDate(result.at)])].slice(-366) };
   if (result.kind === 'transfer') next = completeDaily(next, 'coach', 'session', result.at);

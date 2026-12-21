@@ -31,8 +31,8 @@ export function saveRushRun(progress:Progress,run:RushRun):Progress{
  if(!validRushRun(run)||progress.rushRuns.some(r=>r.id===run.id))return progress;
  const missed=run.attempts.filter(a=>a.status==='wrong'||a.status==='skipped').map(a=>rushPuzzle(a,run.at));
  const puzzles=[...missed,...progress.puzzles.filter(p=>!missed.some(m=>m.id===p.id))].slice(0,150),schedules={...progress.schedules};
- for(const id of Object.keys(schedules))if(id.startsWith('rush-')&&!puzzles.some(p=>p.id===id))delete schedules[id];
- for(const puzzle of missed)schedules[puzzle.id]={due:run.at,interval:0,ease:2.3,repetitions:0,attempts:0,successes:0};
+ for(const id of Object.keys(schedules))if(id.startsWith('rush-')&&!puzzles.some(p=>p.id===id)&&!schedules[id].evidenceAt&&!schedules[id].helpDay)delete schedules[id];
+ for(const puzzle of missed){const previous=schedules[puzzle.id];schedules[puzzle.id]=previous??{due:run.at,interval:0,ease:2.3,repetitions:0,attempts:0,successes:0};}
  return {...progress,puzzles,schedules,rushRuns:[...progress.rushRuns,run].slice(-30),sessions:[...new Set([...progress.sessions,localDate(run.at)])].slice(-366)};
 }
 export function saveVisionRun(progress:Progress,run:VisionRun):Progress{

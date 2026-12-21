@@ -9,7 +9,7 @@ import { starterPuzzles } from '../src/lib/puzzles';
 import { coachProfile, saveCoachAttempt, saveCoachHelp } from '../src/lib/coach';
 import { transferPuzzles } from '../src/lib/transfer';
 import { parseProgress } from '../src/lib/backup';
-import { learningFit, updateAbility } from '../src/lib/adaptive-learning';
+import { learnerAbility, learningFit, updateAbility } from '../src/lib/adaptive-learning';
 import { canCountPractice, previousPracticeHelp } from '../src/lib/practice-evidence';
 import { diagnosticMotif } from '../src/lib/tactical-patterns';
 
@@ -67,6 +67,8 @@ describe('verified tactical coverage and unknown evidence', () => {
     const saved = addReview(freshProgress(), review);
     expect(saved.puzzles[0].diagnostic).toBe(false);
     expect(recordAttempt(saved, saved.puzzles[0], true, false).skills).toEqual(saved.skills);
+    const {diagnostic: _, ...legacyPuzzle} = saved.puzzles[0];
+    expect(recordAttempt(saved, legacyPuzzle, true, false).skills).toEqual(saved.skills);
     expect(parseProgress(JSON.parse(JSON.stringify(saved)))).toEqual(saved);
     expect(diagnosticMotif({...motif, kind: 'calculation'})).toBe(false);
   });
@@ -122,12 +124,22 @@ describe('independent learning evidence', () => {
   });
   it('uses per-skill ability to choose achievable difficulty and learns in the correct direction', () => {
     const p = freshProgress();
+    expect(learnerAbility(p, 'tactics').rating).toBe(600);
     p.skills.tactics = {successes: 0, failures: 0, rating: 1200, ratingDeviation: 300, ratedAttempts: 0};
     expect(learningFit(p, {...puzzle, rating: 1000})).toBeGreaterThan(learningFit(p, {...puzzle, rating: 2200}));
     expect(updateAbility(p, {...puzzle, rating: 1200}, true).rating).toBeGreaterThan(1200);
     expect(updateAbility(p, {...puzzle, rating: 1200}, false).rating).toBeLessThan(1200);
     p.skills.tactics.rating = 2400;
     expect(learningFit(p, {...puzzle, rating: 2200})).toBeGreaterThan(learningFit(p, {...puzzle, rating: 1000}));
+  });
+  it('brings a forgotten early review forward without awarding an early success', () => {
+    const first = recordAttempt(freshProgress(), puzzle, true, false, now);
+    const second = recordAttempt(first, puzzle, true, false, now + 86400000);
+    const tomorrow = now + 2 * 86400000;
+    const forgotten = recordAttempt(second, puzzle, false, false, tomorrow);
+    expect(forgotten.schedules[puzzle.id].due).toBe(tomorrow + 600000);
+    expect(forgotten.schedules[puzzle.id].repetitions).toBe(0);
+    expect(forgotten.skills[puzzle.skill].failures).toBe(1);
   });
   it('rejects malformed new metadata while retaining legacy backups', () => {
     const p = freshProgress();
