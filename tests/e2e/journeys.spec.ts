@@ -50,8 +50,12 @@ test('a verified game mistake becomes a playable personal exercise', async ({ pa
   });
   await ready(page); await move(page, 'g1', 'f1');
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('naqlah:progress:v1')!).puzzles.length)).toBe(1);
+  const exercise = await page.evaluate(() => JSON.parse(localStorage.getItem('naqlah:progress:v1')!).puzzles[0]);
   await page.getByRole('navigation', { name: 'التنقل الرئيسي' }).getByRole('button', { name: /تمارينك/ }).click();
+  // Adaptive practice may start with a different difficulty; select the saved personal exercise.
+  await page.locator('.puzzle-item').filter({ hasText: exercise.title }).click();
   await expect(page.getByText('من نقلاتك أنت', { exact: true })).toBeVisible();
+  await expect(page.locator('.board')).toHaveAttribute('data-fen', exercise.fen);
   await move(page, 'e2', 'e4');
   const success = page.getByText('نقلة قوية. المراجعة الجاية اتحددت حسب سجلّك في التمرين.', { exact: true });
   for(let step=1;step<3;step++) {
@@ -71,10 +75,13 @@ test('an independent puzzle solution raises mastery and survives reload', async 
   await expect(page.getByText('نقلة قوية. المراجعة الجاية اتحددت حسب سجلّك في التمرين.', { exact: true })).toBeVisible();
   const p = await page.evaluate(() => JSON.parse(localStorage.getItem('naqlah:progress:v1')!));
   expect(p.schedules['mate-back-rank'].successes).toBe(1);
-  expect(p.skills.tactics).toEqual({ successes: 1, failures: 0 });
+  expect(p.skills.tactics).toMatchObject({ successes: 1, failures: 0, ratedAttempts: 1 });
+  expect(p.skills.tactics.rating).toBeGreaterThan(600);
+  expect(p.skills.tactics.ratingDeviation).toBeLessThan(300);
   await page.reload();
   const again = await page.evaluate(() => JSON.parse(localStorage.getItem('naqlah:progress:v1')!));
   expect(again.schedules['mate-back-rank'].successes).toBe(1);
+  expect(again.skills.tactics).toEqual(p.skills.tactics);
 });
 
 test('a wrong attempt remains a learning failure after finding the solution', async ({ page }) => {
