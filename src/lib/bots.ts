@@ -1,6 +1,8 @@
 import { Chess } from 'chess.js';
 import { playUci, scoreValue, uci } from './analysis';
 import { openings } from './openings';
+import calibration from '../data/bot-calibration.json';
+import { calibratedBotElo, type BotCalibration } from './bot-calibration';
 import type { StockfishEngine } from './engine';
 import type { EngineLine, MatchRecord, Progress } from './types';
 
@@ -21,12 +23,14 @@ export const bots: Bot[] = botCategories.flatMap(category=>Array.from({length:ca
 }));
 export const botById = (id?: string) => bots.find(b=>b.id===id);
 
-/** Display scale only: bot strengths have not been calibrated against rated players.
+/** Prefer qualified paired-game measurements; retain a provisional scale until available.
+ * Reference-engine Elo remains an estimate, not a human or federation rating.
  * Keep saved ranks and engine settings stable so existing games/backups still work.
  */
 export function estimatedBotElo(rank:number):number {
   const bounded=Number.isFinite(rank)?Math.max(1,Math.min(65,Math.round(rank))):12;
-  return 100+(bounded-1)*50;
+  const measured = calibratedBotElo(bounded, calibration as BotCalibration);
+  return measured === null ? 100+(bounded-1)*50 : Math.round(Math.max(100,Math.min(3500,measured))/25)*25;
 }
 export function botEloLabel(rank:number):string {return `≈ ${estimatedBotElo(rank)} Elo`;}
 
@@ -48,7 +52,7 @@ function styleBonus(fen:string,line:EngineLine,style:BotStyle) {
   const center=3.5-Math.abs(move.to.charCodeAt(0)-97-3.5)+3.5-Math.abs(Number(move.to[1])-4.5);
   if(style==='attacker')return Number(game.isCheck())*30+Number(!!move.captured)*12;
   if(style==='tactician')return Number(game.isCheck())*20+Number(!!move.captured)*22;
-  if(style==='defender')return Number(move.isKingsideCastle()||move.isQueensideCastle())*30-Number(move.piece==='k'&&game.history().length<20)*5;
+  if(style==='defender')return Number(move.isKingsideCastle()||move.isQueensideCastle())*30-Number(move.piece==='k'&&Number(fen.split(' ')[5])<10 && game.board().flat().filter(p=>p&&!['p','k'].includes(p.type)).length>6)*5;
   if(style==='positional')return center*4+Number(['n','b'].includes(move.piece))*8;
   if(style==='endgame')return Number(!!move.captured)*18+Number(move.piece==='p')*8;
   return center*2;
@@ -63,16 +67,19 @@ export function selectBotLine(fen:string,lines:EngineLine[],bot:Bot,rank:number,
   let sample=Math.max(0,Math.min(.999999,random()))*weights.reduce((a,b)=>a+b,0);
   for(let i=0;i<options.length;i++){sample-=weights[i];if(sample<=0)return options[i];}return options.at(-1)!;
 }
-export async function botMove(engine:StockfishEngine,game:Chess,bot:Bot,rank:number,signal:AbortSignal) {
+export async function botMove(engine:StockfishEngine,game:Chess,bot:Bot,rank:number,signal:AbortSignal,random=Math.random) {
   const settings=botSettings(rank),history=game.history();
   const book=openings[(bot.book+Number(game.turn()==='b'))%openings.length];
-  if(history.length<Math.min(12,2+Math.floor(rank/8)) && history.every((san,i)=>book.steps[i]?.san===san) && book.steps[history.length]) {
+  const expected=new Chess();
+  const matchesBook=history.every((san,i)=>book.steps[i]?.san===san);
+  if(matchesBook)history.forEach(san=>expected.move(san));
+  if(history.length<Math.min(12,2+Math.floor(rank/8)) && matchesBook && game.fen().split(' ').slice(0,4).join(' ')===expected.fen().split(' ').slice(0,4).join(' ') && book.steps[history.length]) {
     const move=book.steps[history.length].uci;
     // Keep opening knowledge modest: later positions always use the engine policy.
     if(rank>=15)return {move,pv:[move],score:{kind:'cp' as const,value:0},depth:0,nodes:0};
   }
   const lines=await engine.searchMany(game.fen(),{nodes:settings.nodes,count:settings.count,skill:20,signal});
   // Low ranks also consider one legal non-PV move, evaluated before selection.
-  if(rank<20){const moves=game.moves({verbose:true}).map(uci).filter(m=>!lines.some(l=>l.move===m));if(moves.length)lines.push(await engine.search(game.fen(),{nodes:5000,move:moves[Math.floor(Math.random()*moves.length)],signal}));}
-  return selectBotLine(game.fen(),lines,bot,rank);
+  if(rank<20){const moves=game.moves({verbose:true}).map(uci).filter(m=>!lines.some(l=>l.move===m));if(moves.length)lines.push(await engine.search(game.fen(),{nodes:5000,move:moves[Math.floor(random()*moves.length)],signal}));}
+  return selectBotLine(game.fen(),lines,bot,rank,random);
 }

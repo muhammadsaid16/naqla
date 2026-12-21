@@ -1,6 +1,7 @@
-import {describe,it,expect} from 'vitest';
+import {describe,it,expect,vi} from 'vitest';
 import {Chess} from 'chess.js';
-import {bots,botCategories,botSettings,estimatedBotElo,botEloLabel,selectBotLine,recommendedRank,recommendBot} from '../src/lib/bots';
+import {bots,botCategories,botSettings,estimatedBotElo,botEloLabel,selectBotLine,recommendedRank,recommendBot,botMove} from '../src/lib/bots';
+import type {StockfishEngine} from '../src/lib/engine';
 import {freshProgress} from '../src/lib/progress';
 import {parseProgress} from '../src/lib/backup';
 import {recordMatch,toggleFavorite,newCup,variantWinner,variantChoice,matchResult,checkCounts} from '../src/lib/play-modes';
@@ -9,15 +10,21 @@ import type {EngineLine,MatchRecord} from '../src/lib/types';
 const match=(extra:Partial<MatchRecord>={}):MatchRecord=>({id:'test-match',at:1,updatedAt:2,pgn:new Chess().pgn(),color:'w',mode:'bots',botId:'bot-12',botRank:12,result:'1-0',assisted:false,variant:'standard',...extra});
 const line=(move:string,value:number):EngineLine=>({move,pv:[move],score:{kind:'cp',value},depth:15,nodes:60000});
 describe('bot catalogue and bounded strength',()=>{
+ it('uses engine search rather than an unrelated opening book for a custom FEN with empty history',async()=>{
+  const game=new Chess('6k1/8/8/8/8/8/4P3/6K1 w - - 0 40');
+  const searchMany=vi.fn().mockResolvedValue([line('g1f2',0)]);
+  const choice=await botMove({searchMany} as unknown as StockfishEngine,game,bots[23],24,new AbortController().signal,()=>0);
+  expect(searchMany).toHaveBeenCalled();expect(choice.move).toBe('g1f2');
+ });
  it('has 70 named identities, 65 distinct fixed settings and five adaptive profiles',()=>{
   expect(bots).toHaveLength(70);expect(new Set(bots.map(b=>b.name)).size).toBe(70);expect(new Set(bots.map(b=>b.id)).size).toBe(70);expect(bots.filter(b=>b.adaptive)).toHaveLength(5);expect(new Set(bots.filter(b=>!b.adaptive).map(b=>JSON.stringify(botSettings(b.rank)))).size).toBe(65);
   for(const group of botCategories)expect(bots.filter(b=>b.category===group.id)).toHaveLength(group.count);
  });
  it('increases search effort and reduces permissible loss as fixed ranks rise',()=>{for(let rank=2;rank<=65;rank++){expect(botSettings(rank).nodes).toBeGreaterThan(botSettings(rank-1).nodes);expect(botSettings(rank).tolerance).toBeLessThanOrEqual(botSettings(rank-1).tolerance);}});
- it('shows a bounded increasing estimated Elo scale while old ranks still drive adaptive results',()=>{
-  expect(estimatedBotElo(1)).toBe(100);expect(estimatedBotElo(65)).toBe(3300);expect(estimatedBotElo(-1)).toBe(100);expect(estimatedBotElo(100)).toBe(3300);
-  for(let rank=2;rank<=65;rank++)expect(estimatedBotElo(rank)).toBeGreaterThan(estimatedBotElo(rank-1));
-  expect(botEloLabel(recommendedRank([]))).toBe('≈ 650 Elo');expect(botEloLabel(recommendedRank([match({result:'0-1',botRank:12})]))).toBe('≈ 500 Elo');
+ it('shows a bounded nondecreasing estimated Elo scale while old ranks still drive adaptive results',()=>{
+  expect(estimatedBotElo(1)).toBeGreaterThanOrEqual(100);expect(estimatedBotElo(65)).toBeLessThanOrEqual(3500);expect(estimatedBotElo(-1)).toBe(estimatedBotElo(1));expect(estimatedBotElo(100)).toBe(estimatedBotElo(65));
+  for(let rank=2;rank<=65;rank++)expect(estimatedBotElo(rank)).toBeGreaterThanOrEqual(estimatedBotElo(rank-1));
+  expect(botEloLabel(recommendedRank([]))).toBe(`≈ ${estimatedBotElo(12)} Elo`);expect(botEloLabel(recommendedRank([match({result:'0-1',botRank:12})]))).toBe(`≈ ${estimatedBotElo(9)} Elo`);
  });
  it('never selects illegal moves or sacrifices master strength for a personality bonus',()=>{const fen=new Chess().fen(),lines=[line('e2e4',100),line('d2d4',80),line('e2e5',1000)];for(const random of [0,.5,.999])expect(selectBotLine(fen,lines,bots[64],65,()=>random).move).toBe('e2e4');expect(()=>selectBotLine(fen,[line('e2e5',100)],bots[0],1)).toThrow();});
  it('allows a measured inferior choice at low ranks',()=>{const result=selectBotLine(new Chess().fen(),[line('e2e4',100),line('a2a3',-100)],bots[0],1,()=>.999);expect(result.move).toBe('a2a3');});

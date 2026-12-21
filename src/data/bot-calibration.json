@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "policy": "2026-12-evidence-1",
+  "referenceElo": 1600,
+  "scale": "stockfish-uci",
+  "qualified": true,
+  "anchors": [
+    {
+      "rank": 1,
+      "pairs": 20,
+      "score": 0.0375,
+      "elo": 1120.537165218231,
+      "low": 693.7427057499314,
+      "high": 1378.7617178878131
+    },
+    {
+      "rank": 12,
+      "pairs": 20,
+      "score": 0.075,
+      "elo": 1208.9105578844608,
+      "low": 900.4057638297235,
+      "high": 1426.7298606924098
+    },
+    {
+      "rank": 24,
+      "pairs": 20,
+      "score": 0.5,
+      "elo": 1600,
+      "low": 1452.2256271676447,
+      "high": 1747.7743728323553
+    },
+    {
+      "rank": 36,
+      "pairs": 20,
+      "score": 0.9375,
+      "elo": 2016.55707406329,
+      "low": 1788.0442466045254,
+      "high": 2352.828760640018
+    },
+    {
+      "rank": 48,
+      "pairs": 20,
+      "score": 1,
+      "elo": 2245.113542687894,
+      "low": 1886.6071411804114,
+      "high": 3999.999826277125
+    },
+    {
+      "rank": 65,
+      "pairs": 20,
+      "score": 1,
+      "elo": 2245.113542687894,
+      "low": 1886.6071411804114,
+      "high": 3999.999826277125
+    }
+  ],
+  "experiment": {
+    "engine": "Stockfish 19 Lite WASM",
+    "referenceNodes": 30000,
+    "maxPlies": 320,
+    "seed": 20261221,
+    "games": 240,
+    "excludedIncompleteGames": 2,
+    "source": "docs/benchmarks/bot-calibration-2026-12.games.jsonl",
+    "pairsPerAnchor": 20,
+    "openingPositions": 11
+  }
+}
