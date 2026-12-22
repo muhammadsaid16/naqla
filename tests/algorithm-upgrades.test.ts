@@ -78,25 +78,42 @@ describe('critical position search allocation',()=>{
   it('deepens a narrow choice even when the learner played the best move, preserving history and equal budgets',async()=>{
     const game=new Chess(),history=engineHistory(game);
     const searchMany=vi.fn(async(_fen,options)=>[line('e2e4',undefined,0),line('d2d4',undefined,-200)].map(l=>({...l,nodes:options.nodes})));
-    const search=vi.fn();
+    const search=vi.fn(async(_fen,options)=>({...line('e2e4'),nodes:options.nodes}));
     const r=await reviewMove({searchMany,search} as unknown as StockfishEngine,game.fen(),'e2e4',1,undefined,history);
-    expect(searchMany.mock.calls.map(c=>c[1].nodes)).toEqual([240000,800000]);expect(search).not.toHaveBeenCalled();
+    expect(search.mock.calls.map(c=>c[1].nodes)).toEqual([480000,1600000]);
+    expect(searchMany.mock.calls.map(c=>c[1].nodes)).toEqual([120000]);
     expect(r.critical).toBe('narrow-choice');expect(r.stable).toBe(true);
     for(const call of searchMany.mock.calls)expect(call[1]).toMatchObject({count:2,history});
   });
   it('does not deepen a sound ordinary position, and respects cancellation',async()=>{
     const searchMany=vi.fn().mockResolvedValue([line('e2e4'),line('d2d4',undefined,-10)]);
-    await reviewMove({searchMany} as unknown as StockfishEngine,new Chess().fen(),'e2e4',1);
+    const search=vi.fn().mockResolvedValue(line('e2e4'));
+    await reviewMove({searchMany,search} as unknown as StockfishEngine,new Chess().fen(),'e2e4',1);
     expect(searchMany).toHaveBeenCalledTimes(1);
     const ctrl=new AbortController();ctrl.abort();
-    await expect(reviewMove({searchMany} as unknown as StockfishEngine,new Chess().fen(),'e2e4',1,ctrl.signal)).rejects.toMatchObject({name:'AbortError'});
+    await expect(reviewMove({searchMany,search} as unknown as StockfishEngine,new Chess().fen(),'e2e4',1,ctrl.signal)).rejects.toMatchObject({name:'AbortError'});
     expect(searchMany).toHaveBeenCalledTimes(1);
+  });
+  it('uses the loaded Full NNUE edition, equal single-root budgets, and keeps alternatives out of the grading reference',async()=>{
+    const search=vi.fn(async(_fen,options)=>({...line(options.move??'e2e4',undefined,0),nodes:options.nodes}));
+    const searchMany=vi.fn().mockResolvedValue([line('d2d4',undefined,-10),line('g1f3',undefined,-20)]);
+    const engine={edition:'lite',init:async()=>{engine.edition='full';},search,searchMany};
+    const r=await reviewMove(engine as unknown as StockfishEngine,new Chess().fen(),'g1f3',1);
+    expect(search.mock.calls.map(c=>c[1].nodes)).toEqual([960000,960000]);
+    expect(searchMany.mock.calls[0][1]).toMatchObject({count:2,nodes:240000});
+    expect(r.best.move).toBe('e2e4');expect(r.actual.move).toBe('g1f3');expect(r.stable).toBe(true);
+  });
+  it('does not count a review as stable while another supported candidate contradicts its grading reference',async()=>{
+    const search=vi.fn().mockResolvedValue(line('e2e4',undefined,0));
+    const searchMany=vi.fn().mockResolvedValue([line('d2d4',undefined,100),line('g1f3',undefined,90)]);
+    const r=await reviewMove({search,searchMany} as unknown as StockfishEngine,new Chess().fen(),'e2e4',1);
+    expect(search).toHaveBeenCalledTimes(2);expect(r.stable).toBe(false);
   });
   it('keeps a verified immediate mate reliable even when the search finishes with few nodes',async()=>{
     const best={...line('e1e8'),depth:4,nodes:1000,score:{kind:'mate' as const,value:1}};
-    const searchMany=vi.fn().mockResolvedValue([best]);
-    const r=await reviewMove({searchMany} as unknown as StockfishEngine,starterPuzzles[0].fen,'e1e8',1);
-    expect(r.stable).toBe(true);expect(searchMany).toHaveBeenCalledTimes(1);
+    const search=vi.fn().mockResolvedValue(best),searchMany=vi.fn();
+    const r=await reviewMove({search,searchMany} as unknown as StockfishEngine,starterPuzzles[0].fen,'e1e8',1);
+    expect(r.stable).toBe(true);expect(search).toHaveBeenCalledTimes(1);expect(searchMany).not.toHaveBeenCalled();
   });
 });
 

@@ -1,6 +1,6 @@
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js';
 import { tacticalPattern } from './tactical-patterns';
-import { criticalPosition } from './search-policy';
+import { alternativeBudget, criticalPosition, reviewBudget } from './search-policy';
 import { replayEvidence, reliableLine } from './line-evidence';
 import type { SearchHistory } from './engine-position';
 import type { StockfishEngine } from './engine';
@@ -75,37 +75,48 @@ export function detectMotif(fen: string, line: string[]): Motif {
 export async function reviewMove(engine: StockfishEngine, fen: string, move: string, ply: number, signal?: AbortSignal, history?: SearchHistory): Promise<Review> {
   const game = new Chess(fen);
   const played = playUci(game, move);
-  const root=async(nodes:number)=>{
+  signal?.throwIfAborted();
+  if (typeof engine.init === 'function') await engine.init();
+  const root=async(budget:ReturnType<typeof reviewBudget>)=>{
     signal?.throwIfAborted();
-    const lines=typeof engine.searchMany==='function'?await engine.searchMany(fen,{nodes,count:2,signal,history}):[await engine.search(fen,{nodes,signal,history})];
+    // SinglePV concentrates the entire budget on finding the strongest root.
+    const best=await engine.search(fen,{...budget,signal,history});
     signal?.throwIfAborted();
-    if(!lines.length||!replayEvidence(fen,lines[0]))throw new Error('المحرك لم يرجع خطًا قانونيًا للتحليل.');
-    return lines;
+    if(!replayEvidence(fen,best))throw new Error('المحرك لم يرجع خطًا قانونيًا للتحليل.');
+    return best;
   };
-  let alternatives=await root(240000),best=alternatives[0];
-  let actual = best.move === move ? best : await engine.search(fen, { nodes: 240000, move, signal, history });
+  let budget=reviewBudget(engine.edition),best=await root(budget);
+  let actual = best.move === move ? best : await engine.search(fen, { ...budget, move, signal, history });
+  signal?.throwIfAborted();
+  // Alternatives are a separate, smaller search, never the grading reference.
+  // There is no need to sample alternatives to a board-verified immediate mate.
+  const immediateMate=best.score.kind==='mate'&&best.score.value===1&&new Chess(replayEvidence(fen,best)!.moves[0].after).isCheckmate();
+  const alternatives=typeof engine.searchMany==='function'&&!immediateMate
+    ? await engine.searchMany(fen,{...alternativeBudget(engine.edition),signal,history}) : [];
+  signal?.throwIfAborted();
   let loss = moveLoss(best.score, actual.score);
   const initialGrade = classifyLoss(loss);
-  const trusted=()=>reliableLine(fen,best)&&reliableLine(fen,actual)&&actual.move===move&&moveLoss(actual.score,best.score)<=30;
+  const trusted=()=>reliableLine(fen,best)&&reliableLine(fen,actual)&&actual.move===move&&moveLoss(actual.score,best.score)<=30
+    && alternatives.every(line=>!reliableLine(fen,line)||moveLoss(line.score,best.score)<=30);
   let stable = trusted();
   let critical=criticalPosition(fen,alternatives);
   const brilliantCandidate = best.move === move && loss <= 15 && !!sacrificeInLine(fen, move, actual.pv);
   if (loss >= 60 || brilliantCandidate || critical || !stable) {
-    const nodes = brilliantCandidate ? BRILLIANT_NODES : 800000;
-    alternatives=await root(nodes);best=alternatives[0];
-    actual = best.move === move ? best : await engine.search(fen, { nodes, move, signal, history });
+    budget=reviewBudget(engine.edition,true,brilliantCandidate);
+    best=await root(budget);
+    actual = best.move === move ? best : await engine.search(fen, { ...budget, move, signal, history });
     signal?.throwIfAborted();
     loss = moveLoss(best.score, actual.score);
     stable = trusted() && classifyLoss(loss) === initialGrade;
-    critical=criticalPosition(fen,alternatives);
   }
+  const compared=[best,...alternatives.filter(l=>l.move!==best.move&&!!replayEvidence(fen,l))];
   return {
     id: crypto.randomUUID(), fen, played: move, san: played.san, color: played.color, ply,
-    best, actual, alternatives:alternatives.filter(l=>!!replayEvidence(fen,l)), ...(critical?{critical}:{}), loss, grade: classifyLoss(loss), motif: detectMotif(fen, best.pv), stable, createdAt: Date.now(),
+    best, actual, alternatives:compared, ...(critical?{critical}:{}), loss, grade: classifyLoss(loss), motif: detectMotif(fen, best.pv), stable, createdAt: Date.now(),
   };
 }
 
-export const BRILLIANT_NODES = 1000000;
+export const BRILLIANT_NODES = 2000000;
 // Existing awards and backups were verified with this evidence floor. Search
 // budgets can increase without retroactively invalidating saved achievements.
 const BRILLIANT_EVIDENCE_NODES = 240000;

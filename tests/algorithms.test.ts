@@ -78,7 +78,7 @@ describe('move assessment and generated exercises', () => {
     const game = new Chess(); game.move('e4');
     const review = await reviewMove({ search } as unknown as StockfishEngine, game.fen(), 'a7a5', 2);
     expect(review.color).toBe('b'); expect(review.loss).toBe(230); expect(review.stable).toBe(true);
-    expect(search.mock.calls.map(c => c[1].nodes)).toEqual([240000, 240000, 800000, 800000]);
+    expect(search.mock.calls.map(c => c[1].nodes)).toEqual([480000, 480000, 1600000, 1600000]);
     const updated = addReview(freshProgress(), review);
     expect(updated.puzzles).toHaveLength(0); // An unexplained opening delta is not a focused puzzle.
     expect(updated.reviews).toHaveLength(1);

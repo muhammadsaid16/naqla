@@ -12,6 +12,13 @@ test('opening coach help describes development and the strongest level survives 
   await page.getByRole('button',{name:'ابدأ المباراة',exact:true}).click();
   await expect(page.locator('.game-match-header .player-details')).toContainText('قوة كاملة');
   await page.reload();await ready(page);await expect(page.locator('.game-match-header .player-details')).toContainText('قوة كاملة');
+  await page.evaluate(()=>{
+    const post=Worker.prototype.postMessage,commands:string[]=[];Object.assign(window,{strengthCommands:commands});
+    Worker.prototype.postMessage=function(message,transfer=[]){if(typeof message==='string')commands.push(message);return Reflect.apply(post,this,[message,transfer]);};
+  });
+  await page.locator('[data-square=e2]').click();await page.locator('[data-square=e4]').click();
+  await expect(page.getByRole('button',{name:'تلميح صغير',exact:true})).toBeEnabled();
+  expect(await page.evaluate(()=>(window as any).strengthCommands)).toContain('go nodes 3000000 movetime 15000');
 });
 test('an incomplete Full download cannot replace the working engine',async({page})=>{
   await page.route('**/downloads/stockfish-19-full.wasm',route=>route.fulfill({body:'not a model',contentType:'application/wasm'}));
@@ -43,6 +50,13 @@ test('real Full NNUE downloads, solves mate, cold-starts without network, and sw
     return {edition:engine.edition,...result};
   });
   const result=await solve();expect(result.edition).toBe('full');expect(result.move).toBe('e1e8');expect(result.score.kind).toBe('mate');
+  const sacrifice=await page.evaluate(async()=>{
+    const enginePath='/src/lib/engine.ts',analysisPath='/src/lib/analysis.ts';
+    const {engine}=await import(enginePath),{reviewMove,brilliantEvidence}=await import(analysisPath);
+    const review=await reviewMove(engine,'4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 16','b3b8',31);
+    return {edition:engine.edition,stable:review.stable,best:review.best.move,brilliant:!!brilliantEvidence(review)};
+  });
+  expect(sacrifice).toEqual({edition:'full',stable:true,best:'b3b8',brilliant:true});
   await context.route('**/*',async route=>{if(new URL(route.request().url()).pathname.endsWith('.wasm'))return route.abort();return route.continue();});
   await page.reload();await ready(page);expect((await solve()).edition).toBe('full');
   await context.unroute('**/*');const again=await settings(page);

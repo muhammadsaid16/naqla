@@ -64,6 +64,7 @@ class FakeWorker {
   static instances: FakeWorker[] = [];
   commands: string[] = [];
   listeners = new Set<(event: {data: string}) => void>();
+  game = new Chess();
   constructor() {FakeWorker.instances.push(this);}
   addEventListener(type: string, callback: (event: {data: string}) => void) {if (type === 'message') this.listeners.add(callback);}
   removeEventListener(type: string, callback: (event: {data: string}) => void) {if (type === 'message') this.listeners.delete(callback);}
@@ -73,7 +74,14 @@ class FakeWorker {
     this.commands.push(command);
     if (command === 'uci') this.emit('uciok');
     if (command === 'isready') this.emit('readyok');
-    if (command.startsWith('go ')) {this.emit('info depth 18 score cp 0 nodes 160000 pv e2e4');this.emit('bestmove e2e4');}
+    if (command.startsWith('position fen ')) {
+      const [fen,moves]=command.slice('position fen '.length).split(' moves ');this.game=new Chess(fen);
+      for(const move of moves?.split(' ')??[])this.game.move({from:move.slice(0,2),to:move.slice(2,4),promotion:move[4]});
+    }
+    if (command.startsWith('go ')) {
+      const legal=this.game.moves({verbose:true})[0],move=legal.from+legal.to+(legal.promotion??'');
+      this.emit('info depth 18 score cp 0 nodes 160000 pv '+move);this.emit('bestmove '+move);
+    }
   }
 }
 describe('queued worker protocol', () => {
@@ -89,5 +97,37 @@ describe('queued worker protocol', () => {
     vi.stubGlobal('Worker', FakeWorker);vi.stubGlobal('localStorage', {getItem: () => null});
     await expect(new StockfishEngine().search(new Chess().fen(), {history: engineHistory(repetitionPosition())})).rejects.toThrow('لا يطابق');
     expect(FakeWorker.instances).toHaveLength(0);
+  });
+  it('rejects illegal forced moves, invalid budgets and cancelled jobs before booting',async()=>{
+    vi.stubGlobal('Worker',FakeWorker);vi.stubGlobal('localStorage',{getItem:()=>null});
+    const engine=new StockfishEngine(),ctrl=new AbortController();ctrl.abort();
+    await expect(engine.search(new Chess().fen(),{move:'e2e5'})).rejects.toThrow('غير قانونية');
+    for(const nodes of [NaN,Infinity,0,-1,1.2])await expect(engine.search(new Chess().fen(),{nodes})).rejects.toThrow('إعدادات');
+    await expect(engine.search(new Chess().fen(),{signal:ctrl.signal})).rejects.toMatchObject({name:'AbortError'});
+    expect(FakeWorker.instances).toHaveLength(0);
+    await expect(engine.search(new Chess().fen())).resolves.toMatchObject({depth:18});
+  });
+  it('verifies a newly announced bound-only best move without copying an older root score',async()=>{
+    class BoundWorker extends FakeWorker {
+      postMessage(command:string){
+        if(!command.startsWith('go ')){super.postMessage(command);return;}
+        this.commands.push(command);
+        if(command.includes('searchmoves d2d4')){
+          this.emit('info depth 18 score cp 44 nodes 160100 pv d2d4 d7d5');this.emit('bestmove d2d4');
+        }else{
+          this.emit('info depth 16 score cp 100 nodes 200000 pv e2e4');
+          this.emit('info depth 17 score cp 110 lowerbound nodes 240000 pv d2d4 d7d5');this.emit('bestmove d2d4');
+        }
+      }
+    }
+    vi.stubGlobal('Worker',BoundWorker);vi.stubGlobal('localStorage',{getItem:()=>null});
+    const result=await new StockfishEngine().search(new Chess().fen(),{nodes:240000});
+    expect(result).toMatchObject({move:'d2d4',pv:['d2d4','d7d5'],score:{kind:'cp',value:44},depth:18});
+    expect(FakeWorker.instances[0].commands.filter(c=>c.startsWith('go '))).toEqual(['go nodes 240000 movetime 8000','go nodes 160000 movetime 8000 searchmoves d2d4']);
+  });
+  it('snapshots numeric search options as well as the move history',async()=>{
+    vi.stubGlobal('Worker',FakeWorker);vi.stubGlobal('localStorage',{getItem:()=>null});
+    const options={nodes:100000},pending=new StockfishEngine().search(new Chess().fen(),options);options.nodes=NaN;
+    await pending;expect(FakeWorker.instances[0].commands).toContain('go nodes 100000 movetime 8000');
   });
 });

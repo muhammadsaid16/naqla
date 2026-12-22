@@ -1,19 +1,11 @@
 import type { EngineLine } from './types';
 import { enginePositionCommand, type SearchHistory } from './engine-position';
 import { cachedFullEngine, enginePreference, saveEnginePreference, type EngineEdition } from './engine-pack';
+import { EngineOutput, UnreportedBestMoveError, verificationBudget } from './engine-output';
+import { Chess } from 'chess.js';
+export { parseInfo } from './engine-output';
 
-export function parseInfo(line: string): EngineLine | null {
-  if (!line.startsWith('info ') || /\b(upperbound|lowerbound)\b/.test(line)) return null;
-  const score = line.match(/\bscore (cp|mate) (-?\d+)/);
-  const pv = line.match(/\bpv (.+)$/)?.[1].trim().split(/\s+/);
-  if (!score || !pv?.length || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(pv[0])) return null;
-  return {
-    move: pv[0], pv,
-    score: { kind: score[1] as 'cp' | 'mate', value: Number(score[2]) },
-    depth: Number(line.match(/\bdepth (\d+)/)?.[1] ?? 0),
-    nodes: Number(line.match(/\bnodes (\d+)/)?.[1] ?? 0),
-  };
-}
+export type EngineSearchOptions = {nodes?: number; movetime?: number; move?: string; skill?: number; count?: number; signal?: AbortSignal; history?: SearchHistory; candidatePool?: boolean};
 
 export class StockfishEngine {
   private worker: Worker | null = null;
@@ -76,20 +68,30 @@ export class StockfishEngine {
     return this.boot;
   }
 
-  search(fen: string, options: { nodes?: number; movetime?: number; move?: string; skill?: number; signal?: AbortSignal; history?: SearchHistory } = {}): Promise<EngineLine> {
+  search(fen: string, options: Omit<EngineSearchOptions,'count'|'candidatePool'> = {}): Promise<EngineLine> {
     return this.searchMany(fen, { ...options, count: 1 }).then(lines => lines[0]);
   }
 
-  searchMany(fen: string, options: { nodes?: number; movetime?: number; move?: string; skill?: number; count?: number; signal?: AbortSignal; history?: SearchHistory } = {}): Promise<EngineLine[]> {
-    const history = options.history ? {initialFen: options.history.initialFen, moves: [...options.history.moves]} : undefined;
+  searchMany(fen: string, options: EngineSearchOptions = {}): Promise<EngineLine[]> {
+    if (options.signal?.aborted) return Promise.reject(new DOMException('Cancelled', 'AbortError'));
+    // Snapshot the complete job before it waits behind another search.
+    options = { ...options, history: options.history ? {initialFen: options.history.initialFen, moves: [...options.history.moves]} : undefined };
     const job = this.queue.catch(() => {}).then(async () => {
-      const position = enginePositionCommand(fen, history);
+      options.signal?.throwIfAborted();
+      const position = enginePositionCommand(fen, options.history);
+      const game = new Chess(fen), legal = game.moves({verbose: true}).map(m => m.from + m.to + (m.promotion ?? ''));
+      if (!legal.length) throw new Error('الموقف انتهى؛ مفيش نقلات قانونية للتحليل.');
+      if (options.move !== undefined && !legal.includes(options.move)) throw new Error('النقلة المطلوب تحليلها غير قانونية.');
+      for (const [key, value] of Object.entries({nodes: options.nodes, movetime: options.movetime, count: options.count, skill: options.skill})) {
+        if (value !== undefined && (!Number.isSafeInteger(value) || value < (key === 'skill' ? 0 : 1))) throw new Error('إعدادات البحث غير صالحة.');
+      }
+      const count = options.move ? 1 : Math.min(8, legal.length, options.count ?? 1);
+      const skill = Math.min(20, options.skill ?? 20);
       await this.init();
       if (options.signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
       const worker = this.worker!;
       return new Promise<EngineLine[]>((resolve, reject) => {
-        let latest: EngineLine | null = null;
-        const variations = new Map<number, EngineLine>();
+        let output = new EngineOutput(), outputCount = count, verificationMove: string | undefined;
         const cleanup = () => {
           clearTimeout(timer);
           worker.removeEventListener('message', onMessage);
@@ -101,20 +103,35 @@ export class StockfishEngine {
         const timer = setTimeout(onError, 30000);
         const onMessage = (event: MessageEvent) => {
           const line = String(event.data);
-          const parsed = parseInfo(line);
-          if (parsed) { const rank = Number(line.match(/\bmultipv (\d+)/)?.[1] ?? 1); variations.set(rank, parsed); if (rank === 1) latest = parsed; }
+          output.add(line, outputCount);
           if (line.startsWith('bestmove ')) {
-            cleanup();
-            if (options.signal?.aborted) reject(new DOMException('Cancelled', 'AbortError'));
-            else if (latest) { const best = line.split(' ')[1]; const lines = [...variations.entries()].sort((a,b)=>a[0]-b[0]).map(([,v])=>v); if ((options.count ?? 1) === 1) lines[0] = { ...latest, move: best, pv: latest.pv[0]===best?latest.pv:[best] }; resolve(lines); }
-            else reject(new Error('لم يُرجع المحرك تحليلًا صالحًا لهذا الموقف.'));
+            if (options.signal?.aborted) {cleanup();reject(new DOMException('Cancelled', 'AbortError'));}
+            else {
+              try {
+                const best=line.split(' ')[1];
+                if (!legal.includes(best) || ((verificationMove??options.move) && best!==(verificationMove??options.move))) throw new Error('المحرك لم يرجع النقلة القانونية المطلوبة.');
+                const lines=output.finish(best, outputCount, skill < 20, options.candidatePool);
+                cleanup();resolve(lines);
+              }
+              catch (error) {
+                if(error instanceof UnreportedBestMoveError&&!verificationMove&&!options.move){
+                  // A node/time stop can expose a new root only as lowerbound.
+                  // Verify that exact move rather than relabelling an old score.
+                  verificationMove=line.split(' ')[1];output=new EngineOutput();outputCount=1;
+                  const budget=verificationBudget(options);
+                  worker.postMessage('setoption name MultiPV value 1');
+                  worker.postMessage(position);
+                  worker.postMessage(`go nodes ${budget.nodes} movetime ${budget.movetime} searchmoves ${verificationMove}`);
+                }else{cleanup();reject(error);}
+              }
+            }
           }
         };
         worker.addEventListener('message', onMessage);
         worker.addEventListener('error', onError);
         options.signal?.addEventListener('abort', onAbort, { once: true });
-        worker.postMessage('setoption name Skill Level value ' + (options.skill ?? 20));
-        worker.postMessage('setoption name MultiPV value ' + Math.max(1, Math.min(8, options.count ?? 1)));
+        worker.postMessage('setoption name Skill Level value ' + skill);
+        worker.postMessage('setoption name MultiPV value ' + count);
         // Retain the transposition table between related searches; options still reset per job.
         worker.postMessage(position);
         worker.postMessage('go nodes ' + (options.nodes ?? 240000) + ' movetime ' + Math.max(100,Math.min(20000,options.movetime??8000)) + (options.move ? ' searchmoves ' + options.move : ''));

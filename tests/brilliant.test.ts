@@ -32,7 +32,7 @@ describe('conservative Brilliant detection', () => {
   it('requires deeper search before awarding Brilliant', async () => {
     const search = vi.fn().mockResolvedValueOnce({ ...line, nodes: 60000 }).mockResolvedValueOnce(line);
     const result = await reviewMove({ search } as unknown as StockfishEngine, fen, pv[0], 31);
-    expect(search.mock.calls.map(c => c[1].nodes)).toEqual([240000, BRILLIANT_NODES]);
+    expect(search.mock.calls.map(c => c[1].nodes)).toEqual([480000, BRILLIANT_NODES]);
     expect(brilliantEvidence(result)).not.toBeNull();
   });
   it.each([

@@ -86,7 +86,7 @@ export async function botMove(engine:StockfishEngine,game:Chess,bot:Bot,rank:num
     if(rank>=15)return {move,pv:[move],score:{kind:'cp' as const,value:0},depth:0,nodes:0};
   }
   const position=engineHistory(game);
-  const lines=await engine.searchMany(game.fen(),{nodes:settings.nodes,count:settings.count,skill:20,signal,history:position});
+  const lines=await engine.searchMany(game.fen(),{nodes:settings.nodes,count:settings.count,skill:20,signal,history:position,candidatePool:true});
   // Low ranks also consider one legal non-PV move, evaluated before selection.
   if(rank<20){const moves=game.moves({verbose:true}).map(uci).filter(m=>!lines.some(l=>l.move===m));if(moves.length)lines.push(await engine.search(game.fen(),{nodes:5000,move:moves[Math.floor(random()*moves.length)],signal,history:position}));}
   return selectBotLine(game.fen(),lines,bot,rank,random);

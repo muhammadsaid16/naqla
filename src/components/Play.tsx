@@ -23,6 +23,7 @@ import { recognizeOpening } from '../lib/openings';
 import { validReview } from '../lib/backup';
 import { Modal } from './Modal';
 import { engine } from '../lib/engine';
+import { strongestPlayBudget } from '../lib/search-policy';
 import { engineHistory } from '../lib/engine-position';
 import { brilliantEvidence, playUci, reviewMove, uci } from '../lib/analysis';
 import type { GameEvidence, Review, Progress, MatchRecord, PlayMode, Variant } from '../lib/types';
@@ -180,7 +181,7 @@ export function Play({ ready, onReview, onTrain, notify, onOpening, onLesson, on
     busyRef.current = true; setBusy('Stockfish بيفكّر في رده…');
     try {
       const selected=botById(botId??undefined);
-      const result = selected ? await chooseBotMove(engine,game.current,selected,botRank,signal) : await engine.search(game.current.fen(), { nodes: level===20?1200000:120000, movetime:level===20?10000:3000, skill: level, signal, history: engineHistory(game.current) });
+      const result = selected ? await chooseBotMove(engine,game.current,selected,botRank,signal) : await engine.search(game.current.fen(), { ...(level===20?strongestPlayBudget:{nodes:120000,movetime:3000}), skill: level, signal, history: engineHistory(game.current) });
       if (signal.aborted) return;
       playUci(game.current, variantChoice(game.current,variant,result.move)); setFen(game.current.fen());
       if(mode==='coach'&&variant==='standard'){const spec=opponentComment(game.current,color,commentsRef.current);if(spec)comment(`opponent-${game.current.history().length}`,game.current.history().length,spec);}

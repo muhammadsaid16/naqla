@@ -1,0 +1,2369 @@
+{
+  "version": 1,
+  "createdAt": "2026-12-22T20:49:10.794Z",
+  "suite": "advanced",
+  "sourcePath": "src/data/advanced-assessments.json",
+  "sourceSha256": "03dd869cabdee9c7dd1b700d9fab8057d6b74372dc4c82253169ae1e95b548ca",
+  "selection": "rating-sorted equal-spaced indices floor(i*N/count); ties by id",
+  "enginePackage": "19.0.2",
+  "environment": {
+    "node": "v26.8.1",
+    "platform": "linux",
+    "arch": "x64",
+    "cpu": "11th Gen Intel(R) Core(TM) i7-11850H @ 2.50GHz"
+  },
+  "settings": {
+    "hashMiB": 32,
+    "threads": 1,
+    "coldHash": true,
+    "policies": [
+      {
+        "id": "previous-lite",
+        "edition": "lite",
+        "nodes": 240000,
+        "movetime": 8000,
+        "count": 2
+      },
+      {
+        "id": "singlepv-equal-work-lite",
+        "edition": "lite",
+        "nodes": 240000,
+        "movetime": 8000,
+        "count": 1
+      },
+      {
+        "id": "singlepv-equal-work-full",
+        "edition": "full",
+        "nodes": 240000,
+        "movetime": 8000,
+        "count": 1
+      },
+      {
+        "id": "current-lite",
+        "edition": "lite",
+        "nodes": 480000,
+        "movetime": 10000,
+        "count": 1
+      },
+      {
+        "id": "current-full",
+        "edition": "full",
+        "nodes": 960000,
+        "movetime": 10000,
+        "count": 1
+      }
+    ],
+    "reference": {
+      "id": "bounded-full-reference",
+      "edition": "full",
+      "nodes": 4000000,
+      "movetime": 20000,
+      "count": 1
+    }
+  },
+  "limitations": [
+    "Local engine-policy comparison, not Chess.com or an Elo test.",
+    "More nodes or a larger network can cost more time; equal-work controls are reported separately.",
+    "Reference is the same bounded engine family, not ground truth; agreement does not prove unique best play.",
+    "Existing educational positions are a small convenience sample, not a general-strength suite.",
+    "Previous-lite reproduces previous model/search budgets with the current output validation, not the historical integration code.",
+    "Each search, including a bound-only verification when needed, starts with a cold hash; browser verification normally retains its related-position hash."
+  ],
+  "positions": [
+    {
+      "id": "00MQl",
+      "fen": "r1b2k1r/pp3ppp/2p5/2bp4/3N1Pnq/1B2B3/PPP3PP/RN1QR2K w - - 4 15",
+      "rating": 1843,
+      "url": "https://lichess.org/training/00MQl",
+      "measurements": [
+        {
+          "policy": "previous-lite",
+          "line": {
+            "move": "h2h3",
+            "pv": [
+              "h2h3",
+              "g4e3",
+              "e1e3",
+              "g7g5",
+              "b1c3",
+              "h4f4",
+              "e3d3",
+              "g5g4",
+              "c3e2",
+              "f4e5",
+              "d1d2",
+              "g4h3",
+              "g2h3",
+              "h8g8"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 251
+            },
+            "depth": 14,
+            "nodes": 133986
+          },
+          "elapsedMs": 349,
+          "lastInfo": "info depth 14 seldepth 25 multipv 2 score cp -183 nodes 240184 nps 706423 hashfull 47 time 340 pv e3g1 c5d4 e1e2 g4f2 g1f2 d4f2 d1d2 f2c5 b1c3 c8e6 g2g3 h4f6 c3a4 c5d6 c2c4 e6g4",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        },
+        {
+          "policy": "singlepv-equal-work-lite",
+          "line": {
+            "move": "h2h3",
+            "pv": [
+              "h2h3",
+              "g4e3",
+              "e1e3",
+              "h4f4",
+              "e3d3",
+              "g7g6",
+              "b1c3",
+              "f8g7",
+              "d1g1",
+              "f4h4",
+              "a1f1",
+              "c5d6",
+              "d4f3",
+              "h4f6",
+              "g1f2"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 261
+            },
+            "depth": 15,
+            "nodes": 117919
+          },
+          "elapsedMs": 333,
+          "lastInfo": "info depth 16 seldepth 31 multipv 1 score cp 273 lowerbound nodes 240094 nps 731993 hashfull 49 time 328 pv h2h3 g4e3",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        },
+        {
+          "policy": "singlepv-equal-work-full",
+          "line": {
+            "move": "h2h3",
+            "pv": [
+              "h2h3",
+              "g4e3",
+              "e1e3",
+              "h4f4",
+              "e3d3",
+              "g7g5",
+              "b1c3",
+              "g5g4",
+              "d1g1",
+              "g4h3",
+              "g2g3",
+              "f4g5",
+              "a1f1",
+              "h8g8",
+              "a2a4"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 309
+            },
+            "depth": 17,
+            "nodes": 240165
+          },
+          "elapsedMs": 608,
+          "lastInfo": "info depth 17 seldepth 36 multipv 1 score cp 309 nodes 240165 nps 397624 hashfull 42 time 604 pv h2h3 g4e3 e1e3 h4f4 e3d3 g7g5 b1c3 g5g4 d1g1 g4h3 g2g3 f4g5 a1f1 h8g8 a2a4",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        },
+        {
+          "policy": "current-lite",
+          "line": {
+            "move": "h2h3",
+            "pv": [
+              "h2h3",
+              "g4e3",
+              "e1e3",
+              "h4f4",
+              "e3d3",
+              "h7h5",
+              "b1c3",
+              "h8h6",
+              "d1g1",
+              "f8g8",
+              "c3e2",
+              "f4h4",
+              "a1f1",
+              "c8d7",
+              "c2c4",
+              "a8e8",
+              "e2c3",
+              "h6f6",
+              "c4d5",
+              "f6f1",
+              "g1f1"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 265
+            },
+            "depth": 16,
+            "nodes": 259248
+          },
+          "elapsedMs": 689,
+          "lastInfo": "info depth 17 seldepth 32 multipv 1 score cp 284 lowerbound nodes 480413 nps 702358 hashfull 98 time 684 pv h2h3 g4e3",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        },
+        {
+          "policy": "current-full",
+          "line": {
+            "move": "h2h3",
+            "pv": [
+              "h2h3",
+              "g4e3",
+              "e1e3",
+              "h4f4",
+              "e3d3",
+              "h7h5",
+              "b1c3",
+              "h8h6",
+              "d1g1",
+              "b7b6",
+              "a1f1",
+              "f4e5",
+              "c3a4",
+              "c5d4",
+              "g1d4",
+              "e5d4",
+              "d3d4",
+              "c8e6",
+              "a4c3",
+              "h6g6"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 306
+            },
+            "depth": 19,
+            "nodes": 960066
+          },
+          "elapsedMs": 2537,
+          "lastInfo": "info depth 19 seldepth 45 multipv 1 score cp 306 nodes 960066 nps 379172 hashfull 188 time 2532 pv h2h3 g4e3 e1e3 h4f4 e3d3 h7h5 b1c3 h8h6 d1g1 b7b6 a1f1 f4e5 c3a4 c5d4 g1d4 e5d4 d3d4 c8e6 a4c3 h6g6",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        }
+      ],
+      "reference": {
+        "line": {
+          "move": "h2h3",
+          "pv": [
+            "h2h3",
+            "g4e3",
+            "e1e3",
+            "h4f4",
+            "e3d3",
+            "g7g5",
+            "b1c3",
+            "g5g4",
+            "d1g1",
+            "g4h3",
+            "g2g3",
+            "f4g5",
+            "a1f1",
+            "h7h5",
+            "d4e6",
+            "c8e6",
+            "g1c5",
+            "f8g7",
+            "d3f3",
+            "a7a5",
+            "c3e4",
+            "g5e5",
+            "e4d6",
+            "a5a4",
+            "d6f7"
+          ],
+          "score": {
+            "kind": "cp",
+            "value": 344
+          },
+          "depth": 20,
+          "nodes": 2190752
+        },
+        "elapsedMs": 10293,
+        "lastInfo": "info depth 21 seldepth 52 multipv 1 score cp 337 lowerbound nodes 4000623 nps 388938 hashfull 686 time 10286 pv h2h3 g4e3"
+      },
+      "referenceEvaluations": {
+        "h2h3": {
+          "move": "h2h3",
+          "pv": [
+            "h2h3",
+            "g4e3",
+            "e1e3",
+            "h4f4",
+            "e3d3",
+            "g7g5",
+            "b1c3",
+            "g5g4",
+            "d1g1",
+            "g4h3",
+            "g2g3",
+            "f4g5",
+            "a1f1",
+            "h7h5",
+            "d4e6",
+            "c8e6",
+            "g1c5",
+            "f8g7",
+            "d3f3",
+            "a7a5",
+            "c3e4",
+            "g5e5",
+            "e4d6",
+            "a5a4",
+            "d6f7"
+          ],
+          "score": {
+            "kind": "cp",
+            "value": 344
+          },
+          "depth": 20,
+          "nodes": 2190752
+        }
+      }
+    },
+    {
+      "id": "0018P",
+      "fen": "5R2/1p6/p1p5/2P1rk2/2K3p1/2P1p1P1/1P5P/8 b - - 1 44",
+      "rating": 1890,
+      "url": "https://lichess.org/training/0018P",
+      "measurements": [
+        {
+          "policy": "singlepv-equal-work-lite",
+          "line": {
+            "move": "f5g6",
+            "pv": [
+              "f5g6",
+              "f8f1",
+              "e5h5",
+              "c4d3",
+              "h5h2",
+              "f1f4",
+              "g6g5",
+              "f4b4",
+              "e3e2",
+              "d3d2",
+              "h2h7",
+              "d2e2",
+              "a6a5",
+              "b4f4",
+              "h7h3",
+              "f4f7",
+              "h3g3",
+              "f7g7",
+              "g5f4",
+              "g7f7",
+              "f4e4",
+              "f7e7",
+              "e4d5",
+              "e7b7",
+              "d5c5"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 61
+            },
+            "depth": 18,
+            "nodes": 179917
+          },
+          "elapsedMs": 265,
+          "lastInfo": "info depth 19 seldepth 33 multipv 1 score cp 52 upperbound nodes 240233 nps 927540 hashfull 24 time 259 pv f5g6 f8f1",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        },
+        {
+          "policy": "singlepv-equal-work-full",
+          "line": {
+            "move": "f5g6",
+            "pv": [
+              "f5g6",
+              "f8f1",
+              "e3e2",
+              "f1e1",
+              "a6a5",
+              "c4d3",
+              "g6f5",
+              "b2b3",
+              "e5e4",
+              "e1e2",
+              "e4e2",
+              "d3e2",
+              "f5e4",
+              "e2f2",
+              "e4d5",
+              "h2h4"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 155
+            },
+            "depth": 16,
+            "nodes": 166860
+          },
+          "elapsedMs": 276,
+          "lastInfo": "info depth 17 seldepth 39 multipv 1 score cp 163 lowerbound nodes 240074 nps 879391 hashfull 21 time 273 pv f5g6 f8f1",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        },
+        {
+          "policy": "current-lite",
+          "line": {
+            "move": "f5g6",
+            "pv": [
+              "f5g6",
+              "f8f1",
+              "e5h5",
+              "c4d3",
+              "h5h2",
+              "f1f4",
+              "g6g5",
+              "f4b4",
+              "e3e2",
+              "d3d2",
+              "h2h7",
+              "d2e2",
+              "a6a5",
+              "b4f4",
+              "h7h3",
+              "f4f7",
+              "h3g3",
+              "f7g7",
+              "g5f4",
+              "g7f7",
+              "f4e4",
+              "f7e7",
+              "e4d5",
+              "e7b7",
+              "d5c5"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 61
+            },
+            "depth": 18,
+            "nodes": 179917
+          },
+          "elapsedMs": 461,
+          "lastInfo": "info depth 19 seldepth 52 multipv 1 score cp 47 lowerbound nodes 480280 nps 1053245 hashfull 51 time 456 pv f5g6 f8f1",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        },
+        {
+          "policy": "current-full",
+          "line": {
+            "move": "f5g6",
+            "pv": [
+              "f5g6",
+              "f8f1",
+              "e3e2",
+              "f1e1",
+              "a6a5",
+              "c4d3",
+              "g6f5",
+              "d3c2",
+              "a5a4",
+              "c2d2",
+              "e5e6",
+              "c3c4",
+              "e6e4",
+              "d2c3",
+              "f5e6",
+              "c3d2",
+              "e4c4",
+              "e1e2",
+              "e6d5",
+              "h2h4"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 257
+            },
+            "depth": 17,
+            "nodes": 557084
+          },
+          "elapsedMs": 856,
+          "lastInfo": "info depth 18 seldepth 27 multipv 1 score cp 298 lowerbound nodes 960572 nps 1126110 hashfull 71 time 853 pv f5g6 f8f1",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        },
+        {
+          "policy": "previous-lite",
+          "line": {
+            "move": "f5g6",
+            "pv": [
+              "f5g6",
+              "f8f1",
+              "e5h5",
+              "c4d3",
+              "h5h2",
+              "f1f4",
+              "g6g5",
+              "f4b4",
+              "h2g2",
+              "b4b7",
+              "g2g3",
+              "b7b6",
+              "g3g2"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 68
+            },
+            "depth": 14,
+            "nodes": 78269
+          },
+          "elapsedMs": 228,
+          "lastInfo": "info depth 14 seldepth 35 multipv 2 score cp 66 nodes 240061 nps 1062216 hashfull 31 time 226 pv f5g5 f8f1 e3e2 f1e1 a6a5 c4d3 g5f5 e1e2 e5e2 d3e2 f5e4 b2b3 e4d5 e2e3 d5c5 e3f4 b7b5 b3b4 a5b4 c3b4 c5b4 f4g4 b4c4 h2h4 c4d5 g4f4 b5b4",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        }
+      ],
+      "reference": {
+        "line": {
+          "move": "f5g6",
+          "pv": [
+            "f5g6",
+            "f8f1",
+            "a6a5",
+            "c4b3",
+            "e5c5",
+            "b3c2",
+            "c5f5",
+            "f1d1",
+            "f5f2",
+            "c2d3",
+            "e3e2",
+            "d1e1",
+            "f2h2",
+            "e1e2",
+            "h2e2",
+            "d3e2",
+            "g6f6"
+          ],
+          "score": {
+            "kind": "cp",
+            "value": 392
+          },
+          "depth": 19,
+          "nodes": 3134697
+        },
+        "elapsedMs": 3508,
+        "lastInfo": "info depth 20 seldepth 66 multipv 1 score cp 299 lowerbound nodes 4000311 nps 1140990 hashfull 282 time 3506 pv f5g6 f8f1"
+      },
+      "referenceEvaluations": {
+        "f5g6": {
+          "move": "f5g6",
+          "pv": [
+            "f5g6",
+            "f8f1",
+            "a6a5",
+            "c4b3",
+            "e5c5",
+            "b3c2",
+            "c5f5",
+            "f1d1",
+            "f5f2",
+            "c2d3",
+            "e3e2",
+            "d1e1",
+            "f2h2",
+            "e1e2",
+            "h2e2",
+            "d3e2",
+            "g6f6"
+          ],
+          "score": {
+            "kind": "cp",
+            "value": 392
+          },
+          "depth": 19,
+          "nodes": 3134697
+        }
+      }
+    },
+    {
+      "id": "00YjD",
+      "fen": "8/8/2p5/5k2/3R2p1/1P1P2K1/2r5/8 w - - 0 38",
+      "rating": 1963,
+      "url": "https://lichess.org/training/00YjD",
+      "measurements": [
+        {
+          "policy": "singlepv-equal-work-full",
+          "line": {
+            "move": "d4g4",
+            "pv": [
+              "d4g4",
+              "c2c3",
+              "g4c4",
+              "c3d3",
+              "g3f2",
+              "d3d2",
+              "f2e1",
+              "d2d6",
+              "c4c5",
+              "f5e6",
+              "e1f2",
+              "e6d7",
+              "f2e1"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": -1
+            },
+            "depth": 18,
+            "nodes": 174088
+          },
+          "elapsedMs": 300,
+          "lastInfo": "info depth 19 seldepth 24 multipv 1 score cp -1 lowerbound nodes 240023 nps 813637 hashfull 34 time 295 pv d4g4 c2c3",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        },
+        {
+          "policy": "current-lite",
+          "line": {
+            "move": "d4g4",
+            "pv": [
+              "d4g4",
+              "c2c3",
+              "g4c4",
+              "c3d3",
+              "g3f2",
+              "d3b3",
+              "f2e2",
+              "b3b2",
+              "e2d3",
+              "b2b6",
+              "d3e3",
+              "b6b3"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 0
+            },
+            "depth": 21,
+            "nodes": 480535
+          },
+          "elapsedMs": 461,
+          "lastInfo": "info depth 21 seldepth 24 multipv 1 score cp 0 nodes 480535 nps 1049203 hashfull 74 time 458 pv d4g4 c2c3 g4c4 c3d3 g3f2 d3b3 f2e2 b3b2 e2d3 b2b6 d3e3 b6b3",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        },
+        {
+          "policy": "current-full",
+          "line": {
+            "move": "d4g4",
+            "pv": [
+              "d4g4",
+              "c2c3",
+              "g4d4",
+              "f5e5",
+              "d4d8",
+              "c3b3",
+              "g3f2",
+              "b3b2",
+              "f2f3",
+              "b2h2",
+              "d8c8",
+              "h2h6",
+              "f3e3",
+              "h6g6",
+              "c8b8",
+              "e5d6",
+              "b8b7"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 1
+            },
+            "depth": 23,
+            "nodes": 845166
+          },
+          "elapsedMs": 1145,
+          "lastInfo": "info depth 24 seldepth 29 multipv 1 score cp 6 lowerbound nodes 960631 nps 841920 hashfull 128 time 1141 pv d4g4 c2c3",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        },
+        {
+          "policy": "previous-lite",
+          "line": {
+            "move": "d4g4",
+            "pv": [
+              "d4g4",
+              "c2d2",
+              "g3f3",
+              "d2d3",
+              "f3e2",
+              "d3b3",
+              "g4g1",
+              "f5e5",
+              "e2d2",
+              "b3f3",
+              "g1g2",
+              "f3f6",
+              "d2c3",
+              "f6f3",
+              "c3c2"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 15
+            },
+            "depth": 15,
+            "nodes": 240222
+          },
+          "elapsedMs": 217,
+          "lastInfo": "info depth 15 seldepth 18 multipv 2 score cp 1 nodes 240222 nps 1127802 hashfull 36 time 213 pv d4f4 f5e5 f4g4 e5d5 g3f3 c2h2 b3b4 h2h3 f3e2 c6c5 g4g5 d5d4 b4c5 h3e3 e2d2 e3d3 d2e2",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        },
+        {
+          "policy": "singlepv-equal-work-lite",
+          "line": {
+            "move": "d4g4",
+            "pv": [
+              "d4g4",
+              "c2b2",
+              "g3f3",
+              "b2b3",
+              "g4g1",
+              "b3d3",
+              "f3e2",
+              "d3d5",
+              "e2e3",
+              "f5e5",
+              "g1g6",
+              "d5d1",
+              "g6c6",
+              "d1h1",
+              "c6g6",
+              "h1h3",
+              "e3d2"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 2
+            },
+            "depth": 17,
+            "nodes": 229154
+          },
+          "elapsedMs": 233,
+          "lastInfo": "info depth 18 seldepth 5 multipv 1 score cp -1 lowerbound nodes 240139 nps 1053241 hashfull 37 time 228 pv d4g4 c2b2",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        }
+      ],
+      "reference": {
+        "line": {
+          "move": "d4g4",
+          "pv": [
+            "d4g4",
+            "c2c3",
+            "g4d4",
+            "c6c5",
+            "d4d8",
+            "c3b3",
+            "d8d5",
+            "f5e6",
+            "d5c5",
+            "b3d3",
+            "g3f2",
+            "e6d6",
+            "c5g5",
+            "d3a3",
+            "f2e2",
+            "a3h3",
+            "g5a5",
+            "h3g3",
+            "a5b5",
+            "g3g8",
+            "e2f3",
+            "d6c6",
+            "b5e5",
+            "g8g1",
+            "e5a5",
+            "c6d6",
+            "f3f4",
+            "g1g8",
+            "a5h5",
+            "g8f8",
+            "f4g4",
+            "f8e8",
+            "g4f3",
+            "e8e5",
+            "h5e5",
+            "d6e5",
+            "f3e3",
+            "e5d5",
+            "e3f4",
+            "d5c4",
+            "f4e5",
+            "c4c3"
+          ],
+          "score": {
+            "kind": "cp",
+            "value": 0
+          },
+          "depth": 42,
+          "nodes": 4000227
+        },
+        "elapsedMs": 4713,
+        "lastInfo": "info depth 42 seldepth 50 multipv 1 score cp 0 nodes 4000227 nps 852018 hashfull 431 time 4695 pv d4g4 c2c3 g4d4 c6c5 d4d8 c3b3 d8d5 f5e6 d5c5 b3d3 g3f2 e6d6 c5g5 d3a3 f2e2 a3h3 g5a5 h3g3 a5b5 g3g8 e2f3 d6c6 b5e5 g8g1 e5a5 c6d6 f3f4 g1g8 a5h5 g8f8 f4g4 f8e8 g4f3 e8e5 h5e5 d6e5 f3e3 e5d5 e3f4 d5c4 f4e5 c4c3"
+      },
+      "referenceEvaluations": {
+        "d4g4": {
+          "move": "d4g4",
+          "pv": [
+            "d4g4",
+            "c2c3",
+            "g4d4",
+            "c6c5",
+            "d4d8",
+            "c3b3",
+            "d8d5",
+            "f5e6",
+            "d5c5",
+            "b3d3",
+            "g3f2",
+            "e6d6",
+            "c5g5",
+            "d3a3",
+            "f2e2",
+            "a3h3",
+            "g5a5",
+            "h3g3",
+            "a5b5",
+            "g3g8",
+            "e2f3",
+            "d6c6",
+            "b5e5",
+            "g8g1",
+            "e5a5",
+            "c6d6",
+            "f3f4",
+            "g1g8",
+            "a5h5",
+            "g8f8",
+            "f4g4",
+            "f8e8",
+            "g4f3",
+            "e8e5",
+            "h5e5",
+            "d6e5",
+            "f3e3",
+            "e5d5",
+            "e3f4",
+            "d5c4",
+            "f4e5",
+            "c4c3"
+          ],
+          "score": {
+            "kind": "cp",
+            "value": 0
+          },
+          "depth": 42,
+          "nodes": 4000227
+        }
+      }
+    },
+    {
+      "id": "005wy",
+      "fen": "1r6/pp2kpp1/2n1p1n1/3p2PQ/5P2/2PqP3/PP1N4/2KR3R w - - 3 27",
+      "rating": 1983,
+      "url": "https://lichess.org/training/005wy",
+      "measurements": [
+        {
+          "policy": "current-lite",
+          "line": {
+            "move": "d2f1",
+            "pv": [
+              "d2f1",
+              "d3c4",
+              "a2a3",
+              "b7b5",
+              "h1h2",
+              "c4a2",
+              "h5e2",
+              "a2a1",
+              "c1c2",
+              "a1a2",
+              "d1c1",
+              "c6a5",
+              "f1d2",
+              "g6f8",
+              "c1b1",
+              "a5c4",
+              "d2c4",
+              "b5c4",
+              "e2d2",
+              "f8d7",
+              "d2d4",
+              "b8b3"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 165
+            },
+            "depth": 16,
+            "nodes": 290137
+          },
+          "elapsedMs": 613,
+          "lastInfo": "info depth 17 seldepth 38 multipv 1 score cp 188 lowerbound nodes 480547 nps 792981 hashfull 82 time 606 pv d2f1 d3c4",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        },
+        {
+          "policy": "current-full",
+          "line": {
+            "move": "d2f1",
+            "pv": [
+              "d2f1",
+              "d3c4",
+              "a2a3",
+              "b7b5",
+              "h1h2",
+              "a7a5",
+              "h5e2",
+              "c4a2",
+              "e2c2",
+              "b5b4",
+              "c3b4",
+              "b8c8",
+              "c2c5",
+              "e7e8",
+              "h2c2",
+              "a5b4",
+              "f1d2",
+              "g6e7",
+              "d1f1"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 168
+            },
+            "depth": 19,
+            "nodes": 543177
+          },
+          "elapsedMs": 2338,
+          "lastInfo": "info depth 20 seldepth 44 multipv 1 score cp 159 lowerbound nodes 960382 nps 411827 hashfull 160 time 2332 pv d2f1 d3e4",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        },
+        {
+          "policy": "previous-lite",
+          "line": {
+            "move": "d2f1",
+            "pv": [
+              "d2f1",
+              "d3c4",
+              "a2a3",
+              "b7b5",
+              "h1h2",
+              "c4a2",
+              "h5e2",
+              "a2a1",
+              "c1c2",
+              "a1a2",
+              "e2d3",
+              "a7a5",
+              "c2c1",
+              "b5b4",
+              "c3b4",
+              "a5b4",
+              "h2c2",
+              "c6a5",
+              "f1d2",
+              "a2a1",
+              "d2b1",
+              "a1a2",
+              "a3b4",
+              "b8b4"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 102
+            },
+            "depth": 13,
+            "nodes": 204449
+          },
+          "elapsedMs": 309,
+          "lastInfo": "info depth 14 seldepth 28 multipv 2 score cp 74 upperbound nodes 240212 nps 792778 hashfull 38 time 303 pv a2a3 d3e3",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        },
+        {
+          "policy": "singlepv-equal-work-lite",
+          "line": {
+            "move": "d2f1",
+            "pv": [
+              "d2f1",
+              "d3c4",
+              "a2a3",
+              "b7b5",
+              "h1h2",
+              "c4a2",
+              "h5e2",
+              "a2a1",
+              "c1c2",
+              "a1a2",
+              "d1c1",
+              "c6a5",
+              "f1d2",
+              "a5c4",
+              "d2c4",
+              "b5c4",
+              "c2d1",
+              "e7d6",
+              "b2b4",
+              "c4b3",
+              "e2a2",
+              "b3a2",
+              "h2a2",
+              "g6e7"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 158
+            },
+            "depth": 15,
+            "nodes": 219015
+          },
+          "elapsedMs": 302,
+          "lastInfo": "info depth 16 seldepth 30 multipv 1 score cp 160 lowerbound nodes 240212 nps 814277 hashfull 38 time 295 pv d2f1 d3c4",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        },
+        {
+          "policy": "singlepv-equal-work-full",
+          "line": {
+            "move": "d2f1",
+            "pv": [
+              "d2f1",
+              "d3c4",
+              "a2a3",
+              "b7b5",
+              "h1h2",
+              "a7a5",
+              "h5e2",
+              "c4a2",
+              "e2c2",
+              "b5b4",
+              "c3b4",
+              "b8c8",
+              "c2c5",
+              "e7e8",
+              "h2c2",
+              "a5b4",
+              "f1d2",
+              "g6e7",
+              "e3e4",
+              "c8a8",
+              "e4d5",
+              "a8a5",
+              "d5c6",
+              "a5c5",
+              "c2c5"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 160
+            },
+            "depth": 16,
+            "nodes": 202408
+          },
+          "elapsedMs": 529,
+          "lastInfo": "info depth 17 seldepth 31 multipv 1 score cp 158 upperbound nodes 240150 nps 459177 hashfull 35 time 523 pv d2f1 d3c4",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        }
+      ],
+      "reference": {
+        "line": {
+          "move": "d2f1",
+          "pv": [
+            "d2f1",
+            "d3e4",
+            "h1h2",
+            "d5d4",
+            "h5e2",
+            "d4e3",
+            "e2e3",
+            "e4f4",
+            "e3f4",
+            "g6f4",
+            "f1d2",
+            "b7b5",
+            "d1f1",
+            "c6e5",
+            "c1b1",
+            "f4g6",
+            "d2b3",
+            "b8g8",
+            "b3d4",
+            "a7a6",
+            "f1e1",
+            "g8c8",
+            "h2e2",
+            "e5d3",
+            "e1d1",
+            "g6e5",
+            "b1c2",
+            "d3b4",
+            "c2b3"
+          ],
+          "score": {
+            "kind": "cp",
+            "value": 167
+          },
+          "depth": 26,
+          "nodes": 4000034
+        },
+        "elapsedMs": 9045,
+        "lastInfo": "info depth 26 seldepth 43 multipv 1 score cp 167 nodes 4000034 nps 442579 hashfull 672 time 9038 pv d2f1 d3e4 h1h2 d5d4 h5e2 d4e3 e2e3 e4f4 e3f4 g6f4 f1d2 b7b5 d1f1 c6e5 c1b1 f4g6 d2b3 b8g8 b3d4 a7a6 f1e1 g8c8 h2e2 e5d3 e1d1 g6e5 b1c2 d3b4 c2b3"
+      },
+      "referenceEvaluations": {
+        "d2f1": {
+          "move": "d2f1",
+          "pv": [
+            "d2f1",
+            "d3e4",
+            "h1h2",
+            "d5d4",
+            "h5e2",
+            "d4e3",
+            "e2e3",
+            "e4f4",
+            "e3f4",
+            "g6f4",
+            "f1d2",
+            "b7b5",
+            "d1f1",
+            "c6e5",
+            "c1b1",
+            "f4g6",
+            "d2b3",
+            "b8g8",
+            "b3d4",
+            "a7a6",
+            "f1e1",
+            "g8c8",
+            "h2e2",
+            "e5d3",
+            "e1d1",
+            "g6e5",
+            "b1c2",
+            "d3b4",
+            "c2b3"
+          ],
+          "score": {
+            "kind": "cp",
+            "value": 167
+          },
+          "depth": 26,
+          "nodes": 4000034
+        }
+      }
+    },
+    {
+      "id": "00JtR",
+      "fen": "1rbk3r/3qp1b1/p3p1Bp/1N1P2p1/8/P5P1/1P2Q1P1/R3K2R w KQ - 2 23",
+      "rating": 2201,
+      "url": "https://lichess.org/training/00JtR",
+      "measurements": [
+        {
+          "policy": "current-full",
+          "line": {
+            "move": "b5c3",
+            "pv": [
+              "b5c3",
+              "e6d5",
+              "e1g1",
+              "b8b6",
+              "g6h5",
+              "d5d4",
+              "a1d1",
+              "d7e6",
+              "e2c2",
+              "e6b3",
+              "c2e4",
+              "c8b7",
+              "d1d4",
+              "d8c8",
+              "c3d5",
+              "c8b8",
+              "d4d3",
+              "b3b2",
+              "e4e3",
+              "h8d8",
+              "h5f3",
+              "b6b5",
+              "e3e7",
+              "d8d5",
+              "d3d5",
+              "b5d5",
+              "f3d5",
+              "b2d4",
+              "f1f2",
+              "b7d5"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": -8
+            },
+            "depth": 19,
+            "nodes": 576173
+          },
+          "elapsedMs": 2186,
+          "lastInfo": "info depth 20 seldepth 40 multipv 1 score cp -14 upperbound nodes 960390 nps 441558 hashfull 179 time 2175 pv b5c3 e6d5",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        },
+        {
+          "policy": "previous-lite",
+          "line": {
+            "move": "b5c3",
+            "pv": [
+              "b5c3",
+              "e6d5",
+              "e1g1",
+              "d7g4",
+              "f1f3",
+              "g4c4",
+              "e2c4",
+              "d5c4",
+              "a1d1",
+              "d8c7",
+              "c3d5",
+              "c7b7",
+              "g6e4",
+              "b7a7",
+              "f3f7"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": -4
+            },
+            "depth": 13,
+            "nodes": 229625
+          },
+          "elapsedMs": 291,
+          "lastInfo": "info depth 13 seldepth 21 multipv 2 score cp -287 nodes 240166 nps 839741 hashfull 44 time 286 pv d5e6 d7b5 e2d2 d8c7 a1c1 c7b7 g6e4 b7a7 c1c7 c8b7 c7e7 g7b2 e4b7 b8b7 e7b7 a7b7 a3a4 b5e5 e1d1 b2a3",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        },
+        {
+          "policy": "singlepv-equal-work-lite",
+          "line": {
+            "move": "b5c3",
+            "pv": [
+              "b5c3",
+              "e6d5",
+              "e1g1",
+              "d7g4",
+              "f1f3",
+              "b8b6",
+              "c3d5",
+              "b6e6",
+              "d5e3",
+              "g7d4",
+              "g1h1",
+              "d4e3",
+              "g6f5",
+              "g4h5",
+              "f5h3",
+              "e6d6",
+              "e2e3",
+              "c8h3",
+              "g2h3",
+              "h5h3",
+              "h1g1",
+              "h3g4",
+              "a1c1"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": -9
+            },
+            "depth": 15,
+            "nodes": 194479
+          },
+          "elapsedMs": 295,
+          "lastInfo": "info depth 16 seldepth 24 multipv 1 score cp -6 lowerbound nodes 240034 nps 830567 hashfull 37 time 289 pv b5c3 e6d5",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        },
+        {
+          "policy": "singlepv-equal-work-full",
+          "line": {
+            "move": "b5c3",
+            "pv": [
+              "b5c3",
+              "e6d5",
+              "e1g1",
+              "b8b6",
+              "g6h5",
+              "d5d4",
+              "a1d1",
+              "d7e6",
+              "c3e4",
+              "c8b7",
+              "f1f7",
+              "e6e4",
+              "f7g7",
+              "e4e2",
+              "d1d4",
+              "d8c7",
+              "h5e2",
+              "b6e6",
+              "e2g4",
+              "e6e1",
+              "g1f2"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 2
+            },
+            "depth": 18,
+            "nodes": 240256
+          },
+          "elapsedMs": 519,
+          "lastInfo": "info depth 18 seldepth 22 multipv 1 score cp 2 nodes 240256 nps 468335 hashfull 40 time 513 pv b5c3 e6d5 e1g1 b8b6 g6h5 d5d4 a1d1 d7e6 c3e4 c8b7 f1f7 e6e4 f7g7 e4e2 d1d4 d8c7 h5e2 b6e6 e2g4 e6e1 g1f2",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        },
+        {
+          "policy": "current-lite",
+          "line": {
+            "move": "b5c3",
+            "pv": [
+              "b5c3",
+              "e6d5",
+              "e1g1",
+              "b8b6",
+              "g6h5",
+              "d7d6",
+              "a1d1",
+              "e7e6",
+              "g1h2",
+              "h8f8",
+              "c3e4",
+              "d6e5",
+              "f1f8",
+              "g7f8",
+              "b2b4",
+              "c8d7"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 9
+            },
+            "depth": 16,
+            "nodes": 297114
+          },
+          "elapsedMs": 631,
+          "lastInfo": "info depth 17 seldepth 26 multipv 1 score cp 4 upperbound nodes 480156 nps 769480 hashfull 80 time 624 pv b5c3 g7c3",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        }
+      ],
+      "reference": {
+        "line": {
+          "move": "b5c3",
+          "pv": [
+            "b5c3",
+            "e6d5",
+            "e1g1",
+            "b8b6",
+            "g6h5",
+            "d5d4",
+            "a1d1",
+            "d7e6",
+            "c3e4",
+            "d8c7",
+            "f1f7",
+            "e6e5",
+            "e2f2",
+            "c7b8",
+            "d1e1",
+            "g5g4",
+            "e4d2",
+            "b6f6",
+            "f7g7",
+            "f6f2",
+            "e1e5",
+            "f2d2",
+            "e5e7",
+            "d2b2",
+            "h5g4",
+            "c8g4",
+            "g7g4",
+            "h8d8",
+            "e7e4",
+            "d4d3",
+            "e4d4",
+            "d8d4",
+            "g4d4",
+            "d3d2",
+            "g1f1",
+            "b2b1",
+            "f1e2",
+            "d2d1r",
+            "d4d1",
+            "b1d1",
+            "e2d1",
+            "b8c7",
+            "a3a4"
+          ],
+          "score": {
+            "kind": "cp",
+            "value": -20
+          },
+          "depth": 24,
+          "nodes": 3315799
+        },
+        "elapsedMs": 8778,
+        "lastInfo": "info depth 25 seldepth 48 multipv 1 score cp -10 lowerbound nodes 4000468 nps 456257 hashfull 633 time 8768 pv b5c3 e6d5"
+      },
+      "referenceEvaluations": {
+        "b5c3": {
+          "move": "b5c3",
+          "pv": [
+            "b5c3",
+            "e6d5",
+            "e1g1",
+            "b8b6",
+            "g6h5",
+            "d5d4",
+            "a1d1",
+            "d7e6",
+            "c3e4",
+            "d8c7",
+            "f1f7",
+            "e6e5",
+            "e2f2",
+            "c7b8",
+            "d1e1",
+            "g5g4",
+            "e4d2",
+            "b6f6",
+            "f7g7",
+            "f6f2",
+            "e1e5",
+            "f2d2",
+            "e5e7",
+            "d2b2",
+            "h5g4",
+            "c8g4",
+            "g7g4",
+            "h8d8",
+            "e7e4",
+            "d4d3",
+            "e4d4",
+            "d8d4",
+            "g4d4",
+            "d3d2",
+            "g1f1",
+            "b2b1",
+            "f1e2",
+            "d2d1r",
+            "d4d1",
+            "b1d1",
+            "e2d1",
+            "b8c7",
+            "a3a4"
+          ],
+          "score": {
+            "kind": "cp",
+            "value": -20
+          },
+          "depth": 24,
+          "nodes": 3315799
+        }
+      }
+    },
+    {
+      "id": "004Op",
+      "fen": "2kr2r1/1bp4n/1pq1p2p/p1P5/1P3B2/P6P/5RP1/RB2Q1K1 w - - 3 26",
+      "rating": 2251,
+      "url": "https://lichess.org/training/004Op",
+      "measurements": [
+        {
+          "policy": "previous-lite",
+          "line": {
+            "move": "e1e2",
+            "pv": [
+              "e1e2",
+              "h7g5",
+              "g1h2",
+              "d8d4",
+              "c5b6",
+              "g5f3",
+              "f2f3",
+              "d4f4",
+              "b1a2",
+              "f4e4",
+              "e2f2",
+              "c6d6",
+              "h2h1"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 56
+            },
+            "depth": 13,
+            "nodes": 182397
+          },
+          "elapsedMs": 311,
+          "lastInfo": "info depth 13 seldepth 25 multipv 2 score cp 23 nodes 240217 nps 779925 hashfull 42 time 308 pv a1a2 h7g5 f4g5 g8g5 a2e2 b6c5 b1e4 c6d6 b4c5 d6c5 e4b7 c8b7 e2e6 d8d6 e6e8",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        },
+        {
+          "policy": "singlepv-equal-work-lite",
+          "line": {
+            "move": "e1e2",
+            "pv": [
+              "e1e2",
+              "h7g5",
+              "g1h2",
+              "d8d4"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 76
+            },
+            "depth": 3,
+            "nodes": 956
+          },
+          "elapsedMs": 324,
+          "lastInfo": "info depth 15 seldepth 28 multipv 1 score cp 40 upperbound nodes 240085 nps 745605 hashfull 46 time 322 pv e1e2 h7f6",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        },
+        {
+          "policy": "singlepv-equal-work-full",
+          "line": {
+            "move": "e1e2",
+            "pv": [
+              "e1e2",
+              "h7f6",
+              "c5b6",
+              "c6b6",
+              "g1h2",
+              "a5b4",
+              "a3b4",
+              "d8d1",
+              "f4e5",
+              "f6d7",
+              "b1e4",
+              "d1a1",
+              "e4b7",
+              "b6b7",
+              "e5a1",
+              "b7d5",
+              "e2a6",
+              "c8d8"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 45
+            },
+            "depth": 15,
+            "nodes": 121122
+          },
+          "elapsedMs": 551,
+          "lastInfo": "info depth 16 seldepth 29 multipv 1 score cp 38 lowerbound nodes 240000 nps 440366 hashfull 52 time 545 pv e1e2 h7f6",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        },
+        {
+          "policy": "current-lite",
+          "line": {
+            "move": "e1e2",
+            "pv": [
+              "e1e2",
+              "h7g5",
+              "g1h2",
+              "b6c5",
+              "b4c5",
+              "d8d4",
+              "b1a2",
+              "g5e4",
+              "a1b1",
+              "e4f2"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 41
+            },
+            "depth": 15,
+            "nodes": 268036
+          },
+          "elapsedMs": 626,
+          "lastInfo": "info depth 16 seldepth 30 multipv 1 score cp 43 upperbound nodes 480593 nps 772657 hashfull 88 time 622 pv e1e2 h7g5",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        },
+        {
+          "policy": "current-full",
+          "line": {
+            "move": "e1e2",
+            "pv": [
+              "e1e2",
+              "h7g5",
+              "g1h2",
+              "d8d4",
+              "a1a2",
+              "a5b4",
+              "a3b4",
+              "d4b4",
+              "e2f1",
+              "g5e4",
+              "b1e4",
+              "c6e4",
+              "f4h6",
+              "b6c5",
+              "f2f8",
+              "g8f8",
+              "f1f8",
+              "c8d7",
+              "a2f2",
+              "d7c6",
+              "h6f4",
+              "c6b6"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 30
+            },
+            "depth": 20,
+            "nodes": 960433
+          },
+          "elapsedMs": 2098,
+          "lastInfo": "info depth 20 seldepth 35 multipv 1 score cp 30 nodes 960433 nps 459097 hashfull 195 time 2092 pv e1e2 h7g5 g1h2 d8d4 a1a2 a5b4 a3b4 d4b4 e2f1 g5e4 b1e4 c6e4 f4h6 b6c5 f2f8 g8f8 f1f8 c8d7 a2f2 d7c6 h6f4 c6b6",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        }
+      ],
+      "reference": {
+        "line": {
+          "move": "e1e2",
+          "pv": [
+            "e1e2",
+            "h7g5",
+            "g1h2",
+            "d8d4",
+            "f4g3",
+            "b6c5",
+            "b4c5",
+            "g5e4",
+            "b1e4",
+            "c6e4",
+            "c5c6",
+            "b7c6",
+            "a1c1",
+            "e4e2",
+            "f2e2",
+            "c8d7",
+            "e2c2",
+            "d4d3",
+            "g3e5",
+            "d3d5",
+            "e5f4",
+            "e6e5",
+            "c2c6",
+            "e5f4",
+            "c6c7",
+            "d7e6",
+            "c1c6",
+            "d5d6",
+            "c6c4"
+          ],
+          "score": {
+            "kind": "cp",
+            "value": 26
+          },
+          "depth": 25,
+          "nodes": 3429269
+        },
+        "elapsedMs": 8465,
+        "lastInfo": "info depth 26 seldepth 42 multipv 1 score cp 26 upperbound nodes 4000396 nps 473027 hashfull 629 time 8457 pv e1e2 h7g5"
+      },
+      "referenceEvaluations": {
+        "e1e2": {
+          "move": "e1e2",
+          "pv": [
+            "e1e2",
+            "h7g5",
+            "g1h2",
+            "d8d4",
+            "f4g3",
+            "b6c5",
+            "b4c5",
+            "g5e4",
+            "b1e4",
+            "c6e4",
+            "c5c6",
+            "b7c6",
+            "a1c1",
+            "e4e2",
+            "f2e2",
+            "c8d7",
+            "e2c2",
+            "d4d3",
+            "g3e5",
+            "d3d5",
+            "e5f4",
+            "e6e5",
+            "c2c6",
+            "e5f4",
+            "c6c7",
+            "d7e6",
+            "c1c6",
+            "d5d6",
+            "c6c4"
+          ],
+          "score": {
+            "kind": "cp",
+            "value": 26
+          },
+          "depth": 25,
+          "nodes": 3429269
+        }
+      }
+    },
+    {
+      "id": "01jRL",
+      "fen": "r5k1/4p1b1/p2qN1p1/1p1P3p/1Pp3b1/Q1N3P1/P4rBP/4R2K b - - 3 30",
+      "rating": 2260,
+      "url": "https://lichess.org/training/01jRL",
+      "measurements": [
+        {
+          "policy": "singlepv-equal-work-lite",
+          "line": {
+            "move": "f2g2",
+            "pv": [
+              "f2g2",
+              "c3e4",
+              "d6d5",
+              "e6f4",
+              "g2g3",
+              "a3g3",
+              "d5c6",
+              "h2h3",
+              "g4f5",
+              "g3g2",
+              "a8d8",
+              "f4g6",
+              "c6g6",
+              "g2g6",
+              "f5g6",
+              "e4c5",
+              "g6f5"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 662
+            },
+            "depth": 20,
+            "nodes": 240189
+          },
+          "elapsedMs": 359,
+          "lastInfo": "info depth 20 seldepth 22 multipv 1 score cp 662 nodes 240189 nps 678500 hashfull 56 time 354 pv f2g2 c3e4 d6d5 e6f4 g2g3 a3g3 d5c6 h2h3 g4f5 g3g2 a8d8 f4g6 c6g6 g2g6 f5g6 e4c5 g6f5",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        },
+        {
+          "policy": "singlepv-equal-work-full",
+          "line": {
+            "move": "f2g2",
+            "pv": [
+              "f2g2",
+              "h1g2",
+              "g7c3",
+              "a3c3",
+              "d6d5",
+              "g2g1",
+              "g4e6",
+              "h2h4",
+              "e6h3",
+              "c3c2",
+              "d5d6",
+              "g1h2",
+              "h3f5",
+              "c2e2",
+              "c4c3",
+              "e2e7",
+              "d6e7",
+              "e1e7",
+              "c3c2",
+              "e7b7",
+              "a6a5",
+              "b4a5"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 806
+            },
+            "depth": 23,
+            "nodes": 240001
+          },
+          "elapsedMs": 530,
+          "lastInfo": "info depth 23 seldepth 27 multipv 1 score cp 806 nodes 240001 nps 457144 hashfull 44 time 525 pv f2g2 h1g2 g7c3 a3c3 d6d5 g2g1 g4e6 h2h4 e6h3 c3c2 d5d6 g1h2 h3f5 c2e2 c4c3 e2e7 d6e7 e1e7 c3c2 e7b7 a6a5 b4a5",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        },
+        {
+          "policy": "current-lite",
+          "line": {
+            "move": "f2g2",
+            "pv": [
+              "f2g2",
+              "h1g2",
+              "g7c3",
+              "a3c3",
+              "d6d5",
+              "g2g1",
+              "g4e6",
+              "h2h4",
+              "a8f8",
+              "e1e5",
+              "d5d1",
+              "e5e1",
+              "d1d6",
+              "e1e5",
+              "f8d8",
+              "c3e1"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 685
+            },
+            "depth": 25,
+            "nodes": 480478
+          },
+          "elapsedMs": 676,
+          "lastInfo": "info depth 25 seldepth 28 multipv 1 score cp 685 nodes 480478 nps 714997 hashfull 99 time 672 pv f2g2 h1g2 g7c3 a3c3 d6d5 g2g1 g4e6 h2h4 a8f8 e1e5 d5d1 e5e1 d1d6 e1e5 f8d8 c3e1",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        },
+        {
+          "policy": "current-full",
+          "line": {
+            "move": "f2g2",
+            "pv": [
+              "f2g2",
+              "h1g2",
+              "g7c3",
+              "a3c3",
+              "d6d5",
+              "g2g1",
+              "g4e6",
+              "c3e5",
+              "d5e5",
+              "e1e5",
+              "e6f5",
+              "e5e7",
+              "c4c3",
+              "e7e1",
+              "g8f7",
+              "g1f2",
+              "a8c8"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 815
+            },
+            "depth": 27,
+            "nodes": 960105
+          },
+          "elapsedMs": 2010,
+          "lastInfo": "info depth 27 seldepth 31 multipv 1 score cp 815 nodes 960105 nps 478616 hashfull 175 time 2006 pv f2g2 h1g2 g7c3 a3c3 d6d5 g2g1 g4e6 c3e5 d5e5 e1e5 e6f5 e5e7 c4c3 e7e1 g8f7 g1f2 a8c8",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        },
+        {
+          "policy": "previous-lite",
+          "line": {
+            "move": "f2g2",
+            "pv": [
+              "f2g2",
+              "e6f4",
+              "g2f2",
+              "c3e4",
+              "d6b6",
+              "d5d6",
+              "e7d6",
+              "f4g6",
+              "b6b7",
+              "a3e3",
+              "g4f3",
+              "h1g1",
+              "f3e4",
+              "e3f2",
+              "e4g6"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 685
+            },
+            "depth": 18,
+            "nodes": 204317
+          },
+          "elapsedMs": 347,
+          "lastInfo": "info depth 19 seldepth 22 multipv 2 score cp 433 upperbound nodes 240283 nps 702581 hashfull 46 time 342 pv g4f3 g2f3",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        }
+      ],
+      "reference": {
+        "line": {
+          "move": "f2g2",
+          "pv": [
+            "f2g2",
+            "h1g2",
+            "g7c3",
+            "a3c3",
+            "d6d5",
+            "g2g1",
+            "g4e6",
+            "c3e5",
+            "d5e5",
+            "e1e5",
+            "g8f7",
+            "e5e3",
+            "a8c8",
+            "e3c3",
+            "e6f5",
+            "g1f2",
+            "g6g5",
+            "f2e3",
+            "h5h4",
+            "e3d4",
+            "f7g6",
+            "c3a3",
+            "h4g3",
+            "a3a6",
+            "e7e6"
+          ],
+          "score": {
+            "kind": "cp",
+            "value": 831
+          },
+          "depth": 33,
+          "nodes": 4000316
+        },
+        "elapsedMs": 8466,
+        "lastInfo": "info depth 33 seldepth 36 multipv 1 score cp 831 nodes 4000316 nps 472850 hashfull 648 time 8460 pv f2g2 h1g2 g7c3 a3c3 d6d5 g2g1 g4e6 c3e5 d5e5 e1e5 g8f7 e5e3 a8c8 e3c3 e6f5 g1f2 g6g5 f2e3 h5h4 e3d4 f7g6 c3a3 h4g3 a3a6 e7e6"
+      },
+      "referenceEvaluations": {
+        "f2g2": {
+          "move": "f2g2",
+          "pv": [
+            "f2g2",
+            "h1g2",
+            "g7c3",
+            "a3c3",
+            "d6d5",
+            "g2g1",
+            "g4e6",
+            "c3e5",
+            "d5e5",
+            "e1e5",
+            "g8f7",
+            "e5e3",
+            "a8c8",
+            "e3c3",
+            "e6f5",
+            "g1f2",
+            "g6g5",
+            "f2e3",
+            "h5h4",
+            "e3d4",
+            "f7g6",
+            "c3a3",
+            "h4g3",
+            "a3a6",
+            "e7e6"
+          ],
+          "score": {
+            "kind": "cp",
+            "value": 831
+          },
+          "depth": 33,
+          "nodes": 4000316
+        }
+      }
+    },
+    {
+      "id": "019vo",
+      "fen": "8/5ppp/8/5KPP/5P2/4k3/8/8 b - - 0 41",
+      "rating": 2354,
+      "url": "https://lichess.org/training/019vo",
+      "measurements": [
+        {
+          "policy": "singlepv-equal-work-full",
+          "line": {
+            "move": "g7g6",
+            "pv": [
+              "g7g6",
+              "h5g6",
+              "h7g6",
+              "f5g4",
+              "e3f2",
+              "f4f5",
+              "f2e3",
+              "f5g6",
+              "f7g6",
+              "g4g3",
+              "e3e4",
+              "g3g4"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 0
+            },
+            "depth": 30,
+            "nodes": 240031
+          },
+          "elapsedMs": 148,
+          "lastInfo": "info depth 30 seldepth 36 multipv 1 score cp 0 nodes 240031 nps 1666881 hashfull 6 time 144 pv g7g6 h5g6 h7g6 f5g4 e3f2 f4f5 f2e3 f5g6 f7g6 g4g3 e3e4 g3g4",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        },
+        {
+          "policy": "current-lite",
+          "line": {
+            "move": "g7g6",
+            "pv": [
+              "g7g6",
+              "h5g6",
+              "h7g6",
+              "f5g4",
+              "e3f2",
+              "f4f5",
+              "f2e3",
+              "f5g6",
+              "f7g6",
+              "g4g3",
+              "e3e4",
+              "g3g4"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 0
+            },
+            "depth": 43,
+            "nodes": 480272
+          },
+          "elapsedMs": 241,
+          "lastInfo": "info depth 43 seldepth 15 multipv 1 score cp 0 nodes 480272 nps 2009506 hashfull 14 time 239 pv g7g6 h5g6 h7g6 f5g4 e3f2 f4f5 f2e3 f5g6 f7g6 g4g3 e3e4 g3g4",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        },
+        {
+          "policy": "current-full",
+          "line": {
+            "move": "g7g6",
+            "pv": [
+              "g7g6",
+              "h5g6",
+              "h7g6",
+              "f5g4",
+              "e3f2",
+              "f4f5",
+              "f2e3",
+              "f5g6",
+              "f7g6",
+              "g4g3",
+              "e3e4",
+              "g3g4",
+              "e4e5",
+              "g4g3"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 0
+            },
+            "depth": 48,
+            "nodes": 960284
+          },
+          "elapsedMs": 495,
+          "lastInfo": "info depth 48 seldepth 35 multipv 1 score cp 0 nodes 960284 nps 1951796 hashfull 24 time 492 pv g7g6 h5g6 h7g6 f5g4 e3f2 f4f5 f2e3 f5g6 f7g6 g4g3 e3e4 g3g4 e4e5 g4g3",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        },
+        {
+          "policy": "previous-lite",
+          "line": {
+            "move": "g7g6",
+            "pv": [
+              "g7g6",
+              "h5g6",
+              "h7g6",
+              "f5g4",
+              "e3f2",
+              "f4f5",
+              "f2e3",
+              "f5g6",
+              "f7g6",
+              "g4g3",
+              "e3e4",
+              "g3g4",
+              "e4e5",
+              "g4g3",
+              "e5f5",
+              "g3f3",
+              "f5g5",
+              "f3g3",
+              "g5f5",
+              "g3f3",
+              "g6g5",
+              "f3g3",
+              "g5g4",
+              "g3g2",
+              "f5f4",
+              "g2f2",
+              "f4g5"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 6
+            },
+            "depth": 14,
+            "nodes": 155084
+          },
+          "elapsedMs": 153,
+          "lastInfo": "info depth 15 seldepth 38 multipv 2 score cp -56 upperbound nodes 240056 nps 1611114 hashfull 15 time 149 pv e3e2 h5h6",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        },
+        {
+          "policy": "singlepv-equal-work-lite",
+          "line": {
+            "move": "g7g6",
+            "pv": [
+              "g7g6",
+              "h5g6",
+              "h7g6",
+              "f5g4",
+              "e3f2",
+              "f4f5",
+              "f2e3",
+              "f5g6",
+              "f7g6",
+              "g4g3",
+              "e3e4",
+              "g3g4"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 0
+            },
+            "depth": 31,
+            "nodes": 240088
+          },
+          "elapsedMs": 111,
+          "lastInfo": "info depth 31 seldepth 29 multipv 1 score cp 0 nodes 240088 nps 2202642 hashfull 6 time 109 pv g7g6 h5g6 h7g6 f5g4 e3f2 f4f5 f2e3 f5g6 f7g6 g4g3 e3e4 g3g4",
+          "referenceLoss": 0,
+          "referenceContradiction": false,
+          "agreesWithReference": true
+        }
+      ],
+      "reference": {
+        "line": {
+          "move": "g7g6",
+          "pv": [
+            "g7g6",
+            "h5g6",
+            "h7g6",
+            "f5g4",
+            "e3f2",
+            "f4f5",
+            "f2e3",
+            "f5g6",
+            "f7g6",
+            "g4g3",
+            "e3e4",
+            "g3g4",
+            "e4e5",
+            "g4g3",
+            "e5f5",
+            "g3g2",
+            "f5g5",
+            "g2g3",
+            "g5f5",
+            "g3f3",
+            "g6g5",
+            "f3g3",
+            "g5g4",
+            "g3h2",
+            "f5e4",
+            "h2g2",
+            "e4f4",
+            "g2f2",
+            "g4g3",
+            "f2g2",
+            "f4g4",
+            "g2g1",
+            "g4h3",
+            "g1h1",
+            "h3h4",
+            "h1g1"
+          ],
+          "score": {
+            "kind": "cp",
+            "value": 0
+          },
+          "depth": 64,
+          "nodes": 4000682
+        },
+        "elapsedMs": 1522,
+        "lastInfo": "info depth 64 seldepth 39 multipv 1 score cp 0 nodes 4000682 nps 2635495 hashfull 61 time 1518 pv g7g6 h5g6 h7g6 f5g4 e3f2 f4f5 f2e3 f5g6 f7g6 g4g3 e3e4 g3g4 e4e5 g4g3 e5f5 g3g2 f5g5 g2g3 g5f5 g3f3 g6g5 f3g3 g5g4 g3h2 f5e4 h2g2 e4f4 g2f2 g4g3 f2g2 f4g4 g2g1 g4h3 g1h1 h3h4 h1g1"
+      },
+      "referenceEvaluations": {
+        "g7g6": {
+          "move": "g7g6",
+          "pv": [
+            "g7g6",
+            "h5g6",
+            "h7g6",
+            "f5g4",
+            "e3f2",
+            "f4f5",
+            "f2e3",
+            "f5g6",
+            "f7g6",
+            "g4g3",
+            "e3e4",
+            "g3g4",
+            "e4e5",
+            "g4g3",
+            "e5f5",
+            "g3g2",
+            "f5g5",
+            "g2g3",
+            "g5f5",
+            "g3f3",
+            "g6g5",
+            "f3g3",
+            "g5g4",
+            "g3h2",
+            "f5e4",
+            "h2g2",
+            "e4f4",
+            "g2f2",
+            "g4g3",
+            "f2g2",
+            "f4g4",
+            "g2g1",
+            "g4h3",
+            "g1h1",
+            "h3h4",
+            "h1g1"
+          ],
+          "score": {
+            "kind": "cp",
+            "value": 0
+          },
+          "depth": 64,
+          "nodes": 4000682
+        }
+      }
+    }
+  ],
+  "summary": [
+    {
+      "policy": "previous-lite",
+      "positions": 8,
+      "referenceAgreement": 8,
+      "within30cp": 8,
+      "referenceContradictions": 0,
+      "meanReferenceLoss": 0,
+      "meanElapsedMs": 275.625
+    },
+    {
+      "policy": "singlepv-equal-work-lite",
+      "positions": 8,
+      "referenceAgreement": 8,
+      "within30cp": 8,
+      "referenceContradictions": 0,
+      "meanReferenceLoss": 0,
+      "meanElapsedMs": 277.75
+    },
+    {
+      "policy": "singlepv-equal-work-full",
+      "positions": 8,
+      "referenceAgreement": 8,
+      "within30cp": 8,
+      "referenceContradictions": 0,
+      "meanReferenceLoss": 0,
+      "meanElapsedMs": 432.625
+    },
+    {
+      "policy": "current-lite",
+      "positions": 8,
+      "referenceAgreement": 8,
+      "within30cp": 8,
+      "referenceContradictions": 0,
+      "meanReferenceLoss": 0,
+      "meanElapsedMs": 549.75
+    },
+    {
+      "policy": "current-full",
+      "positions": 8,
+      "referenceAgreement": 8,
+      "within30cp": 8,
+      "referenceContradictions": 0,
+      "meanReferenceLoss": 0,
+      "meanElapsedMs": 1708.125
+    }
+  ]
+}
