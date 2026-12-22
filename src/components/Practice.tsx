@@ -4,9 +4,10 @@ import { Chess, type Color } from 'chess.js';
 import { ArrowClockwise, CheckCircle, Clock, Lightbulb, Target, Trophy } from '@phosphor-icons/react';
 import { Board } from './Board';
 import { engine } from '../lib/engine';
-import { detectMotif, lineToSan, playUci, sanFor, moveLoss } from '../lib/analysis';
+import { detectMotif, lineToSan, playUci, sanFor } from '../lib/analysis';
 import { allPuzzles, orderedPuzzles } from '../lib/progress';
 import { previousPracticeHelp } from '../lib/practice-evidence';
+import { evaluateTrainingMoves, trustedTrainingSearch } from '../lib/training-analysis';
 import type { Progress, Puzzle } from '../lib/types';
 import { distinctSuccesses, nextTransfer, puzzleTheme, themeNames, transferPuzzles, puzzleSource } from '../lib/transfer';
 import { skillNames } from '../lib/types';
@@ -55,12 +56,9 @@ export function Practice({ progress, onAttempt, ready, initialId }: { initialId?
       let bestMove = solution;
       let pv = variation;
       // Re-analyse saved/generated tasks rather than treating one stored move as the only truth.
-      const best = await engine.search(fen, { nodes: 160000, signal });
+      const { best, actual: [actual], losses: [loss] } = await evaluateTrainingMoves(engine.search.bind(engine), fen, [move], { nodes: 160000, signal });
       if (signal.aborted) return;
       bestMove = best.move; pv = best.pv; setSolution(bestMove); setVariation(pv); setLineFen(fen); setChecked(true);
-      const actual = move === bestMove ? best : await engine.search(fen, { nodes: 160000, move, signal });
-      if (signal.aborted) return;
-      const loss = moveLoss(best.score, actual.score);
       const correct = loss <= 30;
       setStability(best.score.kind !== 'mate' || actual.score.kind === 'mate');
       if (correct) {
@@ -70,7 +68,7 @@ export function Practice({ progress, onAttempt, ready, initialId }: { initialId?
         const log = [...playedLine, played.san];
         if (count < (puzzle.decisions ?? 1) && !game.isGameOver()) {
           setFen(game.fen()); setMessage('قرار قوي. المحرك بيحسب رد الخصم؛ بعدها كمّل أنت.');
-          const reply = await engine.search(game.fen(), { nodes: 160000, signal });
+          const reply = await trustedTrainingSearch(engine.search.bind(engine), game.fen(), { nodes: 160000, signal });
           if (signal.aborted) return;
           log.push(playUci(game, reply.move).san);
           setFen(game.fen()); setPlayedLine(log);

@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js';
-import { playUci, moveLoss } from './analysis';
+import { playUci } from './analysis';
+import { evaluateTrainingMoves } from './training-analysis';
 import type { StockfishEngine } from './engine';
 import { transferPuzzles } from './transfer';
 import type { CalculationResult, Progress } from './types';
@@ -23,10 +24,8 @@ export async function assessCalculation(engine: StockfishEngine, taskId: string,
   const game = calculationPosition(taskId, []); const losses: number[] = [], bests: string[] = [];
   for (const move of line) {
     if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
-    const best = await engine.search(game.fen(), { nodes: 160000, signal });
-    const actual = best.move === move ? best : await engine.search(game.fen(), { nodes: 160000, move, signal });
-    if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
-    losses.push(moveLoss(best.score, actual.score));
+    const { best, losses: [loss] } = await evaluateTrainingMoves(engine.search.bind(engine), game.fen(), [move], { nodes: 160000, signal });
+    losses.push(loss);
     bests.push(best.move); playUci(game, move);
   }
   return { id: crypto.randomUUID(), taskId, at: Date.now(), line: [...line], losses, bests };

@@ -13,15 +13,15 @@ async function start(page: Page) {
   await page.getByRole('button', { name: 'ابدأ جلستي مع المدرب', exact: true }).click();
   await taskDetails(page);await page.getByLabel('تهديد الخصم وردّه', { exact: true }).check();
 }
-async function options(page: Page, modal = false) {
+async function options(page: Page, modal = false, nodes = 160000) {
   const fen = await page.locator(modal ? '.coach-explorer .board' : '.coach-exercise .board').getAttribute('data-fen');
-  return page.evaluate(async fen => {
+  return page.evaluate(async ({fen, nodes}) => {
     const path = '/src/lib/'; const { engine } = await import(path + 'engine.ts');
     const chessPath = '/node_modules/chess.js/dist/esm/chess.js'; const { Chess } = await import(chessPath);
-    const game = new Chess(fen); const best = await engine.search(fen, { nodes: 160000 });
+    const game = new Chess(fen); const best = await engine.search(fen, { nodes });
     const moves = game.moves({ verbose: true }).map((m: { from: string; to: string; promotion?: string }) => m.from + m.to + (m.promotion ?? ''));
     return { best: best.move, other: moves.find((m: string) => m !== best.move) };
-  }, fen);
+  }, {fen, nodes});
 }
 async function solve(page: Page) {
   const choice = await options(page); await move(page, choice.other); await taskDetails(page);
@@ -60,9 +60,19 @@ test('one candidate can be committed, still requires a reply, and survives reloa
   await page.locator('.coach-hub').screenshot({path:'artifacts/coach-single-candidate.png'});
   await page.getByRole('button', {name:'اختار المرشح 1',exact:true}).click();
   await expect(page.getByRole('button', {name:'راجع قراري وتوقّعي',exact:true})).toBeDisabled();
-  await move(page, (await options(page)).best);
+  await move(page, (await options(page, false, 640000)).best);
   await taskDetails(page);
   await page.getByRole('button', {name:'راجع قراري وتوقّعي',exact:true}).click();
+  const uncertain = page.getByRole('alert').filter({hasText: 'التحليل لسه غير كافي'});
+  await expect(page.locator('.coach-dialogue .eyebrow').or(uncertain)).toBeVisible();
+  if (await uncertain.isVisible()) {
+    // A borderline prediction may change after deeper analysis; it must remain unscored.
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('naqlah:progress:v1')!).coachAttempts)).toHaveLength(0);
+    await page.getByRole('button', {name:'غيّر توقع الرد',exact:true}).click();
+    await move(page, (await options(page, false, 1600000)).best);
+    await taskDetails(page);
+    await page.getByRole('button', {name:'راجع قراري وتوقّعي',exact:true}).click();
+  }
   await expect(page.locator('.coach-dialogue .eyebrow')).toHaveText('مراجعة مدرّبك');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('naqlah:progress:v1')!).coachAttempts);
   expect(saved).toHaveLength(1);

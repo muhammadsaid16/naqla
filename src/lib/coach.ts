@@ -7,6 +7,7 @@ import { effectiveMastery, weakestSkill, completeDaily } from './learning';
 import { allPuzzles, localDate, orderedPuzzles, recordAttempt } from './progress';
 import { nextTransfer, puzzleTheme, transferPuzzles, practicalForms } from './transfer';
 import { canCountPractice, observedToday, positionKey, previousPracticeHelp } from './practice-evidence';
+import { evaluateTrainingMoves } from './training-analysis';
 export { positionKey } from './practice-evidence';
 import type { CoachAttempt, CoachFocus, EngineLine, Progress, Puzzle, Review, Skill } from './types';
 
@@ -99,17 +100,19 @@ function searchLoss(best: EngineLine, actual: EngineLine) {
 }
 export async function assessCoach(engine: StockfishEngine, task: CoachTask, input: Pick<CoachAttempt, 'candidates' | 'played' | 'prediction' | 'focus' | 'hintLevel'>, signal?: AbortSignal) {
   const game = new Chess(task.puzzle.fen);
-  const best = await engine.search(game.fen(), { nodes: 160000, signal });
-  const actual = input.played === best.move ? best : await engine.search(game.fen(), { nodes: 160000, move: input.played, signal });
-  const candidateLosses = await Promise.all(input.candidates.map(async move => move === input.played ? searchLoss(best, actual) : move === best.move ? 0 : searchLoss(best, await engine.search(game.fen(), { nodes: 160000, move, signal }))));
+  const search = engine.search.bind(engine);
+  const graded = await evaluateTrainingMoves(search, game.fen(), input.candidates, { nodes: 160000, signal });
+  const best = graded.best, actual = graded.actual[input.candidates.indexOf(input.played)];
+  if (!actual) throw new Error('اختار نقلة من مرشحيك الأول.');
+  const candidateLosses = graded.losses;
   playUci(game, input.played);
   let reply: EngineLine | null = null;
   let replyLoss: number | null = null;
   if (!game.isGameOver()) {
     if (!input.prediction) throw new Error('اختار توقعك لرد الخصم الأول.');
-    reply = await engine.search(game.fen(), { nodes: 160000, signal });
-    const predicted = input.prediction === reply.move ? reply : await engine.search(game.fen(), { nodes: 160000, move: input.prediction, signal });
-    replyLoss = searchLoss(reply, predicted);
+    const response = await evaluateTrainingMoves(search, game.fen(), [input.prediction], { nodes: 160000, signal });
+    reply = response.best;
+    replyLoss = response.losses[0];
   } else if (input.prediction !== null) throw new Error('الموقف انتهى ومفيش رد للخصم.');
   if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
   const result: CoachAttempt = { ...input, candidates: [...input.candidates], id: crypto.randomUUID(), at: Date.now(),
