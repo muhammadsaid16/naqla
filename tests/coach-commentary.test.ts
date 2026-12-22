@@ -16,7 +16,7 @@ describe('original contextual coach commentary',()=>{
   expect(Object.values(coachLines).flat().length).toBeGreaterThanOrEqual(150);
   for(const [kind,lines] of Object.entries(coachLines)){
    expect(new Set(lines).size).toBe(lines.length);expect(lines.length).toBeGreaterThanOrEqual(4);
-   const c=addComment([],'game',0,{kind:kind as keyof typeof coachLines,vars:{move:'Nf3',piece:'الحصان',captured:'الفيل',square:'f3',from:'g1'}},'chatty')[0];
+   const c=addComment([],'game',0,{kind:kind as keyof typeof coachLines,vars:{move:'Nf3',piece:'الحصان',captured:'الفيل',square:'f3',from:'g1',attacker:'الفيل',advice:'تفصيلة متحققة على الرقعة.'}},'chatty')[0];
    expect(c.text).not.toMatch(/\{\w+\}/);expect(c.text.length).toBeLessThan(700);
   }
  });
@@ -48,7 +48,7 @@ describe('original contextual coach commentary',()=>{
  it('warns about a real attacked piece, with its correct square, but prioritizes check',()=>{
   expect(opponentComment(new Chess(warningFen),'w')).toMatchObject({kind:'threat',square:'c4',piece:'n',vars:{square:'c4',piece:'الحصان'}});
   const checked=new Chess('4r1k1/8/5p2/3p4/2N5/8/8/4K3 w - - 0 12');
-  expect(opponentComment(checked,'w')).toEqual({kind:'check'});
+  expect(opponentComment(checked,'w')).toMatchObject({kind:'check',vars:{advice:expect.stringContaining('الرخ على e8')}});
  });
  it('praises a piece escape only after an actual warning and when no legal capture remains',()=>{
   const feed=addComment([],'opponent',22,{kind:'threat',square:'c4',piece:'n'},'chatty');

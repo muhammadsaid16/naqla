@@ -16,7 +16,7 @@ export function CoachConversation({comments,frequency,onFrequency,busy,canAsk,he
       {visible.length>shown&&<details className="comment-transcript"><summary><ChatCircleText size={18}/>سجل التعليقات ({visible.length})</summary><ol aria-label="تعليقات المدرب السابقة">{visible.slice(0,-shown).map(comment=><li key={comment.key}>{comment.text}</li>)}</ol><p className="caption-2 muted">آخر ٤٠ تعليقًا في المباراة الحالية. التراجع يحذف تعليقات النقلات اللي رجّعتها.</p></details>}
     </>}
     <p className="caption-2 muted">{automatic?'هنقف عند القرارات المهمة. اسألني في أي دور ليك.':'التلميحات عند طلبك؛ التعليقات بتراجع اللي حصل على الرقعة.'}</p>
-    {frequency!=='off'&&<p className="caption-2 muted">تنبيه القطع المهددة بيتسجّل كمساعدة. التعليقات بتشتغل على جهازك.</p>}
+    {frequency!=='off'&&<p className="caption-2 muted">تنبيه القطع المهددة وعرض ردود المحرك بيتسجّلوا كمساعدة. التعليقات بتشتغل على جهازك.</p>}
     <button type="button" className="button secondary" disabled={busy||!canAsk} onClick={onAsk}>{helpLevel?'التلميح التالي':'اسأل مدربي'}</button>
     {helpText&&<p className="inline-note body-6" aria-live="polite">{helpText} · المساعدة مسجلة.</p>}
   </section>;

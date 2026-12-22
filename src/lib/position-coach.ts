@@ -1,8 +1,9 @@
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
+import { positionFacts } from './coach-context';
 
 const names: Record<PieceSymbol, string> = { k:'الملك', q:'الوزير', r:'الرخ', b:'الفيل', n:'الحصان', p:'البيدق' };
 const values: Record<PieceSymbol, number> = { k:100, q:9, r:5, b:3, n:3, p:1 };
-export type PositionAdvice = { kind:'check'|'threat'|'opening'|'middle'|'endgame'|'finished'; text:string; square?:Square; piece?:PieceSymbol };
+export type PositionAdvice = { kind:'check'|'threat'|'opening'|'middle'|'endgame'|'finished'; text:string; square?:Square; piece?:PieceSymbol; topic?:string };
 
 /** Legal next-turn captures, not pseudo-legal attacks by pinned pieces. */
 export function captureRisks(game:Chess, color:Color) {
@@ -26,10 +27,15 @@ export function positionPhase(game:Chess):'opening'|'middle'|'endgame' {
 }
 
 /** First hint: observable facts, no engine answer and no generic tactical alarm. */
-export function positionAdvice(game:Chess):PositionAdvice {
+function primaryAdvice(game:Chess):PositionAdvice {
   if(game.isGameOver())return {kind:'finished',text:'الموقف انتهى. نقدر نراجع النقلات ونختار موقفًا نتعلّم منه.'};
   const color=game.turn(), legal=game.moves({verbose:true});
-  if(game.isCheck())return {kind:'check',text:`ملكك في كش فعلًا. عندك ${legal.length} رد قانوني؛ قارن الخروج بالملك أو أخذ المهاجم أو حجب خطه حسب المتاح.`};
+  if(game.isCheck()){
+    const king=game.board().flat().find(p=>p?.color===color&&p.type==='k')!;
+    const checkers=game.attackers(king.square,color==='w'?'b':'w');
+    const attackers=checkers.map(square=>`${names[game.get(square)!.type]} على ${square}`).join(' و');
+    return {kind:'check',text:`ملكك على ${king.square} في ${checkers.length>1?'كش مزدوج':'كش'} من ${attackers}. ${legal.length===1?'عندك رد قانوني واحد بس':`عندك ${legal.length} رد قانوني`}${checkers.length>1?'؛ لازم تحرّك الملك.':'؛ قارن حركة الملك وأخذ المهاجم وحجب الخط حسب المتاح.'}`};
+  }
   const risk=captureRisks(game,color)[0];
   if(risk)return {kind:'threat',text:`${names[risk.captured!]} على ${risk.to} تحت هجوم من ${names[risk.piece]} على ${risk.from}. احسب نتيجة الأخذ؛ ممكن تحمي القطعة أو تحرّكها أو تلاقي رد أقوى. الهجوم وحده مش إثبات إنك خسرتها.`,square:risk.to,piece:risk.captured};
   const promotion=legal.find(m=>m.promotion);
@@ -54,6 +60,17 @@ export function positionAdvice(game:Chess):PositionAdvice {
   const open=rooks.find(r=>!game.board().flat().some(p=>p?.type==='p'&&p.square[0]===r!.square[0]));
   if(open)return {kind:'middle',text:`رخك على ${open.square} موجود في عمود مفتوح من البيادق. شوف مربعات دخوله وتعاون باقي القطع معاه، واحسب رد الخصم.`,square:open.square,piece:'r'};
   return {kind:'middle',text:'ملكك مش في كش، ومفيش أخذ مباشر يستدعي التنبيه بالمعيار الحالي. قارن نشاط قطعك والسيطرة على المركز، وبعدين اختبر فكرتك قدام أقوى رد للخصم.'};
+}
+
+/** Rotate verified topics; checks, capture risks and immediate promotions stay first. */
+export function positionAdvice(game:Chess, recentTopics:readonly string[]=[]):PositionAdvice {
+  const primary=primaryAdvice(game);
+  if(['check','threat','finished'].includes(primary.kind) || game.moves({verbose:true}).some(m=>m.promotion))return primary;
+  const phase=positionPhase(game), facts=positionFacts(game,phase);
+  const base={...primary,topic:`phase:${phase}`};
+  const candidates=phase==='opening'?[base,...facts.map(f=>({...f,kind:phase}))]:[...facts.map(f=>({...f,kind:phase})),base];
+  // Least recently discussed topic, with board priority breaking ties.
+  return candidates.reduce((best,next)=>recentTopics.lastIndexOf(next.topic)<recentTopics.lastIndexOf(best.topic)?next:best);
 }
 
 /** Explain the engine's legal first move, without inventing a positional cause. */

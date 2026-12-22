@@ -67,7 +67,7 @@ export function Play({ ready, onReview, onTrain, notify, onOpening, onLesson, on
   const commentFrequencyRef=useRef(commentFrequency);
   function changeCommentFrequency(value:CommentaryFrequency){commentFrequencyRef.current=value;setCommentFrequency(value);try{localStorage.setItem('naqlah:coach-comments:v1',value);}catch{notify('تعذّر حفظ إعداد التعليقات.');}}
   function updateComments(value:CoachComment[]){commentsRef.current=value;setComments(value);}
-  function comment(event:string,ply:number,spec:Parameters<typeof addComment>[3]){const previous=commentsRef.current;const next=addComment(previous,`${gameId.current}:${event}`,ply,spec,commentFrequencyRef.current);if(next!==previous){updateComments(next);if(spec.kind==='threat')setAssisted(true);}}
+  function comment(event:string,ply:number,spec:Parameters<typeof addComment>[3]){const previous=commentsRef.current;const next=addComment(previous,`${gameId.current}:${event}`,ply,spec,commentFrequencyRef.current);if(next!==previous){updateComments(next);if(spec.kind==='threat'||spec.kind==='continuation')setAssisted(true);}}
   function resetComments(){updateComments([]);}
 
   const [botId,setBotId]=useState<string|null>(botById(saved.botId??undefined)?.id??null);
@@ -161,7 +161,7 @@ export function Play({ ready, onReview, onTrain, notify, onOpening, onLesson, on
   useEffect(()=>{
     if(mode!=='coach'||variant!=='standard'||menu!=='game'||!matchStarted.current)return;
     if(!commentsRef.current.length)comment('welcome',0,{kind:'welcome'});
-    const spec=opponentComment(game.current,color);
+    const spec=opponentComment(game.current,color,commentsRef.current);
     if(spec)comment(`opponent-${game.current.history().length}`,game.current.history().length,spec);
   },[mode,gameVersion,menu,commentFrequency]);
   useEffect(()=>{
@@ -183,7 +183,7 @@ export function Play({ ready, onReview, onTrain, notify, onOpening, onLesson, on
       const result = selected ? await chooseBotMove(engine,game.current,selected,botRank,signal) : await engine.search(game.current.fen(), { nodes: level===20?1200000:120000, movetime:level===20?10000:3000, skill: level, signal, history: engineHistory(game.current) });
       if (signal.aborted) return;
       playUci(game.current, variantChoice(game.current,variant,result.move)); setFen(game.current.fen());
-      if(mode==='coach'&&variant==='standard'){const spec=opponentComment(game.current,color);if(spec)comment(`opponent-${game.current.history().length}`,game.current.history().length,spec);}
+      if(mode==='coach'&&variant==='standard'){const spec=opponentComment(game.current,color,commentsRef.current);if(spec)comment(`opponent-${game.current.history().length}`,game.current.history().length,spec);}
       setError('');
     } catch (e) { if (!signal.aborted) setError(e instanceof Error ? e.message : 'تعذّر إكمال نقلة المحرك.'); }
     finally { if (!signal.aborted) { busyRef.current = false; setBusy(''); } }
