@@ -9,6 +9,7 @@ import { detectMotif, lineToSan, playUci, sanFor } from '../lib/analysis';
 import { allPuzzles, orderedPuzzles } from '../lib/progress';
 import { previousPracticeHelp } from '../lib/practice-evidence';
 import { evaluateTrainingMoves, trustedTrainingSearch } from '../lib/training-analysis';
+import { checkGeneratedAttempt } from '../lib/puzzle-quality';
 import type { Progress, Puzzle } from '../lib/types';
 import { distinctSuccesses, nextTransfer, puzzleTheme, themeNames, transferPuzzles, puzzleSource } from '../lib/transfer';
 import { skillNames } from '../lib/types';
@@ -61,7 +62,8 @@ export function Practice({ progress, onAttempt, ready, initialId }: { initialId?
       let pv = variation;
       // Re-analyse saved/generated tasks rather than treating one stored move as the only truth.
       const position = currentPosition();
-      const { best, actual: [actual], losses: [loss] } = await evaluateTrainingMoves(engine.search.bind(engine), fen, [move], { nodes: 160000, signal, history: engineHistory(position) });
+      const options={ nodes: 160000, signal, history: engineHistory(position) };
+      const { best, actual: [actual], losses: [loss] } = puzzle.source==='game'?await checkGeneratedAttempt(engine,puzzle,fen,move,options):await evaluateTrainingMoves(engine.search.bind(engine), fen, [move], options);
       if (signal.aborted) return;
       bestMove = best.move; pv = best.pv; setSolution(bestMove); setVariation(pv); setLineFen(fen); setChecked(true);
       const correct = loss <= 30;

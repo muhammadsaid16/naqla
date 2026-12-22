@@ -65,9 +65,9 @@ describe('verified tactical coverage and unknown evidence', () => {
       best: line('e2e4', cp(200)), actual: line('a2a3', cp(0)), loss: 200, grade: 'mistake', motif, stable: true, createdAt: 1};
     expect(summarizeGame([review]).skill).toBeUndefined();
     const saved = addReview(freshProgress(), review);
-    expect(saved.puzzles[0].diagnostic).toBe(false);
-    expect(recordAttempt(saved, saved.puzzles[0], true, false).skills).toEqual(saved.skills);
-    const {diagnostic: _, ...legacyPuzzle} = saved.puzzles[0];
+    expect(saved.puzzles).toEqual([]);
+    const legacyPuzzle={...starterPuzzles[0],id:'game-unknown',fen,solution:'e2e4',line:['e2e4'],source:'game' as const};
+    expect(recordAttempt(saved, {...legacyPuzzle,diagnostic:false}, true, false).skills).toEqual(saved.skills);
     expect(recordAttempt(saved, legacyPuzzle, true, false).skills).toEqual(saved.skills);
     expect(parseProgress(JSON.parse(JSON.stringify(saved)))).toEqual(saved);
     expect(diagnosticMotif({...motif, kind: 'calculation'})).toBe(false);
@@ -77,19 +77,19 @@ describe('verified tactical coverage and unknown evidence', () => {
 describe('independent learning evidence', () => {
   const now = new Date(2026, 11, 21, 12).getTime();
   const puzzle = starterPuzzles[0];
-  it('logs twenty immediate repeats but awards one observation and a one-day interval', () => {
+  it('logs twenty immediate repeats but awards one observation and one FSRS update', () => {
     let p = freshProgress();
     for (let i = 0; i < 20; i++) p = recordAttempt(p, puzzle, true, false, now);
-    expect(p.schedules[puzzle.id]).toMatchObject({attempts: 20, successes: 1, repetitions: 1, interval: 1});
+    expect(p.schedules[puzzle.id]).toMatchObject({attempts: 20, successes: 1, repetitions: 1,memory:{reps:1}});
     expect(p.skills[puzzle.skill].successes).toBe(1);
     expect(p.skills[puzzle.skill].ratedAttempts).toBe(1);
     expect(parseProgress(JSON.parse(JSON.stringify(p)))).toEqual(p);
   });
   it('deduplicates by position across IDs and preserves spacing during early next-day practice', () => {
     const one = recordAttempt(freshProgress(), puzzle, true, false, now);
-    const two = recordAttempt(one, puzzle, true, false, now + 86400000);
-    const early = recordAttempt(two, {...puzzle, id: 'alias'}, true, false, now + 2 * 86400000);
-    expect(two.schedules[puzzle.id].interval).toBe(3);
+    const two = recordAttempt(one, puzzle, true, false, one.schedules[puzzle.id].due);
+    const early = recordAttempt(two, {...puzzle, id: 'alias'}, true, false, one.schedules[puzzle.id].due + 86400000);
+    expect(two.schedules[puzzle.id].memory!.reps).toBe(2);
     expect(early.skills).toEqual(two.skills);
     expect(early.schedules.alias.due).toBe(two.schedules[puzzle.id].due);
   });

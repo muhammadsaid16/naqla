@@ -9,8 +9,11 @@ import { nextTransfer, puzzleTheme, transferPuzzles, practicalForms } from './tr
 import { canCountPractice, observedToday, positionKey, previousPracticeHelp } from './practice-evidence';
 import { evaluateTrainingMoves } from './training-analysis';
 import { engineHistory } from './engine-position';
+import { weaknessProfile, puzzlePattern, recordPattern } from './weakness-profile';
+import { compareReview } from './move-comparison';
+import { generatedPuzzle,validateGeneratedRoot,validateGeneratedLesson } from './puzzle-quality';
 export { positionKey } from './practice-evidence';
-import type { CoachAttempt, CoachFocus, EngineLine, Progress, Puzzle, Review, Skill } from './types';
+import type { CoachAttempt, CoachFocus, EngineLine, PatternKind, Progress, Puzzle, Review, Skill } from './types';
 
 export const focusNames: Record<CoachFocus, string> = { checks: 'الكش وأمان الملك', captures: 'الأخذ والقطع المكشوفة', threats: 'تهديد الخصم وردّه' };
 function countedToday(progress: Progress, fen: string, now: number) {
@@ -40,8 +43,10 @@ export function coachProfile(progress: Progress) {
     if (!a.counted || a.hintLevel > 0 || seen.has(key)) return false;
     seen.add(key); return true;
   }).slice(0, 20);
+  const patterns=weaknessProfile(progress),patternFocus=patterns.find(p=>p.recurring)??null;
   return {
-    skill: diagnostic.filter(a => a.replyLoss !== null).length >= 3 && diagnostic.filter(a => a.replyLoss !== null && a.replyLoss > 30).length > diagnostic.filter(a => a.replyLoss !== null).length / 2 ? 'calculation' as Skill : weakestSkill(progress),
+    patterns,patternFocus,
+    skill: patternFocus?.skill??(diagnostic.filter(a => a.replyLoss !== null).length >= 3 && diagnostic.filter(a => a.replyLoss !== null && a.replyLoss > 30).length > diagnostic.filter(a => a.replyLoss !== null).length / 2 ? 'calculation' as Skill : weakestSkill(progress)),
     observations: attempts.length,
     independent: new Set(attempts.filter(independentCoach).map(a => positionKey(a.fen))).size,
     helped: recent.filter(a => a.hintLevel > 0).length,
@@ -55,6 +60,11 @@ export function coachProfile(progress: Progress) {
   };
 }
 export type CoachTask = { puzzle: Puzzle; kind: 'review' | 'transfer'; sourceFen: string | null; reason: string; repeated: boolean; assistance: number };
+function matchesPattern(puzzle:Puzzle,pattern:PatternKind):boolean {
+  if(pattern!=='reply')return puzzlePattern(puzzle)===pattern;
+  // Reply training needs a live opponent decision, not an immediate mate.
+  try{const game=new Chess(puzzle.fen);playUci(game,puzzle.solution);return !game.isGameOver()&&game.moves().length>1;}catch{return false;}
+}
 export function coachSession(progress: Progress, initialId?: string, now = Date.now()): CoachTask[] {
   const heldout = new Set(Object.values(practicalForms).flat().map(p => positionKey(p.fen)));
   const ordered = orderedPuzzles(progress, now).filter(p => !heldout.has(positionKey(p.fen)));
@@ -64,25 +74,26 @@ export function coachSession(progress: Progress, initialId?: string, now = Date.
   const sourceReview = progress.reviews.find(r => `game-${r.id}` === initialId);
   const primary = ordered.find(p => p.id === initialId)
     ?? (sourceReview ? ordered.find(p => p.source === 'game' && positionKey(p.fen) === positionKey(sourceReview.fen)) ?? ordered.find(p => positionKey(p.fen) === positionKey(sourceReview.fen)) : undefined)
+    ?? pool.find(p => profile.patternFocus&&matchesPattern(p,profile.patternFocus.pattern))
     ?? pool.find(p => p.source === 'game')
     ?? pool.find(p => p.id.startsWith('rush-') || p.id.startsWith('level-'))
     ?? pool.find(p => p.skill === profile.skill) ?? pool[0];
   const transfer = nextTransfer(progress, primary) ?? transferPuzzles.find(p => p.skill === primary.skill && positionKey(p.fen) !== positionKey(primary.fen));
   const tasks: CoachTask[] = [{ puzzle: primary, kind: 'review', sourceFen: null,
     repeated: countedToday(progress, primary.fen, now), assistance: previousCoachHelp(progress, primary.fen, now),
-    reason: primary.id.startsWith('level-') ? 'موقف من مكتبة مستويات الألغاز. هنراجع قرارك ونختبر الحساب قبل كشف الحل.' : primary.id.startsWith('rush-') ? 'موقف من أخطاء سباق الألغاز. هنراجعه بهدوء ونختبر الحساب قبل كشف الحل.' : primary.source === 'game' ? 'موقف من خطأ محفوظ في لعبك، عشان نراجع قرارك قبل كشف البديل.' : `اختيار مبني على تقدير المهارة ومحاولاتك${profile.observations < 3 ? '؛ لسه بنجمع أدلة عن مستواك' : ''}.` }];
+    reason: profile.patternFocus&&matchesPattern(primary,profile.patternFocus.pattern)?`تركيز على ${profile.patternFocus.label}: عندنا ${profile.patternFocus.total} مواقف مختلفة، منها ${profile.patternFocus.misses} محتاجة مراجعة. هنختبر الفكرة في موقف جديد.`:primary.id.startsWith('level-') ? 'موقف من مكتبة مستويات الألغاز. هنراجع قرارك ونختبر الحساب قبل كشف الحل.' : primary.id.startsWith('rush-') ? 'موقف من أخطاء سباق الألغاز. هنراجعه بهدوء ونختبر الحساب قبل كشف الحل.' : primary.source === 'game' ? 'موقف من خطأ محفوظ في لعبك، عشان نراجع قرارك قبل كشف البديل.' : `اختيار مبني على تقدير المهارة ومحاولاتك${profile.observations < 3 ? '؛ لسه بنجمع أدلة عن مستواك' : ''}.` }];
   if (transfer && positionKey(transfer.fen) !== positionKey(primary.fen)) tasks.push({ puzzle: transfer, kind: 'transfer', sourceFen: primary.fen, repeated: countedToday(progress, transfer.fen, now), assistance: previousCoachHelp(progress, transfer.fen, now), reason: puzzleTheme(primary) === puzzleTheme(transfer) ? 'نفس الفكرة في موقف مختلف. هنقيس قرارك وتوقعك قبل كشف أي حل.' : 'تطبيق مختلف لنفس المهارة؛ النمط التكتيكي ممكن يختلف. هنقيس قرارك وتوقعك قبل كشف الحل.' });
   return tasks;
 }
 export function gameLesson(reviews: Review[]) {
-  const eligible = reviews.filter(r => r.stable && r.loss >= 60 && diagnosticMotif(r.motif));
+  const eligible = reviews.filter(r => r.stable && r.loss >= 60 && diagnosticMotif(r.motif)&&generatedPuzzle(r));
   const groups = new Map<Review['motif']['kind'], Review[]>();
   for (const r of eligible) groups.set(r.motif.kind, [...(groups.get(r.motif.kind) ?? []), r]);
   const group = [...groups.values()].sort((a, b) => b.length - a.length || Math.max(...b.map(r => r.loss)) - Math.max(...a.map(r => r.loss)))[0];
   if (!group) return null;
   const evidence = [...group].sort((a, b) => b.loss - a.loss).slice(0, 2);
   return { title: evidence[0].motif.title, count: group.length, total: reviews.length, evidence,
-    puzzleId: `game-${evidence[0].id}`, advice: evidence[0].motif.explanation };
+    puzzleId: `game-${evidence[0].id}`, advice: compareReview(evidence[0])?.text??evidence[0].motif.explanation };
 }
 export function coachHint(fen: string, best: EngineLine, level: number): { text: string; move?: string } {
   if (level <= 1) {
@@ -101,8 +112,10 @@ function searchLoss(best: EngineLine, actual: EngineLine) {
 }
 export async function assessCoach(engine: StockfishEngine, task: CoachTask, input: Pick<CoachAttempt, 'candidates' | 'played' | 'prediction' | 'focus' | 'hintLevel'>, signal?: AbortSignal) {
   const game = new Chess(task.puzzle.fen);
+  if(task.puzzle.source==='game')validateGeneratedRoot(task.puzzle);
   const search = engine.search.bind(engine);
   const graded = await evaluateTrainingMoves(search, game.fen(), input.candidates, { nodes: 160000, signal, history: engineHistory(game) });
+  if(task.puzzle.source==='game')validateGeneratedLesson(task.puzzle,game.fen(),graded.best);
   const best = graded.best, actual = graded.actual[input.candidates.indexOf(input.played)];
   if (!actual) throw new Error('اختار نقلة من مرشحيك الأول.');
   const candidateLosses = graded.losses;
@@ -142,8 +155,9 @@ export function saveCoachAttempt(progress: Progress, result: CoachAttempt): Prog
   if (result.kind === 'transfer' && !progress.coachAttempts.some(a => a.kind === 'review' && positionKey(a.fen) === positionKey(result.sourceFen!) && localDate(a.at) === localDate(result.at))) return progress;
   const correct = result.loss <= 30 && (result.replyLoss === null || result.replyLoss <= 30);
   const already = !canCountPractice(progress, puzzle, result.at, correct);
-  let next = already ? progress : recordAttempt(progress, puzzle, correct, result.hintLevel > 0, result.at);
+  let next = already ? progress : recordAttempt(progress, puzzle, correct, result.hintLevel > 0, result.at,result.loss<=30);
   if (!already) next = { ...next, schedules: { ...next.schedules, [puzzle.id]: { ...next.schedules[puzzle.id], coachDay: localDate(result.at), coachPosition: positionKey(result.fen) } } };
+  if(!already&&result.hintLevel===0&&result.replyLoss!==null)next={...next,patternAttempts:recordPattern(next.patternAttempts??[],{fen:result.fen,pattern:'reply',correct:result.replyLoss<=30,at:result.at})};
   next = { ...next, coachAttempts: [...next.coachAttempts, { ...result, counted: !already }].slice(-100), sessions: [...new Set([...next.sessions, localDate(result.at)])].slice(-366) };
   if (result.kind === 'transfer') next = completeDaily(next, 'coach', 'session', result.at);
   return next;

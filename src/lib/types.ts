@@ -7,6 +7,9 @@ export type EngineLine = { move: string; pv: string[]; score: EngineScore; depth
 export type Grade = 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder';
 export type Motif = { kind: 'mate' | 'fork' | 'pin' | 'skewer' | 'discovered' | 'hanging' | 'capture' | 'promotion' | 'calculation' | 'unknown'; skill: Skill; title: string; explanation: string; squares: string[] };
 export type Review = {
+  assisted?: boolean;
+  alternatives?: EngineLine[];
+  critical?: 'check' | 'promotion' | 'only-move' | 'narrow-choice';
   source?: 'import' | 'training';
   gameId?: string;
   id: string;
@@ -40,7 +43,10 @@ export type Puzzle = {
   createdAt: number;
   decisions?: number;
 };
-export type Schedule = { due: number; interval: number; ease: number; repetitions: number; attempts: number; successes: number; position?: string; evidenceAt?: number; helpDay?: string; coachDay?: string; coachPosition?: string; coachHelpDay?: string; coachHintLevel?: number };
+export type MemoryState = { version:1; stability:number; difficulty:number; elapsed_days:number; scheduled_days:number; learning_steps:number; reps:number; lapses:number; state:number; due:number; last_review:number };
+export type PatternKind = 'fork'|'pin'|'skewer'|'discovered'|'hanging'|'mate'|'promotion'|'capture'|'reply';
+export type PatternAttempt = { fen:string; pattern:PatternKind; correct:boolean; at:number };
+export type Schedule = { due: number; interval: number; ease: number; repetitions: number; attempts: number; successes: number; memory?:MemoryState; position?: string; evidenceAt?: number; helpDay?: string; coachDay?: string; coachPosition?: string; coachHelpDay?: string; coachHintLevel?: number };
 export type SkillRecord = { successes: number; failures: number; rating?: number; ratingDeviation?: number; ratedAttempts?: number };
 export type OpeningRecord = {
   studied: boolean;
@@ -72,6 +78,7 @@ export type CoachAttempt = {
 export type PlanItem = { id: string; kind: 'puzzle' | 'lesson' | 'opening' | 'game' | 'endgame' | 'coach'; target: string; label: string };
 export type DailyPlan = { items: PlanItem[]; done: string[] };
 export type Progress = {
+  patternAttempts?: PatternAttempt[];
   rushRuns: import('./training-types').RushRun[];
   visionRuns: import('./training-types').VisionRun[];
   version: 1;

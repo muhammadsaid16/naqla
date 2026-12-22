@@ -65,7 +65,8 @@ describe('personal coach evidence and persistence', () => {
     expect(repeatedAfterPruning.skills).toEqual(once.skills);
     expect(repeatedAfterPruning.coachAttempts[0].counted).toBe(false);
     expect(independentCoach(twice.coachAttempts[1])).toBe(false);
-    const tomorrow = saveCoachAttempt(twice, attempt({ at: at + 86400000 }));
+    const early=saveCoachAttempt(twice,attempt({at:at+86400000}));expect(early.skills.safety.successes).toBe(1);
+    const tomorrow = saveCoachAttempt(twice, attempt({ at: once.schedules[puzzle.id].due }));
     expect(tomorrow.skills.safety.successes).toBe(2);
   });
   it('requires the source review before recording a transfer and completing the daily coach task', () => {

@@ -42,12 +42,12 @@ describe('verified tactical explanations', () => {
 
 describe('learning and spaced repetition', () => {
   const now = 1700000000000;
-  it('schedules independent success after 1 day, 3 days, then increasing intervals', () => {
+  it('uses FSRS memory states and increasing intervals for due independent successes', () => {
     const one = scheduleAttempt(undefined, true, false, now);
     const two = scheduleAttempt(one, true, false, one.due);
     const three = scheduleAttempt(two, true, false, two.due);
-    expect(one.due - now).toBe(86400000);
-    expect(two.interval).toBe(3);
+    expect(one.due - now).toBe(one.memory!.scheduled_days*86400000);
+    expect(two.interval).toBeGreaterThan(one.interval);
     expect(three.interval).toBeGreaterThan(two.interval);
     expect(three.successes).toBe(3);
   });
@@ -80,9 +80,9 @@ describe('move assessment and generated exercises', () => {
     expect(review.color).toBe('b'); expect(review.loss).toBe(230); expect(review.stable).toBe(true);
     expect(search.mock.calls.map(c => c[1].nodes)).toEqual([240000, 240000, 800000, 800000]);
     const updated = addReview(freshProgress(), review);
-    expect(updated.puzzles).toHaveLength(1);
-    expect(updated.puzzles[0].solution).toBe('e7e5');
-    expect(addReview(updated, { ...review, id: 'duplicate' }).puzzles).toHaveLength(1);
+    expect(updated.puzzles).toHaveLength(0); // An unexplained opening delta is not a focused puzzle.
+    expect(updated.reviews).toHaveLength(1);
+    expect(addReview(updated, { ...review, id: 'duplicate' }).puzzles).toHaveLength(0);
   });
   it('retains uncertain reviews without turning them into exercises', async () => {
     const search = vi.fn()

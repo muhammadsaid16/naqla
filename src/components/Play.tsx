@@ -204,6 +204,7 @@ export function Play({ ready, onReview, onTrain, notify, onOpening, onLesson, on
       if(variant!=='standard'){await botMove(signal);return;}
       const review = await reviewMove(engine, before, move, ply, signal, engineHistory(game.current, ply - 1));
       if (signal.aborted) return;
+      review.assisted=assisted;
       if(mode==='coach')for(const spec of playerComments(review,previousMove,commentsRef.current))comment(`player-${ply}`,ply,spec);
       review.gameId = gameId.current; if (scenario || variant!=='standard') review.source = 'training';
       setReviews(previous => [...previous, review]);

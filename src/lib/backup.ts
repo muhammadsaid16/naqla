@@ -10,6 +10,8 @@ import { validCoachAttempt } from './coach';
 import { validMatch, validCup } from './play-modes';
 import { botById } from './bots';
 import { validGameEvidence } from './coach-insights';
+import { validMemory } from './memory-scheduler';
+import { validPatternAttempt } from './weakness-profile';
 import type { Progress, Puzzle, Review } from './types';
 
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -26,6 +28,9 @@ export function validPuzzle(v: Puzzle): boolean {
 }
 const validLine = (v: Review['best']) => !!v && move(v.move) && Array.isArray(v.pv) && v.pv.length <= 256 && v.pv.every(move) && v.score && ['cp','mate'].includes(v.score.kind) && Number.isFinite(v.score.value) && nonnegative(v.depth) && nonnegative(v.nodes);
 export function validReview(v: Review): boolean {
+  if(v?.assisted!==undefined&&typeof v.assisted!=='boolean')return false;
+  if(v?.critical!==undefined&&!['check','promotion','only-move','narrow-choice'].includes(v.critical))return false;
+  if(v?.alternatives!==undefined&&(!Array.isArray(v.alternatives)||v.alternatives.length>3||!v.alternatives.every(validLine)))return false;
   if (v?.source !== undefined && !['import','training'].includes(v.source)) return false;
   if (v?.gameId !== undefined && (typeof v.gameId !== 'string' || !v.gameId.length || v.gameId.length > 150)) return false;
   return !!v && text(v.id) && validFen(v.fen) && move(v.played) && text(v.san) && ['w','b'].includes(v.color) && nonnegative(v.ply) && validLine(v.best) && validLine(v.actual) && nonnegative(v.loss) && ['best','good','inaccuracy','mistake','blunder'].includes(v.grade) && typeof v.stable === 'boolean' && nonnegative(v.createdAt) && !!v.motif && ['mate','fork','pin','skewer','discovered','hanging','capture','promotion','calculation','unknown'].includes(v.motif.kind) && ['tactics','safety','calculation','endgame'].includes(v.motif.skill) && text(v.motif.title) && text(v.motif.explanation) && Array.isArray(v.motif.squares) && v.motif.squares.every(s => typeof s === 'string' && /^[a-h][1-8]$/.test(s));
@@ -38,6 +43,10 @@ export function parseProgress(value: unknown): Progress {
   if(training.visionRuns!==undefined&&(!Array.isArray(training.visionRuns)||training.visionRuns.length>30||!training.visionRuns.every(validVisionRun)||new Set(training.visionRuns.map(r=>r.id)).size!==training.visionRuns.length))throw new Error('سجل رؤية الرقعة غير صالح.');
   base.rushRuns=training.rushRuns??[];base.visionRuns=training.visionRuns??[];
   const data = value as unknown as Progress;
+  if(data.patternAttempts!==undefined){
+    if(!Array.isArray(data.patternAttempts)||data.patternAttempts.length>500||!data.patternAttempts.every(validPatternAttempt))throw new Error('سجل الأنماط التدريبية غير صالح.');
+    base.patternAttempts=data.patternAttempts;
+  }
   if (data.games !== undefined && (!Array.isArray(data.games) || data.games.length > 100 || !data.games.every(validGameEvidence) || new Set(data.games.map(g => g.id + ':' + g.color)).size !== data.games.length)) throw new Error('سجل افتتاحيات المباريات غير صالح.');
   base.games = data.games ?? [];
   if(data.matches!==undefined&&(!Array.isArray(data.matches)||data.matches.length>100||!data.matches.every(validMatch)||new Set(data.matches.map(m=>m.id)).size!==data.matches.length))throw new Error('سجل المباريات غير صالح.');
@@ -63,6 +72,7 @@ export function parseProgress(value: unknown): Progress {
   }
   if (Object.keys(data.schedules).length > 5000) throw new Error('ملف المراجعات أكبر من الحد المسموح.');
   for (const [id, s] of Object.entries(data.schedules)) {
+    if(s?.memory!==undefined&&!validMemory(s.memory))throw new Error('حالة ذاكرة التمرين غير صالحة.');
     if (!s || ![s.due,s.interval,s.ease,s.repetitions,s.attempts,s.successes].every(nonnegative) || s.successes > s.attempts) throw new Error('مواعيد المراجعة غير صالحة.');
     if ((s.position !== undefined && (typeof s.position !== 'string' || s.position.length > 120 || !validFen(s.position + ' 0 1'))) || (s.evidenceAt !== undefined && !nonnegative(s.evidenceAt)) || (s.helpDay !== undefined && (typeof s.helpDay !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s.helpDay)))) throw new Error('أدلة مراجعة التمرين غير صالحة.');
     if (s.coachDay !== undefined || s.coachPosition !== undefined || s.coachHelpDay !== undefined || s.coachHintLevel !== undefined) {

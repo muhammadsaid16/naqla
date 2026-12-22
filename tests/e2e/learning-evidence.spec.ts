@@ -23,7 +23,8 @@ test('real Stockfish practice preserves one mastery observation across restart a
   await page.getByRole('button',{name:'أعد التمرين من البداية',exact:true}).click();await solve(page);
   await page.reload();await selectPuzzle(page);await solve(page);
   const after=await saved(page);
-  expect(after.schedules['mate-back-rank']).toMatchObject({attempts:3,successes:1,repetitions:1,interval:1});
+  expect(after.schedules['mate-back-rank']).toMatchObject({attempts:3,successes:1,repetitions:1,memory:{reps:1}});
+  expect(after.schedules['mate-back-rank'].memory).toEqual(first.schedules['mate-back-rank'].memory);
   expect(after.schedules['mate-back-rank'].due).toBe(first.schedules['mate-back-rank'].due);
   expect(after.skills).toEqual(first.skills);
   expect(errors).toEqual([]);
