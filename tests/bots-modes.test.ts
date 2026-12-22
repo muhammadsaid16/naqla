@@ -29,6 +29,23 @@ describe('bot catalogue and bounded strength',()=>{
  it('never selects illegal moves or sacrifices master strength for a personality bonus',()=>{const fen=new Chess().fen(),lines=[line('e2e4',100),line('d2d4',80),line('e2e5',1000)];for(const random of [0,.5,.999])expect(selectBotLine(fen,lines,bots[64],65,()=>random).move).toBe('e2e4');expect(()=>selectBotLine(fen,[line('e2e5',100)],bots[0],1)).toThrow();});
  it('allows a measured inferior choice at low ranks',()=>{const result=selectBotLine(new Chess().fen(),[line('e2e4',100),line('a2a3',-100)],bots[0],1,()=>.999);expect(result.move).toBe('a2a3');});
  it('uses completed independent results only for adaptive strength',()=>{expect(recommendedRank([])).toBe(12);expect(recommendedRank([match({assisted:true,botRank:65})])).toBe(12);expect(recommendedRank([match({result:'*',botRank:65})])).toBe(12);expect(recommendedRank([match({result:'0-1',botRank:12})])).toBe(9);expect(recommendBot(freshProgress()).rank).toBe(12);});
+ it('never lowers the initial recommendation for a win or raises it for a loss, at any opponent strength or colour',()=>{
+  for(let opponent=1;opponent<=65;opponent++)for(const color of ['w','b'] as const){
+   expect(recommendedRank([match({color,botRank:opponent,result:color==='w'?'1-0':'0-1'})])).toBeGreaterThanOrEqual(12);
+   expect(recommendedRank([match({color,botRank:opponent,result:color==='w'?'0-1':'1-0'})])).toBeLessThanOrEqual(12);
+  }
+ });
+ it('weights surprise rather than pulling the learner toward the opponent after every result',()=>{
+  const outcome=(botRank:number,result:MatchRecord['result'])=>recommendedRank([match({botRank,result})]);
+  expect(outcome(1,'1-0')).toBeLessThan(outcome(65,'1-0'));
+  expect(outcome(65,'0-1')).toBeGreaterThan(outcome(1,'0-1'));
+  expect(outcome(1,'1/2-1/2')).toBeLessThanOrEqual(12);
+  expect(outcome(65,'1/2-1/2')).toBeGreaterThanOrEqual(12);
+  for(const result of ['1-0','0-1','1/2-1/2'] as const){
+   const history=Array.from({length:100},(_,i)=>match({id:'adaptive-'+i,botRank:result==='1-0'?65:1,result}));
+   expect(recommendedRank(history)).toBeGreaterThanOrEqual(1);expect(recommendedRank(history)).toBeLessThanOrEqual(65);
+  }
+ });
 });
 describe('history, cup and backup invariants',()=>{
  it('updates one active match and freezes its completed outcome',()=>{let p=recordMatch(freshProgress(),match({result:'*'}));p=recordMatch(p,match({result:'1-0',assisted:true}));p=recordMatch(p,match({result:'0-1',updatedAt:100}));expect(p.matches).toHaveLength(1);expect(p.matches[0].result).toBe('1-0');expect(p.matches[0].assisted).toBe(true);expect(parseProgress(p).matches).toEqual(p.matches);});

@@ -39,8 +39,14 @@ export function recommendedRank(matches: MatchRecord[]): number {
   const recent=matches.filter(m=>m.botId && m.variant==='standard' && m.mode!=='friend' && m.result!=='*' && !m.assisted).slice(-12);
   if(!recent.length)return 12;
   let rank=12;
-  for(const match of recent){const won=match.result===(match.color==='w'?'1-0':'0-1');const draw=match.result==='1/2-1/2';rank=Math.max(1,Math.min(65,Math.round((rank+match.botRank)/2)+(won?3:draw?0:-3)));}
-  return rank;
+  for(const match of recent){
+    const score=match.result==='1/2-1/2'?.5:Number(match.result===(match.color==='w'?'1-0':'0-1'));
+    const expected=1/(1+10**((estimatedBotElo(match.botRank)-estimatedBotElo(rank))/400));
+    // Equal-strength wins/losses move three ranks; an expected result moves less.
+    // Retain fractions until the final recommendation so small updates can accumulate.
+    rank=Math.max(1,Math.min(65,rank+6*(score-expected)));
+  }
+  return Math.round(rank);
 }
 export function recommendBot(progress: Progress) { const rank=recommendedRank(progress.matches);return bots.find(b=>!b.adaptive&&b.rank===rank)!; }
 export function botSettings(rank: number) {
