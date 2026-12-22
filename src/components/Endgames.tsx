@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Color } from 'chess.js';
 import { Board } from './Board';
 import { engine } from '../lib/engine';
+import { engineHistory } from '../lib/engine-position';
 import { playUci, reviewMove } from '../lib/analysis';
 import { endgameAdvice, endgameDrills, endgamePosition, newEndgameRun, type EndgameDrill } from '../lib/endgames';
 import type { EndgameRun, Progress } from '../lib/types';
@@ -45,7 +46,7 @@ function EndgameSession({initial,ready,onSave,onBack,onRestart}:{initial:Endgame
     if(!existing){controller.current?.abort();controller.current=new AbortController();}
     const signal=existing??controller.current!.signal;
     busyRef.current=true;setBusy('الخصم بيحسب دفاعه…');setError('');
-    try{const result=await engine.search(game.fen(),{nodes:160000,signal});if(signal.aborted)return;playUci(game,result.move);setFen(game.fen());setHint(undefined);}
+    try{const result=await engine.search(game.fen(),{nodes:160000,signal,history:engineHistory(game)});if(signal.aborted)return;playUci(game,result.move);setFen(game.fen());setHint(undefined);}
     catch(e){if(!signal.aborted)setError((e as Error).message);}
     finally{if(!signal.aborted){busyRef.current=false;setBusy('');}}
   }
@@ -57,7 +58,7 @@ function EndgameSession({initial,ready,onSave,onBack,onRestart}:{initial:Endgame
     busyRef.current=true;setBusy('بنراجع الحصار…');setError('');setHint(undefined);setFen(game.fen());
     try{
       if(!game.isGameOver()) {
-        const review=await reviewMove(engine,before,move,history.length+1,ctrl.signal);
+        const review=await reviewMove(engine,before,move,history.length+1,ctrl.signal,engineHistory(game,history.length));
         if(ctrl.signal.aborted)return;
         setFeedback(review.actual.score.kind==='mate'&&review.actual.score.value>0?'المحرك لسه شايف مات في الاستمرار المحسوب. حافظ على الحصار واحسب دفاع الخصم.':review.loss>=130?'المحرك لقى مسارًا أقوى. راجع أمان القطعة ومربعات هروب الملك، أو استخدم التراجع للتعلّم.':'كمّل بناء الحصار وخلّي ملكك يشارك.');
         await botMove(ctrl.signal);
@@ -69,7 +70,7 @@ function EndgameSession({initial,ready,onSave,onBack,onRestart}:{initial:Endgame
     if(!ready||busyRef.current||ended||game.turn()!==drill.color)return;
     controller.current?.abort();const ctrl=new AbortController();controller.current=ctrl;
     busyRef.current=true;setBusy('بندور على تلميح…');setError('');
-    try{const result=await engine.search(game.fen(),{nodes:160000,signal:ctrl.signal});if(ctrl.signal.aborted)return;setHint(result.move);setAssisted(true);setFeedback('ركّز على القطعة المظللة، واحسب مربع الوصول. المحاولة الحالية بمساعدة.');}
+    try{const result=await engine.search(game.fen(),{nodes:160000,signal:ctrl.signal,history:engineHistory(game)});if(ctrl.signal.aborted)return;setHint(result.move);setAssisted(true);setFeedback('ركّز على القطعة المظللة، واحسب مربع الوصول. المحاولة الحالية بمساعدة.');}
     catch(e){if(!ctrl.signal.aborted)setError((e as Error).message);}
     finally{if(!ctrl.signal.aborted){busyRef.current=false;setBusy('');}}
   }

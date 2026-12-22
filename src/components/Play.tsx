@@ -23,6 +23,7 @@ import { recognizeOpening } from '../lib/openings';
 import { validReview } from '../lib/backup';
 import { Modal } from './Modal';
 import { engine } from '../lib/engine';
+import { engineHistory } from '../lib/engine-position';
 import { brilliantEvidence, playUci, reviewMove, uci } from '../lib/analysis';
 import type { GameEvidence, Review, Progress, MatchRecord, PlayMode, Variant } from '../lib/types';
 
@@ -175,11 +176,11 @@ export function Play({ ready, onReview, onTrain, notify, onOpening, onLesson, on
     const own = !existingSignal;
     if (own) { controller.current?.abort(); controller.current = new AbortController(); }
     const signal = existingSignal ?? controller.current!.signal;
-    if (isEnded || !!variantWinner(game.current,variant) || mode==='friend' || game.current.turn() === color || signal.aborted || pendingRef.current) return;
+    if (game.current.isGameOver() || isEnded || !!variantWinner(game.current,variant) || mode==='friend' || game.current.turn() === color || signal.aborted || pendingRef.current) return;
     busyRef.current = true; setBusy('Stockfish بيفكّر في رده…');
     try {
       const selected=botById(botId??undefined);
-      const result = selected ? await chooseBotMove(engine,game.current,selected,botRank,signal) : await engine.search(game.current.fen(), { nodes: level===20?1200000:120000, movetime:level===20?10000:3000, skill: level, signal });
+      const result = selected ? await chooseBotMove(engine,game.current,selected,botRank,signal) : await engine.search(game.current.fen(), { nodes: level===20?1200000:120000, movetime:level===20?10000:3000, skill: level, signal, history: engineHistory(game.current) });
       if (signal.aborted) return;
       playUci(game.current, variantChoice(game.current,variant,result.move)); setFen(game.current.fen());
       if(mode==='coach'&&variant==='standard'){const spec=opponentComment(game.current,color);if(spec)comment(`opponent-${game.current.history().length}`,game.current.history().length,spec);}
@@ -201,7 +202,7 @@ export function Play({ ready, onReview, onTrain, notify, onOpening, onLesson, on
     setFen(game.current.fen());
     try {
       if(variant!=='standard'){await botMove(signal);return;}
-      const review = await reviewMove(engine, before, move, ply, signal);
+      const review = await reviewMove(engine, before, move, ply, signal, engineHistory(game.current, ply - 1));
       if (signal.aborted) return;
       if(mode==='coach')for(const spec of playerComments(review,previousMove,commentsRef.current))comment(`player-${ply}`,ply,spec);
       review.gameId = gameId.current; if (scenario || variant!=='standard') review.source = 'training';
@@ -218,7 +219,7 @@ export function Play({ ready, onReview, onTrain, notify, onOpening, onLesson, on
     if (busyRef.current || !ready || isEnded || game.current.turn() !== color) return;
     setAssisted(true);busyRef.current = true; setBusy('بندور على تلميح…');
     controller.current?.abort(); controller.current = new AbortController(); const signal = controller.current.signal;
-    try { const result = await engine.search(fen, { nodes: 240000, signal }); if (!signal.aborted) { setHint(variantChoice(game.current,variant,result.move)); notify('فكّر في القطعة المظللة. اختار مربع الوصول بنفسك.'); } }
+    try { const result = await engine.search(fen, { nodes: 240000, signal, history: engineHistory(game.current) }); if (!signal.aborted) { setHint(variantChoice(game.current,variant,result.move)); notify('فكّر في القطعة المظللة. اختار مربع الوصول بنفسك.'); } }
     catch (e) { if (!signal.aborted) setError(e instanceof Error ? e.message : 'تعذّر عرض التلميح.'); }
     finally { if (!signal.aborted) { busyRef.current = false; setBusy(''); } }
   }
@@ -268,7 +269,7 @@ export function Play({ ready, onReview, onTrain, notify, onOpening, onLesson, on
     const next=Math.min(4,helpLevel+1);setAssisted(true);setHelpLevel(next);
     if(next===1){setHelpText(positionAdvice(game.current).text);return;}
     controller.current?.abort();const ctrl=new AbortController();controller.current=ctrl;busyRef.current=true;setBusy('بنجهّز تلميح المدرب…');
-    try{const best=await engine.search(game.current.fen(),{nodes:600000,movetime:8000,signal:ctrl.signal});if(ctrl.signal.aborted)return;const help=coachHint(game.current.fen(),best,Math.min(3,next));setHelpText(next===4?`نقلة المحرك: ${new Chess(game.current.fen()).move({from:best.move.slice(0,2),to:best.move.slice(2,4),promotion:best.move[4]}).san}. جرّبها واحسب الرد.`:help.text);if(next>=3)setHint(best.move);}catch(e){if(!ctrl.signal.aborted)setError((e as Error).message);}finally{if(!ctrl.signal.aborted){busyRef.current=false;setBusy('');}}
+    try{const best=await engine.search(game.current.fen(),{nodes:600000,movetime:8000,signal:ctrl.signal,history:engineHistory(game.current)});if(ctrl.signal.aborted)return;const help=coachHint(game.current.fen(),best,Math.min(3,next));setHelpText(next===4?`نقلة المحرك: ${new Chess(game.current.fen()).move({from:best.move.slice(0,2),to:best.move.slice(2,4),promotion:best.move[4]}).san}. جرّبها واحسب الرد.`:help.text);if(next>=3)setHint(best.move);}catch(e){if(!ctrl.signal.aborted)setError((e as Error).message);}finally{if(!ctrl.signal.aborted){busyRef.current=false;setBusy('');}}
   }
   function exportPgn() {
     saveText(game.current.pgn(), 'naqlah-game.pgn', 'application/x-chess-pgn');

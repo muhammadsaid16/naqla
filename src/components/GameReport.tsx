@@ -7,6 +7,7 @@ import {TaskWorkspace} from './TaskWorkspace';
 import { Coach } from './Coach';
 import { MoveGrade } from './MoveGrade';
 import { engine } from '../lib/engine';
+import { engineHistory } from '../lib/engine-position';
 import { playUci, reviewMove, sanFor } from '../lib/analysis';
 import { recognizeOpening } from '../lib/openings';
 import { gameLesson } from '../lib/coach';
@@ -48,7 +49,7 @@ export function PgnReview({ initialPgn = '', ready, onBack, onSave, onPractice, 
       const fingerprint = Array.from(new Uint8Array(digest)).map(n=>n.toString(16).padStart(2,'0')).join('');
       for (const [index, move] of game.history({verbose:true}).entries()) {
         if (move.color !== color) continue;
-        const review = await reviewMove(engine,move.before,move.from+move.to+(move.promotion??''),index+1,ctrl.signal);
+        const review = await reviewMove(engine,move.before,move.from+move.to+(move.promotion??''),index+1,ctrl.signal,engineHistory(game,index));
         if(ctrl.signal.aborted) return;
         review.source = 'import'; review.gameId = `import-${fingerprint}`; review.id = `import-${fingerprint}-${index}`;
         setReviews(old => [...old,review]); setSelected(review);

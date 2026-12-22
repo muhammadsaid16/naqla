@@ -5,6 +5,7 @@ import {TaskWorkspace} from './TaskWorkspace';
 import {positionKey,explorerGames,explorerPosition,localExplorer,cachedMasters,fetchMasters,masterGame,gamePgn,type ExplorerGame,type ExplorerStats} from '../lib/explorer';
 import {lineToSan,displayScore} from '../lib/analysis';
 import {engine} from '../lib/engine';
+import {engineHistory} from '../lib/engine-position';
 import {saveText} from '../lib/platform';
 export function OpeningExplorer({ready}:{ready:boolean}){
  const [line,setLine]=useState<string[]>([]),[cursor,setCursor]=useState(0),[orientation,setOrientation]=useState<Color>('w'),[source,setSource]=useState<'local'|'masters'>('local');
@@ -21,7 +22,7 @@ export function OpeningExplorer({ready}:{ready:boolean}){
  async function openGame(id:string){gameController.current?.abort();const ctrl=new AbortController();gameController.current=ctrl;setError('');setBusy(true);
   try{const next=source==='local'?explorerGames.find(g=>g.id===id)!:await masterGame(id,ctrl.signal);if(ctrl.signal.aborted||!active.current)return;setSelected(next);setLine(next.moves);const position=new Chess();let found=positionKey(position.fen())===positionKey(fen)?0:-1;for(let i=0;found<0&&i<next.moves.length;i++){const m=next.moves[i];position.move({from:m.slice(0,2),to:m.slice(2,4),promotion:m[4]});if(positionKey(position.fen())===positionKey(fen))found=i+1;}setCursor(Math.max(0,found));}catch(e){if(!ctrl.signal.aborted)setError(e instanceof Error?e.message:'تعذّر فتح المباراة.');}finally{if(!ctrl.signal.aborted)setBusy(false);}
  }
- async function analyze(){controller.current?.abort();const ctrl=new AbortController();controller.current=ctrl;setAnalyzing(true);setEvaluation('');try{const result=await engine.search(fen,{nodes:160000,signal:ctrl.signal});if(!ctrl.signal.aborted){setEvaluation(`تقييم Stockfish من منظور الأبيض: ${displayScore(result.score,game.turn())}. بحث بميزانية ١٦٠ ألف عقدة.`);setReviewLine(result.pv.slice(0,8));}}catch(e){if(!ctrl.signal.aborted)setEvaluation(e instanceof Error?e.message:'تعذّر التحليل.');}finally{if(!ctrl.signal.aborted)setAnalyzing(false);}}
+ async function analyze(){controller.current?.abort();const ctrl=new AbortController();controller.current=ctrl;setAnalyzing(true);setEvaluation('');try{const result=await engine.search(fen,{nodes:160000,signal:ctrl.signal,history:engineHistory(game)});if(!ctrl.signal.aborted){setEvaluation(`تقييم Stockfish من منظور الأبيض: ${displayScore(result.score,game.turn())}. بحث بميزانية ١٦٠ ألف عقدة.`);setReviewLine(result.pv.slice(0,8));}}catch(e){if(!ctrl.signal.aborted)setEvaluation(e instanceof Error?e.message:'تعذّر التحليل.');}finally{if(!ctrl.signal.aborted)setAnalyzing(false);}}
  const total=stats?stats.white+stats.draws+stats.black:0;
  return <section className="opening-explorer" aria-label="مستكشف الافتتاحيات">
   <header className="training-heading"><h2 className="heading-5">استكشف النقلة اللي بعدها.</h2><button type="button" className="text-button" onClick={()=>{setSelected(null);setLine([]);jump(0);}}>الموقف الأول</button></header>

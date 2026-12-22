@@ -1,4 +1,5 @@
 import type { EngineLine } from './types';
+import { enginePositionCommand, type SearchHistory } from './engine-position';
 import { cachedFullEngine, enginePreference, saveEnginePreference, type EngineEdition } from './engine-pack';
 
 export function parseInfo(line: string): EngineLine | null {
@@ -75,12 +76,14 @@ export class StockfishEngine {
     return this.boot;
   }
 
-  search(fen: string, options: { nodes?: number; movetime?: number; move?: string; skill?: number; signal?: AbortSignal } = {}): Promise<EngineLine> {
+  search(fen: string, options: { nodes?: number; movetime?: number; move?: string; skill?: number; signal?: AbortSignal; history?: SearchHistory } = {}): Promise<EngineLine> {
     return this.searchMany(fen, { ...options, count: 1 }).then(lines => lines[0]);
   }
 
-  searchMany(fen: string, options: { nodes?: number; movetime?: number; move?: string; skill?: number; count?: number; signal?: AbortSignal } = {}): Promise<EngineLine[]> {
+  searchMany(fen: string, options: { nodes?: number; movetime?: number; move?: string; skill?: number; count?: number; signal?: AbortSignal; history?: SearchHistory } = {}): Promise<EngineLine[]> {
+    const history = options.history ? {initialFen: options.history.initialFen, moves: [...options.history.moves]} : undefined;
     const job = this.queue.catch(() => {}).then(async () => {
+      const position = enginePositionCommand(fen, history);
       await this.init();
       if (options.signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
       const worker = this.worker!;
@@ -113,7 +116,7 @@ export class StockfishEngine {
         worker.postMessage('setoption name Skill Level value ' + (options.skill ?? 20));
         worker.postMessage('setoption name MultiPV value ' + Math.max(1, Math.min(8, options.count ?? 1)));
         // Retain the transposition table between related searches; options still reset per job.
-        worker.postMessage('position fen ' + fen);
+        worker.postMessage(position);
         worker.postMessage('go nodes ' + (options.nodes ?? 240000) + ' movetime ' + Math.max(100,Math.min(20000,options.movetime??8000)) + (options.move ? ' searchmoves ' + options.move : ''));
       });
     });

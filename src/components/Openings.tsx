@@ -8,7 +8,8 @@ import { ArrowClockwise, BookOpen, CheckCircle, DownloadSimple, FlagCheckered, L
 import { Board } from './Board';
 import { checkOpeningMove, openingFen, openings, openingFamily, OPENINGS_SOURCE, type Opening } from '../lib/openings';
 import { engine } from '../lib/engine';
-import { displayScore, scoreValue } from '../lib/analysis';
+import { engineHistory } from '../lib/engine-position';
+import { displayScore, scoreValue, playUci } from '../lib/analysis';
 import type { Progress } from '../lib/types';
 
 type Mode = 'learn' | 'train';
@@ -116,8 +117,11 @@ function OpeningLesson({ lesson, initialMode, progress, onBack, onComplete, read
     analysis.current?.abort(); const controller = new AbortController(); analysis.current = controller;
     const fen = openingFen(lesson, ply); setEvaluating(true); setEvaluation('');
     try {
-      const best = await engine.search(fen, { nodes: 60000, signal: controller.signal });
-      const actual = best.move === deviation ? best : await engine.search(fen, { nodes: 60000, move: deviation, signal: controller.signal });
+      const game = new Chess(lesson.steps[0].before);
+      lesson.steps.slice(0, ply).forEach(step => playUci(game, step.uci));
+      const history = engineHistory(game);
+      const best = await engine.search(fen, { nodes: 60000, signal: controller.signal, history });
+      const actual = best.move === deviation ? best : await engine.search(fen, { nodes: 60000, move: deviation, signal: controller.signal, history });
       if (controller.signal.aborted) return;
       const loss = Math.max(0, scoreValue(best.score) - scoreValue(actual.score));
       setEvaluation(`${loss < 60 ? 'نقلتك قريبة من اختيار المحرك في البحث ده.' : 'المحرك لقى بديلًا أقوى في البحث ده.'} تقييم الموقف بعد اختيارك: ${displayScore(actual.score, step.color)} من منظور الأبيض. التدريب هنا بيختبر خط الدرس تحديدًا.`);

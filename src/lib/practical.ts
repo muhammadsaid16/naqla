@@ -1,6 +1,7 @@
 import { Chess } from 'chess.js';
 import { playUci } from './analysis';
 import { evaluateTrainingMoves, trustedTrainingSearch } from './training-analysis';
+import { engineHistory } from './engine-position';
 import { engine, type StockfishEngine } from './engine';
 import { practicalSettings } from './transfer';
 import type { PracticalAnswer, PracticalForm, PracticalStep, Puzzle } from './types';
@@ -52,11 +53,11 @@ export async function advancePractical(task: Puzzle, previous: PracticalStep[], 
   if (previous.length >= decisions) throw new Error('الموقف اكتمل بالفعل.');
   const game = practicalPosition(task, previous);
   const fen = game.fen();
-  const { best, losses: [loss] } = await evaluateTrainingMoves(search, fen, [move], { nodes, signal });
+  const { best, losses: [loss] } = await evaluateTrainingMoves(search, fen, [move], { nodes, signal, history: engineHistory(game) });
   const step: PracticalStep = { played: move, loss, reply: null };
   playUci(game, move);
   if (step.loss <= 30 && previous.length + 1 < decisions && !game.isGameOver()) {
-    const reply = await trustedTrainingSearch(search, game.fen(), { nodes, signal });
+    const reply = await trustedTrainingSearch(search, game.fen(), { nodes, signal, history: engineHistory(game) });
     signal.throwIfAborted();
     playUci(game, reply.move);
     step.reply = reply.move;

@@ -16,8 +16,8 @@ const workers=Number(arg('--workers','4')),offset=Number(arg('--pair-offset','0'
 if(!ranks.length||new Set(ranks).size!==ranks.length||ranks.some(r=>!Number.isInteger(r)||r<1||r>65)||!Number.isInteger(pairs)||pairs<1||pairs>1000||!Number.isInteger(referenceElo)||referenceElo<1320||referenceElo>3190||!Number.isInteger(referenceNodes)||referenceNodes<1000||!Number.isInteger(maxPlies)||maxPlies<2||maxPlies>1000||!Number.isInteger(seed))throw new Error('Invalid calibration settings');
 const temporary=await mkdtemp(resolve(tmpdir(),'naqla-calibration-'));
 const bundle=resolve(temporary,'policy.mjs');
-await build({stdin:{contents:"export {bots,botMove} from './src/lib/bots'; export {openings} from './src/lib/openings'; export {parseInfo} from './src/lib/engine'; export {BOT_POLICY_VERSION,calibrationAnchor,validCalibration} from './src/lib/bot-calibration';",resolveDir:process.cwd(),loader:'ts'},bundle:true,platform:'node',format:'esm',outfile:bundle});
-const {bots,botMove,openings,parseInfo,BOT_POLICY_VERSION,calibrationAnchor,validCalibration}=await import(pathToFileURL(bundle).href);
+await build({stdin:{contents:"export {bots,botMove} from './src/lib/bots'; export {openings} from './src/lib/openings'; export {parseInfo} from './src/lib/engine'; export {engineHistory,enginePositionCommand} from './src/lib/engine-position'; export {BOT_POLICY_VERSION,calibrationAnchor,validCalibration} from './src/lib/bot-calibration';",resolveDir:process.cwd(),loader:'ts'},bundle:true,platform:'node',format:'esm',outfile:bundle});
+const {bots,botMove,openings,parseInfo,engineHistory,enginePositionCommand,BOT_POLICY_VERSION,calibrationAnchor,validCalibration}=await import(pathToFileURL(bundle).href);
 if(!Number.isInteger(workers)||workers<1||workers>8||!Number.isInteger(offset)||offset<0||!Number.isInteger(chunkPairs)||chunkPairs<1)throw new Error('Invalid worker settings');
 if(workers>1&&(ranks.length>1||pairs>chunkPairs)){
   const queue=ranks.flatMap(rank=>Array.from({length:Math.ceil(pairs/chunkPairs)},(_,i)=>({rank,offset:offset+i*chunkPairs,count:Math.min(chunkPairs,pairs-i*chunkPairs)}))),reports=[],children=new Set();
@@ -87,7 +87,7 @@ class UciEngine {
     const capture=line=>{if(!line)return;const parsed=parseInfo(line);if(parsed)variations.set(Number(line.match(/\bmultipv (\d+)/)?.[1]??1),parsed);};
     this.handlers.add(capture);
     const pending=this.wait(line=>line.startsWith('bestmove '));
-    this.send('position fen '+fen);
+    this.send(enginePositionCommand(fen,options.history));
     this.send('go nodes '+(options.nodes??referenceNodes)+(options.move?' searchmoves '+options.move:''));
     try{
       const result=await pending, best=result.split(' ')[1];
@@ -105,7 +105,7 @@ const controller=new AbortController();
 process.once('SIGINT',()=>{controller.abort();botEngine.close();reference.close();});
 await mkdir(dirname(output),{recursive:true});
 const log=output.replace(/\.json$/,'')+'.games.jsonl';
-const settings={offset,policy:BOT_POLICY_VERSION,engine:'Stockfish 19 Lite WASM',referenceElo,referenceNodes,maxPlies,seed,ranks,pairs,scale:'stockfish-uci'};
+const settings={offset,policy:BOT_POLICY_VERSION,engine:'Stockfish 19 Lite WASM',history:'root-and-moves',referenceElo,referenceNodes,maxPlies,seed,ranks,pairs,scale:'stockfish-uci'};
 await writeFile(log,JSON.stringify({type:'settings',...settings})+'\n');
 try{
   await Promise.all([botEngine.init(),reference.init()]);
@@ -122,7 +122,7 @@ try{
       let ply=0;
       while(!game.isGameOver()&&ply<maxPlies){
         controller.signal.throwIfAborted();
-        const line=game.turn()===color?await botMove(botEngine,game,bot,rank,controller.signal,random):await reference.search(game.fen());
+        const line=game.turn()===color?await botMove(botEngine,game,bot,rank,controller.signal,random):await reference.search(game.fen(),{history:engineHistory(game)});
         game.move({from:line.move.slice(0,2),to:line.move.slice(2,4),promotion:line.move[4]});ply++;
       }
       const result=game.isCheckmate()?(game.turn()==='w'?'0-1':'1-0'):game.isGameOver()?'1/2-1/2':'*';

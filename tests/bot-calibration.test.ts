@@ -10,9 +10,10 @@ const model = (): BotCalibration => ({version:1,policy:BOT_POLICY_VERSION,refere
 describe('measured, paired bot calibration',()=>{
   it('ships a qualified model backed by 240 legally replayable terminal games and balanced opening pairs',()=>{
     expect(validCalibration(measured as BotCalibration)).toBe(true);
-    const rows=readFileSync(new URL('../docs/benchmarks/bot-calibration-2026-12.games.jsonl',import.meta.url),'utf8').trim().split('\n').map(row=>JSON.parse(row));
+    const rows=readFileSync(new URL('../'+measured.experiment.source,import.meta.url),'utf8').trim().split('\n').map(row=>JSON.parse(row));
     const settings=rows[0],games=rows.slice(1),observations:CalibrationPair[]=[];
     expect(settings.policy).toBe(BOT_POLICY_VERSION);expect(games).toHaveLength(240);
+    expect(settings.history).toBe('root-and-moves');expect(measured.experiment.history).toBe('root-and-moves');
     const grouped=new Map<string, typeof games>();
     for(const row of games){
       const game=new Chess();game.loadPgn(row.pgn);

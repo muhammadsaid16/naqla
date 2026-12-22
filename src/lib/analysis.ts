@@ -1,5 +1,6 @@
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js';
 import { tacticalPattern } from './tactical-patterns';
+import type { SearchHistory } from './engine-position';
 import type { StockfishEngine } from './engine';
 import type { EngineScore, Grade, Motif, Review } from './types';
 
@@ -69,19 +70,19 @@ export function detectMotif(fen: string, line: string[]): Motif {
   return fallback;
 }
 
-export async function reviewMove(engine: StockfishEngine, fen: string, move: string, ply: number, signal?: AbortSignal): Promise<Review> {
+export async function reviewMove(engine: StockfishEngine, fen: string, move: string, ply: number, signal?: AbortSignal, history?: SearchHistory): Promise<Review> {
   const game = new Chess(fen);
   const played = playUci(game, move);
-  let best = await engine.search(fen, { nodes: 240000, signal });
-  let actual = best.move === move ? best : await engine.search(fen, { nodes: 240000, move, signal });
+  let best = await engine.search(fen, { nodes: 240000, signal, history });
+  let actual = best.move === move ? best : await engine.search(fen, { nodes: 240000, move, signal, history });
   let loss = moveLoss(best.score, actual.score);
   const initialGrade = classifyLoss(loss);
   let stable = best.depth >= 12 && actual.depth >= 12;
   const brilliantCandidate = best.move === move && loss <= 15 && !!sacrificeInLine(fen, move, actual.pv);
   if (loss >= 60 || brilliantCandidate) {
     const nodes = brilliantCandidate ? BRILLIANT_NODES : 800000;
-    best = await engine.search(fen, { nodes, signal });
-    actual = best.move === move ? best : await engine.search(fen, { nodes, move, signal });
+    best = await engine.search(fen, { nodes, signal, history });
+    actual = best.move === move ? best : await engine.search(fen, { nodes, move, signal, history });
     loss = moveLoss(best.score, actual.score);
     stable = best.depth >= 12 && actual.depth >= 12 && classifyLoss(loss) === initialGrade;
   }

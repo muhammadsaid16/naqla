@@ -8,6 +8,7 @@ import { allPuzzles, localDate, orderedPuzzles, recordAttempt } from './progress
 import { nextTransfer, puzzleTheme, transferPuzzles, practicalForms } from './transfer';
 import { canCountPractice, observedToday, positionKey, previousPracticeHelp } from './practice-evidence';
 import { evaluateTrainingMoves } from './training-analysis';
+import { engineHistory } from './engine-position';
 export { positionKey } from './practice-evidence';
 import type { CoachAttempt, CoachFocus, EngineLine, Progress, Puzzle, Review, Skill } from './types';
 
@@ -101,7 +102,7 @@ function searchLoss(best: EngineLine, actual: EngineLine) {
 export async function assessCoach(engine: StockfishEngine, task: CoachTask, input: Pick<CoachAttempt, 'candidates' | 'played' | 'prediction' | 'focus' | 'hintLevel'>, signal?: AbortSignal) {
   const game = new Chess(task.puzzle.fen);
   const search = engine.search.bind(engine);
-  const graded = await evaluateTrainingMoves(search, game.fen(), input.candidates, { nodes: 160000, signal });
+  const graded = await evaluateTrainingMoves(search, game.fen(), input.candidates, { nodes: 160000, signal, history: engineHistory(game) });
   const best = graded.best, actual = graded.actual[input.candidates.indexOf(input.played)];
   if (!actual) throw new Error('اختار نقلة من مرشحيك الأول.');
   const candidateLosses = graded.losses;
@@ -110,7 +111,7 @@ export async function assessCoach(engine: StockfishEngine, task: CoachTask, inpu
   let replyLoss: number | null = null;
   if (!game.isGameOver()) {
     if (!input.prediction) throw new Error('اختار توقعك لرد الخصم الأول.');
-    const response = await evaluateTrainingMoves(search, game.fen(), [input.prediction], { nodes: 160000, signal });
+    const response = await evaluateTrainingMoves(search, game.fen(), [input.prediction], { nodes: 160000, signal, history: engineHistory(game) });
     reply = response.best;
     replyLoss = response.losses[0];
   } else if (input.prediction !== null) throw new Error('الموقف انتهى ومفيش رد للخصم.');

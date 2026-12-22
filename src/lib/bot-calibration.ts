@@ -1,5 +1,5 @@
-/** Increment whenever search budgets, sampling, personalities, or opening policy change. */
-export const BOT_POLICY_VERSION = '2026-12-evidence-1';
+/** Increment whenever budgets, sampling, personalities, opening policy, or search history change. */
+export const BOT_POLICY_VERSION = '2026-12-history-2';
 export type CalibrationPair = {rank: number; pair: string; white: number; black: number};
 export type CalibrationAnchor = {rank: number; pairs: number; score: number; elo: number; low: number; high: number};
 export type BotCalibration = {version: 1; policy: string; referenceElo: number; scale: 'stockfish-uci'; qualified: boolean; anchors: CalibrationAnchor[]};

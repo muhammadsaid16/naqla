@@ -4,6 +4,7 @@ import { Chess, type Color } from 'chess.js';
 import { ArrowClockwise, CheckCircle, Clock, Lightbulb, Target, Trophy } from '@phosphor-icons/react';
 import { Board } from './Board';
 import { engine } from '../lib/engine';
+import { engineHistory } from '../lib/engine-position';
 import { detectMotif, lineToSan, playUci, sanFor } from '../lib/analysis';
 import { allPuzzles, orderedPuzzles } from '../lib/progress';
 import { previousPracticeHelp } from '../lib/practice-evidence';
@@ -48,6 +49,9 @@ export function Practice({ progress, onAttempt, ready, initialId }: { initialId?
   function finish(correct: boolean, assistance: boolean) {
     if (!counted.current) { counted.current = true; onAttempt(puzzle, correct, assistance); }
   }
+  function currentPosition() {
+    const game = new Chess(puzzle.fen);playedLine.forEach(san => game.move(san));return game;
+  }
   async function attempt(move: string) {
     if (!ready || submitting.current || status === 'checking' || done) return;
     controller.current?.abort(); controller.current = new AbortController(); const signal = controller.current.signal;
@@ -56,19 +60,20 @@ export function Practice({ progress, onAttempt, ready, initialId }: { initialId?
       let bestMove = solution;
       let pv = variation;
       // Re-analyse saved/generated tasks rather than treating one stored move as the only truth.
-      const { best, actual: [actual], losses: [loss] } = await evaluateTrainingMoves(engine.search.bind(engine), fen, [move], { nodes: 160000, signal });
+      const position = currentPosition();
+      const { best, actual: [actual], losses: [loss] } = await evaluateTrainingMoves(engine.search.bind(engine), fen, [move], { nodes: 160000, signal, history: engineHistory(position) });
       if (signal.aborted) return;
       bestMove = best.move; pv = best.pv; setSolution(bestMove); setVariation(pv); setLineFen(fen); setChecked(true);
       const correct = loss <= 30;
       setStability(best.score.kind !== 'mate' || actual.score.kind === 'mate');
       if (correct) {
-        const game = new Chess(fen); const played = playUci(game, move);
+        const game = position; const played = playUci(game, move);
         const count = decisions + 1;
         setDecisions(count); setHint(undefined);
         const log = [...playedLine, played.san];
         if (count < (puzzle.decisions ?? 1) && !game.isGameOver()) {
           setFen(game.fen()); setMessage('قرار قوي. المحرك بيحسب رد الخصم؛ بعدها كمّل أنت.');
-          const reply = await trustedTrainingSearch(engine.search.bind(engine), game.fen(), { nodes: 160000, signal });
+          const reply = await trustedTrainingSearch(engine.search.bind(engine), game.fen(), { nodes: 160000, signal, history: engineHistory(game) });
           if (signal.aborted) return;
           log.push(playUci(game, reply.move).san);
           setFen(game.fen()); setPlayedLine(log);
@@ -88,7 +93,7 @@ export function Practice({ progress, onAttempt, ready, initialId }: { initialId?
     controller.current?.abort(); controller.current = new AbortController(); const signal = controller.current.signal;
     setStatus('checking'); setError('');
     try {
-      const best = await engine.search(fen, { nodes: 160000, signal });
+      const best = await engine.search(fen, { nodes: 160000, signal, history: engineHistory(currentPosition()) });
       if (signal.aborted) return;
       setSolution(best.move); setVariation(best.pv); setLineFen(fen); setChecked(true); setAssisted(true); setStatus('revealed');
       setMessage('راجع الفكرة. التمرين هيرجع بعد ١٠ دقايق، وفتح الحل مش بيتحسب إتقان.');
@@ -100,7 +105,7 @@ export function Practice({ progress, onAttempt, ready, initialId }: { initialId?
     controller.current?.abort(); controller.current = new AbortController(); const signal = controller.current.signal;
     setStatus('checking');
     try {
-      const best = await engine.search(fen, { nodes: 100000, signal });
+      const best = await engine.search(fen, { nodes: 100000, signal, history: engineHistory(currentPosition()) });
       if (signal.aborted) return;
       setSolution(best.move); setVariation(best.pv); setAssisted(true); finish(false, true); setHint(best.move); setStatus('idle'); setMessage('ركّز على القطعة المظللة. لسه عليك تختار مربع الوصول.');
     } catch (e) { if (!signal.aborted) { setStatus('idle'); setError(e instanceof Error ? e.message : 'تعذّر عرض التلميح.'); } }

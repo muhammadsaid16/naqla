@@ -3,6 +3,7 @@ import { playUci, scoreValue, uci } from './analysis';
 import { openings } from './openings';
 import calibration from '../data/bot-calibration.json';
 import { calibratedBotElo, type BotCalibration } from './bot-calibration';
+import { engineHistory } from './engine-position';
 import type { StockfishEngine } from './engine';
 import type { EngineLine, MatchRecord, Progress } from './types';
 
@@ -84,8 +85,9 @@ export async function botMove(engine:StockfishEngine,game:Chess,bot:Bot,rank:num
     // Keep opening knowledge modest: later positions always use the engine policy.
     if(rank>=15)return {move,pv:[move],score:{kind:'cp' as const,value:0},depth:0,nodes:0};
   }
-  const lines=await engine.searchMany(game.fen(),{nodes:settings.nodes,count:settings.count,skill:20,signal});
+  const position=engineHistory(game);
+  const lines=await engine.searchMany(game.fen(),{nodes:settings.nodes,count:settings.count,skill:20,signal,history:position});
   // Low ranks also consider one legal non-PV move, evaluated before selection.
-  if(rank<20){const moves=game.moves({verbose:true}).map(uci).filter(m=>!lines.some(l=>l.move===m));if(moves.length)lines.push(await engine.search(game.fen(),{nodes:5000,move:moves[Math.floor(random()*moves.length)],signal}));}
+  if(rank<20){const moves=game.moves({verbose:true}).map(uci).filter(m=>!lines.some(l=>l.move===m));if(moves.length)lines.push(await engine.search(game.fen(),{nodes:5000,move:moves[Math.floor(random()*moves.length)],signal,history:position}));}
   return selectBotLine(game.fen(),lines,bot,rank,random);
 }

@@ -3,6 +3,7 @@ import {Chess,type Color} from 'chess.js';
 import {Board} from './Board';
 import {Modal} from './Modal';
 import {engine} from '../lib/engine';
+import {engineHistory} from '../lib/engine-position';
 import {displayScore,playUci,uci} from '../lib/analysis';
 export function VariationLab({fen,orientation,ready,onClose}:{fen:string;orientation:Color;ready:boolean;onClose:()=>void}){
   const [game,setGame]=useState(()=>new Chess(fen)),[busy,setBusy]=useState(false),[error,setError]=useState(''),[score,setScore]=useState('');
@@ -10,7 +11,7 @@ export function VariationLab({fen,orientation,ready,onClose}:{fen:string;orienta
   useEffect(()=>()=>controller.current?.abort(),[]);
   function move(move:string){if(running.current)return;try{const next=new Chess(fen);for(const m of game.history({verbose:true}))playUci(next,uci(m));playUci(next,move);setGame(next);setScore('');setError('');}catch{setError('النقلة دي مش قانونية في الموقف الحالي.');}}
   async function reply(){if(running.current||!ready||game.isGameOver())return;running.current=true;setBusy(true);setError('');const ctrl=new AbortController();controller.current=ctrl;
-    try{const result=await engine.search(game.fen(),{nodes:60000,signal:ctrl.signal});if(ctrl.signal.aborted)return;const next=new Chess(fen);for(const m of game.history({verbose:true}))playUci(next,uci(m));setScore(displayScore(result.score,game.turn()));playUci(next,result.move);setGame(next);}catch(e){if(!ctrl.signal.aborted)setError((e as Error).message);}finally{if(!ctrl.signal.aborted){running.current=false;setBusy(false);}}
+    try{const result=await engine.search(game.fen(),{nodes:60000,signal:ctrl.signal,history:engineHistory(game)});if(ctrl.signal.aborted)return;const next=new Chess(fen);for(const m of game.history({verbose:true}))playUci(next,uci(m));setScore(displayScore(result.score,game.turn()));playUci(next,result.move);setGame(next);}catch(e){if(!ctrl.signal.aborted)setError((e as Error).message);}finally{if(!ctrl.signal.aborted){running.current=false;setBusy(false);}}
   }
   function undo(){if(running.current)return;const next=new Chess(fen);for(const m of game.history({verbose:true}).slice(0,-1))playUci(next,uci(m));setGame(next);setScore('');}
   const history=game.history({verbose:true});
