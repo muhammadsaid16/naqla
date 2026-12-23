@@ -28,6 +28,7 @@ export function validPuzzle(v: Puzzle): boolean {
 }
 const validLine = (v: Review['best']) => !!v && move(v.move) && Array.isArray(v.pv) && v.pv.length <= 256 && v.pv.every(move) && v.score && ['cp','mate'].includes(v.score.kind) && Number.isFinite(v.score.value) && nonnegative(v.depth) && nonnegative(v.nodes);
 export function validReview(v: Review): boolean {
+  if(v?.tricky!==undefined&&(v.tricky?.version!==1||![v.tricky.responses,v.tricky.confirmation].every(lines=>Array.isArray(lines)&&lines.length===3&&lines.every(validLine))))return false;
   if(v?.assisted!==undefined&&typeof v.assisted!=='boolean')return false;
   if(v?.critical!==undefined&&!['check','promotion','only-move','narrow-choice'].includes(v.critical))return false;
   if(v?.alternatives!==undefined&&(!Array.isArray(v.alternatives)||v.alternatives.length>3||!v.alternatives.every(validLine)))return false;

@@ -2,6 +2,7 @@ import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'che
 import { tacticalPattern } from './tactical-patterns';
 import { alternativeBudget, criticalPosition, reviewBudget } from './search-policy';
 import { replayEvidence, reliableLine } from './line-evidence';
+import { analyseTricky } from './tricky-move';
 import type { SearchHistory } from './engine-position';
 import type { StockfishEngine } from './engine';
 import type { EngineScore, Grade, Motif, Review } from './types';
@@ -110,10 +111,13 @@ export async function reviewMove(engine: StockfishEngine, fen: string, move: str
     stable = trusted() && classifyLoss(loss) === initialGrade;
   }
   const compared=[best,...alternatives.filter(l=>l.move!==best.move&&!!replayEvidence(fen,l))];
-  return {
+  const review:Review = {
     id: crypto.randomUUID(), fen, played: move, san: played.san, color: played.color, ply,
     best, actual, alternatives:compared, ...(critical?{critical}:{}), loss, grade: classifyLoss(loss), motif: detectMotif(fen, best.pv), stable, createdAt: Date.now(),
   };
+  if(!review.stable||!['good','inaccuracy'].includes(review.grade))return review;
+  const tricky=await analyseTricky(engine,review,signal,history);
+  return tricky?{...review,tricky}:review;
 }
 
 export const BRILLIANT_NODES = 2000000;

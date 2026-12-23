@@ -116,6 +116,7 @@ html[data-ui=v2] .error-message{color:var(--danger);background:#fff0ef;border-co
 html[data-ui=v2] .storage-notice{background:#fff6de;color:var(--text)}
 html[data-ui=v2] .promotion-picker{background:var(--ui-chrome)}
 html[data-ui=v2] .grade-badge.brilliant{background:#d8f3ec;color:#14685f;border-color:#6ca99b}
+html[data-ui=v2]{--tricky-ink:#7135a4}
 html[data-ui=v2] .coach-illustration::before{background:var(--raised);border-color:var(--line)}
 html[data-ui=v2] .bot-favorite{background:var(--raised);color:var(--muted)}
 html[data-ui=v2] .bot-pick:hover{background:var(--accent-dim)}

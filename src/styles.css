@@ -251,6 +251,7 @@ main { max-width: 1320px; margin: auto; padding: 32px 40px; outline: none; }
 .review-grade { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
 .grade-badge { direction:ltr; display: flex; align-items: center; gap: 8px; font-size: .75rem; padding: 4px 8px; border-radius: 4px; background: var(--raised); }
 .best, .good { color: var(--accent); }
+.grade-badge.tricky,.move-mark.tricky { color:var(--tricky-ink,#d9b8ff); }
 .inaccuracy { color: var(--warning); }
 .mistake, .blunder { color: var(--danger); }
 .review-content > h3 { margin-bottom: 12px; }

@@ -48,6 +48,7 @@
 .board-move-grade.mistake{--board-grade-color:#b95118}
 .board-move-grade.blunder{--board-grade-color:#b83238}
 .board-move-grade.brilliant{--board-grade-color:#08796e}
+.board-move-grade.tricky{--board-grade-color:#7436a5}
 
 .board-move-grade.book{--board-grade-color:#805b3b}
 .board-move-grade>bdi{display:grid;place-items:center}

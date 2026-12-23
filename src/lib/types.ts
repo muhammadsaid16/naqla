@@ -4,9 +4,11 @@ export type Theme = 'fork' | 'safety' | 'ladder' | 'promotion';
 export type Skill = 'tactics' | 'safety' | 'calculation' | 'endgame';
 export type EngineScore = { kind: 'cp' | 'mate'; value: number };
 export type EngineLine = { move: string; pv: string[]; score: EngineScore; depth: number; nodes: number };
+export type TrickyAnalysis = { version: 1; responses: EngineLine[]; confirmation: EngineLine[] };
 export type Grade = 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder';
 export type Motif = { kind: 'mate' | 'fork' | 'pin' | 'skewer' | 'discovered' | 'hanging' | 'capture' | 'promotion' | 'calculation' | 'unknown'; skill: Skill; title: string; explanation: string; squares: string[] };
 export type Review = {
+  tricky?: TrickyAnalysis;
   assisted?: boolean;
   alternatives?: EngineLine[];
   critical?: 'check' | 'promotion' | 'only-move' | 'narrow-choice';

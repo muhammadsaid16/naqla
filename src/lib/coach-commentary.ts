@@ -2,6 +2,7 @@ import { captureRisks, positionAdvice } from './position-coach';
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js';
 import { brilliantEvidence, playUci } from './analysis';
 import {reviewBookMove} from './opening-book';
+import {trickyEvidence} from './tricky-move';
 import { coachLines, type CoachLineKind } from './coach-lines';
 import { moveFact, reviewContinuation } from './coach-context';
 import type { Review } from './types';
@@ -14,7 +15,7 @@ export type CoachComment = {
 type CommentSpec = { kind: CoachLineKind; vars?: Record<string, string>; square?: Square; piece?: PieceSymbol; topic?:string };
 const names: Record<PieceSymbol, string> = { k:'الملك', q:'الوزير', r:'الرخ', b:'الفيل', n:'الحصان', p:'البيدق' };
 const values: Record<PieceSymbol, number> = { k:100, q:9, r:5, b:3, n:3, p:1 };
-const important = new Set<CoachLineKind>(['uncertain','mistake','blunder','check','threat','castle','promotion','escape-check','save-piece','brilliant','win','loss','draw','resign','timeout','undo','welcome','tactic','continuation']);
+const important = new Set<CoachLineKind>(['uncertain','mistake','blunder','check','threat','castle','promotion','escape-check','save-piece','brilliant','tricky','win','loss','draw','resign','timeout','undo','welcome','tactic','continuation']);
 const hash = (value:string) => { let n=2166136261; for(const char of value)n=Math.imul(n^char.charCodeAt(0),16777619); return n>>>0; };
 
 /** Bound and validate untrusted saved game data. React renders text without HTML. */
@@ -56,10 +57,13 @@ export function capturablePieces(game:Chess, color:Color) {
 export function playerComments(review:Review, previousMove:Move|undefined, feed:CoachComment[]):CommentSpec[] {
   const before=new Chess(review.fen),after=new Chess(review.fen);const move=playUci(after,review.played);
   const book=reviewBookMove(review);
+  const tricky=trickyEvidence(review);
   const vars={...(book?{advice:book.note}:{}),move:move.san,piece:names[move.promotion??move.piece],captured:move.captured?names[move.captured]:'',square:move.to,from:move.from};
   if(after.isGameOver())return []; // The terminal message is emitted exactly once by the game lifecycle.
-  const quality:CoachLineKind=brilliantEvidence(review)?'brilliant':book?'book':!review.stable?'uncertain':review.loss<60?(review.best.move===review.played&&review.loss<=15?'best':'good'):review.loss<130?'inaccuracy':review.loss<250?'mistake':'blunder';
+  const quality:CoachLineKind=brilliantEvidence(review)?'brilliant':book?'book':tricky?'tricky':!review.stable?'uncertain':review.loss<60?(review.best.move===review.played&&review.loss<=15?'best':'good'):review.loss<130?'inaccuracy':review.loss<250?'mistake':'blunder';
+  if(tricky)vars.advice='التقييم الأصلي للنقلة محفوظ؛ وجود الفكرة مش معناه إنها أفضل اختيار.';
   const result:CommentSpec[]=[{kind:quality,vars}];
+  if(tricky)return result;
   // Never praise a tactical/positional cause on a move the search rejects.
   if(!review.stable||review.loss>=60){
     const continuation=reviewContinuation(review);

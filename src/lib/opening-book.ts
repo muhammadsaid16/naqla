@@ -4,11 +4,17 @@ import type {Review} from './types';
 
 export type BookMove={openingId:string;name:string;eco:string;note:string};
 const positionKey=(fen:string)=>fen.split(' ').slice(0,4).join(' ');
-const book=new Map<string,Map<string,BookMove>>();
-for(const opening of openings)for(const step of opening.steps){
- const key=positionKey(step.before),moves=book.get(key)??new Map<string,BookMove>();
- if(!moves.has(step.uci))moves.set(step.uci,{openingId:opening.id,name:opening.name,eco:opening.eco,note:step.note});
- book.set(key,moves);
+let book:Map<string,Map<string,BookMove>>|undefined;
+// Build on first lookup, after opening data and analysis modules are initialized.
+function openingIndex(){
+ if(book)return book;
+ const index=new Map<string,Map<string,BookMove>>();
+ for(const opening of openings)for(const step of opening.steps){
+  const key=positionKey(step.before),moves=index.get(key)??new Map<string,BookMove>();
+  if(!moves.has(step.uci))moves.set(step.uci,{openingId:opening.id,name:opening.name,eco:opening.eco,note:step.note});
+  index.set(key,moves);
+ }
+ book=index;return book;
 }
 
 /** Match a taught position and its actual continuation, including side, castling and en-passant rights. */
@@ -17,7 +23,7 @@ export function openingBookMove(fen:string,move:string):BookMove|null {
   const position=new Chess(fen),normalized=position.fen();
   // The bundled book teaches opening lines, not repeated positions later in a game.
   if(Number(normalized.split(' ')[5])>20)return null;
-  return book.get(positionKey(normalized))?.get(move)??null;
+  return openingIndex().get(positionKey(normalized))?.get(move)??null;
  }catch{return null;}
 }
 
