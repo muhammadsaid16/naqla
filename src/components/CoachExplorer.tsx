@@ -7,6 +7,9 @@ import { engine } from '../lib/engine';
 import { detectMotif, displayScore, lineToSan, playUci, sanFor } from '../lib/analysis';
 import { simpleCoachSteps } from '../lib/coach-insights';
 import type { EngineLine } from '../lib/types';
+import {reliableLine} from '../lib/line-evidence';
+import {lineStrategy} from '../lib/strategic-coach';
+import {unverifiedExplanation} from '../lib/coach-explanation';
 
 export function CoachExplorer({ fen, best, actual, onClose }: { fen: string; best: EngineLine; actual: EngineLine; onClose: () => void }) {
   const [position, setPosition] = useState(fen);
@@ -19,6 +22,7 @@ export function CoachExplorer({ fen, best, actual, onClose }: { fen: string; bes
   const [simple, setSimple] = useState(false);
   const [step, setStep] = useState(0);
   const steps = simpleCoachSteps(lineRoot, line);
+  const trusted=reliableLine(lineRoot,line),strategy=trusted?lineStrategy(lineRoot,line):null;
   const controller = useRef<AbortController | null>(null);
   const running = useRef(false);
   useEffect(() => () => controller.current?.abort(), []);
@@ -49,7 +53,7 @@ export function CoachExplorer({ fen, best, actual, onClose }: { fen: string; bes
       {simple && !choosing && !busy && <section className="simple-coach" aria-label="شرح خطوة بخطوة"><p className="body-3" aria-live="polite">{steps[step].text}</p><p className="caption-2 muted">{step} / {steps.length - 1} · <bdi>{steps[step].san}</bdi></p><div className="game-actions"><button type="button" className="button secondary" disabled={step === 0} onClick={()=>{setStep(s=>s-1);setPosition(steps[step-1].fen);}}>الخطوة السابقة</button><button type="button" className="button primary" disabled={step === steps.length-1} onClick={()=>{setStep(s=>s+1);setPosition(steps[step+1].fen);}}>ورّيني الخطوة الجاية</button></div><p className="caption-2 muted">ده خط محسوب من ردود الطرفين. تقدر تبدّل بين نقلتك والبديل الأقوى أو تجرّب ردًا مختلفًا.</p></section>}
       {busy && <p role="status" className="body-6 muted">Stockfish بيحسب ردود الطرفين…</p>}
       {error && <p className="error-message" role="alert">{error}</p>}
-      {!simple && !choosing && !busy && <><p className="body-3 muted">{detectMotif(lineRoot, line.pv).explanation}</p><p className="body-6 muted">تقييم هذا الخط من منظور الأبيض: <bdi>{displayScore(line.score, new Chess(lineRoot).turn())}</bdi>. ده استمرار محسوب ضمن حدود البحث، مش إثبات لكل الردود.</p><div className="variation" dir="ltr">{lineToSan(lineRoot, line.pv, 8).map((san, i) => <button type="button" key={i} aria-label={`جرّب استمرار ${san}`} onClick={() => { const game = new Chess(lineRoot); for (const move of line.pv.slice(0, i + 1)) playUci(game, move); setPosition(game.fen()); }}>{san}</button>)}</div></>}
+      {!simple && !choosing && !busy && <><p className="body-3 muted">{trusted?(strategy?.text??detectMotif(lineRoot, line.pv).explanation):unverifiedExplanation}</p><p className="body-6 muted">تقييم هذا الخط من منظور الأبيض: <bdi>{trusted?displayScore(line.score, new Chess(lineRoot).turn()):'غير مؤكد'}</bdi>. ده استمرار محسوب ضمن حدود البحث، مش إثبات لكل الردود.</p><div className="variation" dir="ltr">{lineToSan(lineRoot, line.pv, 8).map((san, i) => <button type="button" key={i} aria-label={`جرّب استمرار ${san}`} onClick={() => { const game = new Chess(lineRoot); for (const move of line.pv.slice(0, i + 1)) playUci(game, move); setPosition(game.fen()); }}>{san}</button>)}</div></>}
     </div>
   </Modal>;
 }

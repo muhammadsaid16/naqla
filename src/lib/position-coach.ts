@@ -1,5 +1,7 @@
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
 import { positionFacts } from './coach-context';
+import {legalCapturesAgainst} from './coach-verification';
+import {strategicFocus} from './strategic-coach';
 
 const names: Record<PieceSymbol, string> = { k:'الملك', q:'الوزير', r:'الرخ', b:'الفيل', n:'الحصان', p:'البيدق' };
 const values: Record<PieceSymbol, number> = { k:100, q:9, r:5, b:3, n:3, p:1 };
@@ -7,14 +9,10 @@ export type PositionAdvice = { kind:'check'|'threat'|'opening'|'middle'|'endgame
 
 /** Legal next-turn captures, not pseudo-legal attacks by pinned pieces. */
 export function captureRisks(game:Chess, color:Color) {
-  if(game.isGameOver() || game.turn()===color && game.isCheck())return [];
-  const fields=game.fen().split(' '); fields[1]=color==='w'?'b':'w'; fields[3]='-';
-  const attacker=new Chess(fields.join(' '));
-  return attacker.moves({verbose:true}).filter(move=>{
-    if(!move.captured || move.captured==='k')return false;
+  return legalCapturesAgainst(game,color).filter(move=>{
     // A defended equal trade is not an emergency. This is a warning to calculate,
     // not a claim that material is necessarily lost (zwischenzugs can exist).
-    return !game.isAttacked(move.to,color) || values[move.piece]<values[move.captured];
+    return !game.isAttacked(move.to,color) || values[move.piece]<values[move.captured!];
   }).sort((a,b)=>values[b.captured!]-values[a.captured!]);
 }
 
@@ -68,7 +66,7 @@ export function positionAdvice(game:Chess, recentTopics:readonly string[]=[]):Po
   if(['check','threat','finished'].includes(primary.kind) || game.moves({verbose:true}).some(m=>m.promotion))return primary;
   const phase=positionPhase(game), facts=positionFacts(game,phase);
   const base={...primary,topic:`phase:${phase}`};
-  const candidates=phase==='opening'?[base,...facts.map(f=>({...f,kind:phase}))]:[...facts.map(f=>({...f,kind:phase})),base];
+  const candidates=phase==='opening'?[base,...facts.map(f=>({...f,kind:phase}))]:[...facts.map(f=>({...f,kind:phase})),...strategicFocus(game).map(f=>({...f,kind:phase})),base];
   // Least recently discussed topic, with board priority breaking ties.
   return candidates.reduce((best,next)=>recentTopics.lastIndexOf(next.topic)<recentTopics.lastIndexOf(best.topic)?next:best);
 }

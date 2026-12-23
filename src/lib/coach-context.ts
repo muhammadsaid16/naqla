@@ -2,6 +2,7 @@ import { Chess, type Move, type PieceSymbol, type Square } from 'chess.js';
 import { playUci } from './analysis';
 import { tacticalPattern } from './tactical-patterns';
 import type { Review } from './types';
+import {verifiedReview,verifiedTransition,verifyCoachClaim} from './coach-verification';
 
 const names: Record<PieceSymbol, string> = { k:'الملك', q:'الوزير', r:'الرخ', b:'الفيل', n:'الحصان', p:'البيدق' };
 export type PositionFact = { topic:string; text:string; square?:Square; piece?:PieceSymbol };
@@ -61,6 +62,12 @@ export function positionFacts(game:Chess, phase:'opening'|'middle'|'endgame'):Po
 
 /** Explain only the move that was played, never the motif of a different best move. */
 export function moveFact(before:Chess, after:Chess, move:Move):PositionFact|null {
+  if(!verifiedTransition(before,after,move))return null;
+  if(move.captured==='r'){
+    const color=move.color==='w'?'b':'w';
+    const flank=move.to[0]==='h'?'king':'queen';
+    if(verifyCoachClaim(before.fen(),{kind:'castling-right-lost',move:move.from+move.to+(move.promotion??''),color,flank}))return {topic:'castling-right',text:`أخذت رخ الخصم على ${move.to}، وسقط حق تبييته في ${flank==='king'?'ناحية الملك':'ناحية الوزير'}. ده فقدان للحق نفسه، مش مجرد إغلاق مؤقت لطريق التبييت.`,square:move.to,piece:move.promotion??move.piece};
+  }
   const pattern=tacticalPattern(before,after,move);
   if(pattern){
     const squares=pattern.squares.map(s=>`${names[after.get(s as Square)?.type??move.piece]} على ${s}`).join('، ');
@@ -77,7 +84,7 @@ export function moveFact(before:Chess, after:Chess, move:Move):PositionFact|null
 
 /** A replayable sample continuation is evidence of events, not proof of forced play. */
 export function reviewContinuation(review:Review):string|null {
-  if(!review.stable || review.loss<60 || review.actual.move!==review.played || review.actual.pv[0]!==review.played || review.actual.pv.length<2)return null;
+  if(!verifiedReview(review) || review.loss<60 || review.actual.pv.length<2)return null;
   const game=new Chess(review.fen), events:string[]=[];
   try{
     playUci(game,review.played);

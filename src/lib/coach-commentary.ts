@@ -6,6 +6,7 @@ import {trickyEvidence} from './tricky-move';
 import { coachLines, type CoachLineKind } from './coach-lines';
 import { moveFact, reviewContinuation } from './coach-context';
 import type { Review } from './types';
+import {captureSquare,legalCapturesAgainst,verifiedRecapture,verifiedReview,verifyCoachClaim} from './coach-verification';
 
 export type CommentaryFrequency = 'chatty' | 'brief' | 'off';
 export type CoachComment = {
@@ -15,7 +16,7 @@ export type CoachComment = {
 type CommentSpec = { kind: CoachLineKind; vars?: Record<string, string>; square?: Square; piece?: PieceSymbol; topic?:string };
 const names: Record<PieceSymbol, string> = { k:'الملك', q:'الوزير', r:'الرخ', b:'الفيل', n:'الحصان', p:'البيدق' };
 const values: Record<PieceSymbol, number> = { k:100, q:9, r:5, b:3, n:3, p:1 };
-const important = new Set<CoachLineKind>(['uncertain','mistake','blunder','check','threat','castle','promotion','escape-check','save-piece','brilliant','tricky','win','loss','draw','resign','timeout','undo','welcome','tactic','continuation']);
+const important = new Set<CoachLineKind>(['uncertain','mistake','blunder','check','threat','castle','promotion','escape-check','save-piece','brilliant','tricky','strategy','win','loss','draw','resign','timeout','undo','welcome','tactic','continuation']);
 const hash = (value:string) => { let n=2166136261; for(const char of value)n=Math.imul(n^char.charCodeAt(0),16777619); return n>>>0; };
 
 /** Bound and validate untrusted saved game data. React renders text without HTML. */
@@ -47,19 +48,18 @@ export function addComment(feed:CoachComment[], event:string, ply:number, spec:C
  * Clear en passant because changing the side must not invent a right to capture.
  */
 export function capturablePieces(game:Chess, color:Color) {
-  if(game.isGameOver()||game.turn()===color&&game.isCheck())return [];
-  const fields=game.fen().split(' ');fields[1]=color==='w'?'b':'w';fields[3]='-';
-  const attacker=new Chess(fields.join(' '));
-  const captures=new Set(attacker.moves({verbose:true}).filter(m=>m.captured).map(m=>m.to));
+  const captures=new Set(legalCapturesAgainst(game,color).map(captureSquare));
   return game.board().flat().filter(p=>p&&p.color===color&&p.type!=='k'&&captures.has(p.square)).sort((a,b)=>values[b!.type]-values[a!.type]) as {square:Square;type:PieceSymbol;color:Color}[];
 }
 
 export function playerComments(review:Review, previousMove:Move|undefined, feed:CoachComment[]):CommentSpec[] {
-  const before=new Chess(review.fen),after=new Chess(review.fen);const move=playUci(after,review.played);
+  let before:Chess,after:Chess,move:Move;
+  try{before=new Chess(review.fen);after=new Chess(review.fen);move=playUci(after,review.played);}catch{return [{kind:'uncertain'}];}
   const book=reviewBookMove(review);
   const tricky=trickyEvidence(review);
   const vars={...(book?{advice:book.note}:{}),move:move.san,piece:names[move.promotion??move.piece],captured:move.captured?names[move.captured]:'',square:move.to,from:move.from};
   if(after.isGameOver())return []; // The terminal message is emitted exactly once by the game lifecycle.
+  if(!verifiedReview(review)&&!book)return [{kind:'uncertain',vars}];
   const quality:CoachLineKind=brilliantEvidence(review)?'brilliant':book?'book':tricky?'tricky':!review.stable?'uncertain':review.loss<60?(review.best.move===review.played&&review.loss<=15?'best':'good'):review.loss<130?'inaccuracy':review.loss<250?'mistake':'blunder';
   if(tricky)vars.advice='التقييم الأصلي للنقلة محفوظ؛ وجود الفكرة مش معناه إنها أفضل اختيار.';
   const result:CommentSpec[]=[{kind:quality,vars}];
@@ -73,21 +73,22 @@ export function playerComments(review:Review, previousMove:Move|undefined, feed:
   const warning=feed.slice().reverse().find(c=>c.kind==='threat'&&c.ply===review.ply-1&&c.square===move.from&&c.piece===move.piece);
   let kind:CoachLineKind|undefined;
   if(before.isCheck())kind='escape-check';
-  else if(warning&&!capturablePieces(after,move.color).some(p=>p.square===move.to))kind='save-piece';
+  else if(warning&&capturablePieces(before,move.color).some(p=>p.square===move.from)&&!capturablePieces(after,move.color).some(p=>p.square===move.to))kind='save-piece';
   else if(move.promotion)kind='promotion';
   else if(move.isKingsideCastle()||move.isQueensideCastle())kind='castle';
   else {
     const fact=moveFact(before,after,move);
     const tactic=fact&&['fork','pin','skewer','discovered'].includes(fact.topic);
-    if(fact&&(tactic||!after.isCheck()&&(!move.captured||fact.topic==='en-passant')))return [...result,{kind:tactic?'tactic':'move-detail',vars:{advice:fact.text},square:fact.square,piece:fact.piece,topic:fact.topic}];
+    if(fact&&(tactic||!after.isCheck()&&(!move.captured||['en-passant','castling-right'].includes(fact.topic))))return [...result,{kind:tactic?'tactic':'move-detail',vars:{advice:fact.text},square:fact.square,piece:fact.piece,topic:fact.topic}];
   }
   if(!kind){
     if(after.isCheck())kind='give-check';
-    else if(move.captured)kind=previousMove?.captured&&previousMove.to===move.to?'recapture':'capture';
+    else if(move.captured)kind=verifiedRecapture(before,move,previousMove)?'recapture':'capture';
     else if(['n','b'].includes(move.piece)&&move.from[1]===(move.color==='w'?'1':'8')&&before.moveNumber()<=10)kind='develop';
     else if(move.piece==='p'&&['d4','e4','d5','e5'].includes(move.to)&&before.moveNumber()<=10)kind='center';
   }
-  if(kind)result.push({kind,vars});
+  const claim=kind==='capture'||kind==='recapture'?{kind:'capture' as const,move:review.played,piece:move.captured!}:kind==='promotion'?{kind:'promotion' as const,move:review.played,piece:move.promotion!}:kind==='castle'?{kind:'castle' as const,move:review.played}:kind==='give-check'?{kind:'check' as const,move:review.played}:null;
+  if(kind&&(!claim||verifyCoachClaim(review.fen,claim)))result.push({kind,vars});
   return result;
 }
 
@@ -99,6 +100,7 @@ export function opponentComment(game:Chess,color:Color,feed:CoachComment[]=[]):C
   if(threatened)return {kind:'threat',vars:{piece:names[threatened.type],square:threatened.square,attacker:names[risk!.piece],from:risk!.from},square:threatened.square,piece:threatened.type};
   const history=game.history({verbose:true}),last=history.at(-1);
   const advice=positionAdvice(game,feed.flatMap(c=>c.topic?[c.topic]:[]).slice(-6));
+  if(advice.topic?.startsWith('strategy:'))return {kind:'strategy',vars:{advice:advice.text},square:advice.square,piece:advice.piece,topic:advice.topic};
   if(!last)return {kind:'position',vars:{advice:advice.text},square:advice.square,piece:advice.piece,topic:advice.topic};
   const vars={move:last.san,square:last.to,captured:last.captured?names[last.captured]:''};
   if(last.isKingsideCastle()||last.isQueensideCastle())return {kind:'opponent-castle',vars};

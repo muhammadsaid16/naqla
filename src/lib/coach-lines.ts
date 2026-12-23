@@ -1,5 +1,11 @@
 // Original Egyptian Arabic copy. Templates describe verified events, not engine causes.
 export const coachLines = {
+  strategy: [
+    '{advice}',
+    'نفكّر في خطة للموقف الهادي: {advice}',
+    'هدف محتمل لقطعك: {advice}',
+    'قبل ما تختار نقلة، قارن الفكرة دي: {advice}',
+  ],
   tricky: [
     '{move} فيها فكرة ماكرة بتحتاج رد دقيق. {advice}',
     'Tricky !? البحث لقى دفاعًا أدق من البديلين الآخرين. {advice}',

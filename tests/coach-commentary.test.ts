@@ -2,12 +2,13 @@ import { describe,it,expect } from 'vitest';
 import { Chess } from 'chess.js';
 import { addComment,capturablePieces,loadComments,opponentComment,playerComments,terminalComment,type CoachComment } from '../src/lib/coach-commentary';
 import { coachLines } from '../src/lib/coach-lines';
-import { detectMotif,playUci } from '../src/lib/analysis';
+import { classifyLoss,detectMotif,playUci,uci } from '../src/lib/analysis';
 import type {Review} from '../src/lib/types';
 
 function review(fen:string,played:string,changes:Partial<Review>={}):Review {
  const game=new Chess(fen),m=playUci(game,played),line={move:played,pv:[played],score:{kind:'cp' as const,value:0},nodes:60000,depth:16};
- return {id:'test',fen,played,san:m.san,color:m.color,ply:(Number(fen.split(' ')[5])-1)*2+(m.color==='w'?1:2),best:line,actual:line,loss:0,grade:'best',stable:true,motif:detectMotif(fen,[played]),createdAt:0,...changes};
+ const loss=changes.loss??0,other=new Chess(fen).moves({verbose:true}).find(m=>uci(m)!==played),best=loss&&other?{...line,move:uci(other),pv:[uci(other)]}:line;
+ return {id:'test',fen,played,san:m.san,color:m.color,ply:(Number(fen.split(' ')[5])-1)*2+(m.color==='w'?1:2),best,actual:{...line,score:{kind:'cp',value:-loss}},loss,grade:classifyLoss(loss),stable:true,motif:detectMotif(fen,[played]),createdAt:0,...changes};
 }
 const warningFen='4k3/8/5p2/3p4/2N5/8/8/4K3 w - - 0 12';
 
@@ -71,7 +72,7 @@ describe('original contextual coach commentary',()=>{
   expect(playerComments(review(initial,'g1f3'),undefined,[]).map(c=>c.kind)).toEqual(['best','develop']);
  });
  it('calls a close alternative good without claiming it was the best move',()=>{
-  const r=review(new Chess().fen(),'a2a3');r.best={...r.best,move:'d2d4',pv:['d2d4']};
+  const r=review(new Chess().fen(),'a2a3',{loss:30});r.best={...r.best,move:'d2d4',pv:['d2d4']};
   expect(playerComments(r,undefined,[])[0].kind).toBe('good');
  });
  it('explains a known opening move as Book while keeping engine mistakes visible',()=>{
@@ -80,7 +81,7 @@ describe('original contextual coach commentary',()=>{
  });
  it('uses the actual move number for a custom starting position instead of treating it as a new opening',()=>{
   const game=new Chess(new Chess().fen().replace(' 0 1',' 0 40'));for(const san of ['e4','e5','Nf3','Nc6'])game.move(san);
-  expect(opponentComment(game,'w')?.kind).toBe('middle');
+  expect(opponentComment(game,'w')?.kind).toBe('strategy');
  });
  it('recognizes actual castling, recaptures and promotion',()=>{
   expect(playerComments(review('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1','e1g1'),undefined,[]).map(c=>c.kind)).toContain('castle');

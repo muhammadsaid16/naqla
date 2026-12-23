@@ -21,7 +21,7 @@ const now=new Date(2026,11,22,12).getTime(),DAY=86400000;
 const line=(move:string,pv=[move],score=0):EngineLine=>({move,pv,score:{kind:'cp',value:score},depth:18,nodes:800000});
 function review(fen:string,played:string,best:EngineLine,actual:EngineLine):Review{
   const game=new Chess(fen),m=playUci(game,played);
-  return {id:'test',fen,played,san:m.san,color:m.color,ply:1,best,actual,loss:500,grade:'blunder',stable:true,motif:detectMotif(fen,best.pv),createdAt:now,assisted:false};
+  return {id:'test',fen,played,san:m.san,color:m.color,ply:1,best,actual:{...actual,score:{kind:'cp',value:best.score.value-500}},loss:500,grade:'blunder',stable:true,motif:detectMotif(fen,best.pv),createdAt:now,assisted:false};
 }
 const fen='3r2k1/7p/8/8/8/8/4Q2P/4K3 w - - 0 20';
 const example=()=>review(fen,'e2d2',line('e2e4',['e2e4','d8d6']),line('e2d2',['e2d2','d8d2']));

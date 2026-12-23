@@ -1,6 +1,7 @@
 import { Chess, type Color, type PieceSymbol } from 'chess.js';
 import { replayEvidence } from './line-evidence';
 import type { EngineLine, Review } from './types';
+import {verifiedReview,verifyCoachClaim} from './coach-verification';
 
 const names:Record<PieceSymbol,string>={p:'البيدق',n:'الحصان',b:'الفيل',r:'الرخ',q:'الوزير',k:'الملك'};
 const value={p:1,n:3,b:3,r:5,q:9,k:0};
@@ -17,12 +18,14 @@ function branch(fen:string,line:EngineLine,color:Color,plies:number){
     const fileText=opened.length?`، وعمود ${opened.join('، ')} بقى خالي من بيادق الطرفين`:'';
     return `${actor} ${move.san}: ${action} من ${move.from} إلى ${move.to}${move.promotion?` ويترقّى إلى ${names[move.promotion]}`:''}${game.isCheckmate()?' بكش مات':game.isCheck()?' بكش':''}${fileText}`;
   });
-  return {events,materialChange:material(game,color)-start,fen:game.fen()};
+  const materialChange=material(game,color)-start;
+  if(!verifyCoachClaim(fen,{kind:'material-change',line,color,plies,delta:materialChange}))return null;
+  return {events,materialChange,fen:game.fen()};
 }
 
 /** Differences between equally long replayed branches, not a causal claim from cp loss. */
 export function compareReview(review:Review){
-  if(!review.stable || review.best.move===review.played || review.actual.move!==review.played)return null;
+  if(!verifiedReview(review) || review.best.move===review.played)return null;
   const actualEvidence=replayEvidence(review.fen,review.actual),bestEvidence=replayEvidence(review.fen,review.best);
   if(!actualEvidence||!bestEvidence)return null;
   const plies=Math.min(4,bestEvidence.moves.length,actualEvidence.moves.length);

@@ -70,7 +70,7 @@ describe('stepwise explanation and defense outcomes',()=>{
     const capture=simpleCoachSteps('6k1/5ppp/8/8/8/6PP/5PK1/3r1R2 w - - 0 1',{...line,move:'f1d1',pv:['f1d1']});expect(capture[1].text).toContain('أخذ الرخ على d1');
   });
   it('stops safely at an illegal or truncated PV and never invents a threat',()=>{
-    const steps=simpleCoachSteps(new Chess().fen(),{...line,pv:['e2e4','e2e5','d2d4']});expect(steps).toHaveLength(2);expect(steps[1].text).not.toContain('مات');
+    const steps=simpleCoachSteps(new Chess().fen(),{...line,pv:['e2e4','e2e5','d2d4']});expect(steps).toHaveLength(1);expect(steps[0].text).toContain('مش متحقق بالكامل');
   });
   it('needs an actual draw for both draw drills, and recognizes loss first',()=>{
     const draw=new Chess('8/8/8/8/8/8/2k5/K7 w - - 0 1');

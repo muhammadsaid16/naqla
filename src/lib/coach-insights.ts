@@ -1,6 +1,7 @@
 import { diagnosticMotif } from './tactical-patterns';
 import { Chess } from 'chess.js';
 import { playUci } from './analysis';
+import {replayEvidence} from './line-evidence';
 import { recognizeOpening } from './openings';
 import { addReview } from './progress';
 import type { EngineLine, GameEvidence, Progress, Review } from './types';
@@ -78,7 +79,10 @@ const pieces: Record<string,string> = { p:'البيدق', n:'الحصان', b:'�
 export function simpleCoachSteps(fen: string, line: EngineLine) {
   const game = new Chess(fen), side = game.turn();
   const steps: { fen: string; move?: string; san: string; text: string }[] = [{ fen, san: 'البداية', text: game.isCheck() ? 'الملك في كش. أول مهمة هي الخروج من الكش بنقلة قانونية.' : 'نبدأ من الموقف الأصلي. هنشوف نقلة واحدة في كل خطوة، ورد الطرف التاني بعدها.' }];
-  for (const raw of line.pv.slice(0,8)) {
+  const evidence=replayEvidence(fen,line);
+  if(!evidence){steps[0].text='الخط المحفوظ مش متحقق بالكامل. أعد التحليل بدل استنتاج نتيجة من جزء ناقص.';return steps;}
+  for (const entry of evidence.moves.slice(0,8)) {
+    const raw=entry.from+entry.to+(entry.promotion??'');
     try {
       const move = playUci(game, raw);
       const actor = move.color === side ? 'أنت' : 'الخصم';

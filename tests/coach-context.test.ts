@@ -2,14 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { Chess } from 'chess.js';
 import { isPassedPawn, moveFact, positionFacts, reviewContinuation } from '../src/lib/coach-context';
 import { addComment, loadComments, opponentComment, playerComments, type CoachComment } from '../src/lib/coach-commentary';
-import { detectMotif, playUci } from '../src/lib/analysis';
+import { classifyLoss,detectMotif, playUci,uci } from '../src/lib/analysis';
 import { positionAdvice } from '../src/lib/position-coach';
 import type { Review } from '../src/lib/types';
 
 function review(fen:string, played:string, pv=[played], changes:Partial<Review>={}):Review {
   const game=new Chess(fen), move=playUci(game,played);
   const line={move:played,pv,score:{kind:'cp' as const,value:0},nodes:240000,depth:18};
-  return {id:'context',fen,played,san:move.san,color:move.color,ply:1,best:line,actual:line,loss:0,grade:'best',stable:true,motif:detectMotif(fen,[played]),createdAt:0,...changes};
+  const loss=changes.loss??0,other=new Chess(fen).moves({verbose:true}).find(m=>uci(m)!==played),best=loss&&other?{...line,move:uci(other),pv:[uci(other)]}:line;
+  return {id:'context',fen,played,san:move.san,color:move.color,ply:1,best,actual:{...line,score:{kind:'cp',value:-loss}},loss,grade:classifyLoss(loss),stable:true,motif:detectMotif(fen,[played]),createdAt:0,...changes};
 }
 
 describe('specific, verifiable coach observations',()=>{
